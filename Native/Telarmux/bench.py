@@ -20,7 +20,13 @@ with tempfile.TemporaryDirectory() as tmp:
     try:
         for line in p.stderr:
             print(line.strip(),flush=True)
-            if "CHECK attached" in line:print("attached ms",round((time.monotonic()-start)*1000))
+            if "CHECK attached" in line:
+                print("attached ms",round((time.monotonic()-start)*1000))
+            if "CHECK a new shell keeps the default tab name" in line:
+                elapsed=time.monotonic()-start
+                print("first shell title ms",round(elapsed*1000),flush=True)
+                # Include title resolution, which can stall long after tmux attaches.
+                assert elapsed < 10, "startup stalled before first shell title"
             if line.startswith("CHECK SAMPLE"):
                 _,_,count,server,client=line.split()
                 clients=[]

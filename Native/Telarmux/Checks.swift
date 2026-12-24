@@ -56,7 +56,7 @@
         return w.terminal.menu(for: click)
       }
       let middle = NSPoint(x: w.terminal.bounds.midX, y: w.terminal.bounds.midY)
-      require(contextMenu(at: middle)?.items.contains { $0.title == "Abrir en Finder" } == true,
+      require(contextMenu(at: middle)?.items.contains { $0.title == L("Open in Finder") } == true,
         "terminal context menu opens Finder")
       let first = w.active
       w.focus()
@@ -232,7 +232,37 @@
       let status = await UNUserNotificationCenter.current().notificationSettings()
       record("macOS alerts status \(status.authorizationStatus.rawValue)")
       let source = Pane.list().first { $0.tab == second && !$0.active }!
+      let folder = home.appendingPathComponent("Telarmux • Prueba # áé", isDirectory: true)
+      try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      let leftPoint = NSPoint(x: w.terminal.bounds.width * 0.25, y: w.terminal.bounds.midY)
+      let rightPoint = NSPoint(x: w.terminal.bounds.width * 0.75, y: w.terminal.bounds.midY)
+      let leftMenu = contextMenu(at: leftPoint)!
+      let inactive = leftMenu.items[0].representedObject as! FinderTarget
+      let focused = contextMenu(at: rightPoint)!.items[0].representedObject as! FinderTarget
+      tm(["send-keys", "-t", source.id, "-l", "cd " + quote(folder.path)])
+      tm(["send-keys", "-t", source.id, "Enter"])
+      await delay(250)
+      let expected = folder.resolvingSymlinksInPath().path
+      // tmux can return /private/var for the same macOS directory as /var.
+      func resolved(_ target: FinderTarget) -> String? {
+        target.directory().map { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path }
+      }
+      require(resolved(inactive) == expected && resolved(focused) != expected
+        && FinderTarget(tab: second).directory() == focused.directory(),
+        "Finder tracks cd in the clicked split without selecting it")
+      w.command(["split-window", "-v", "-c", folder.path])
+      await delay(220)
+      let top = contextMenu(at: NSPoint(x: rightPoint.x, y: rightPoint.y * 1.5))!
+      let bottom = contextMenu(at: NSPoint(x: rightPoint.x, y: rightPoint.y * 0.5))!
+      let closedTarget = bottom.items[0].representedObject as! FinderTarget
+      require(resolved(top.items[0].representedObject as! FinderTarget) != expected
+        && resolved(closedTarget) == expected, "Finder vertical split geometry")
+      w.command(["kill-pane"])
+      await delay(180)
+      require(closedTarget.directory() == nil, "Finder refuses a closed split")
       w.select(first)
+      require(resolved(inactive) == expected && FinderTarget(tab: second).directory() == focused.directory()
+        && w.active == first, "Finder resolves background tabs and sessions")
       let count = alerts.samples.count
       @MainActor func emit(_ command: String) {
         tm(["send-keys", "-t", source.id, "-l", command])

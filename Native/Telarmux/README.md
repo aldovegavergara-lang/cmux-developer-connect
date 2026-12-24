@@ -45,6 +45,7 @@ Abre Telarmux con Spotlight. Para instalar desde la imagen de disco, arrastra el
 
 - Crea un grupo en la barra izquierda y pulsa **+** junto al grupo para añadir una sesión. Arrastra sesiones para cambiar su posición o grupo. Al volver a una sesión se abre la última pestaña utilizada. El menú contextual permite renombrar y ordenar. Los grupos vacíos se pueden retirar.
 - **⌘N** crea una sesión. **⌘T** crea una pestaña y **⌘1** a **⌘9** cambian de pestaña. Para mover una pestaña arrástrala sobre otra.
+- **Clic derecho → Abrir en Finder** abre la carpeta local actual del panel pulsado. En una pestaña se usa su panel activo. En una sesión de la barra lateral se usa la última pestaña seleccionada. En una conexión SSH, Finder solo puede abrir la carpeta local desde la que se inició el cliente.
 - **⌘D** divide a la derecha y **⇧⌘D** divide hacia abajo. Pulsa un panel para enfocarlo. **⌘]** cambia de panel, **⇧⌘S** intercambia paneles y **⌥⌘flechas** mueve el borde. También puedes arrastrarlo.
 - **⌘K** busca nombres e historial. Flechas para elegir, Enter para ir a la línea y **q** para salir de la selección de tmux. Esc cierra el buscador. La búsqueda lee la pantalla y hasta 5.000 filas conservadas por panel, incluso en grupos plegados. Los programas con pantalla alternativa controlan qué historial dejan disponible.
 - **⌘B** oculta la barra lateral. **⌘,** permite cambiar tema, tamaño del texto y cursor. **⇧⌘M** abre los agentes.

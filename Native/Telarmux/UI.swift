@@ -181,6 +181,11 @@ struct Sidebar: View {
         return true
       }
       .contextMenu {
+        if let tab = s.visibleTab {
+          Button { w.openInFinder(FinderTarget(tab: tab)) } label: {
+            Label(L("Open in Finder"), systemImage: "folder")
+          }
+        }
         Button(L("Rename")) {
           w.beginName(.space(s.id))
         }
@@ -457,6 +462,9 @@ struct MainView: View {
                   t.id
                 )
                 .contextMenu {
+                  Button { w.openInFinder(FinderTarget(tab: t.id)) } label: {
+                    Label(L("Open in Finder"), systemImage: "folder")
+                  }
                   Button(L("Rename")) {
                     w.beginName(.tab(t.id))
                   }

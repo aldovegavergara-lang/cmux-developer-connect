@@ -27,7 +27,8 @@ pub fn identifier(id: &str) -> Result<&str> {
 
 fn private_path(path: &Path, directory: bool) -> Result<()> {
     let m = path.symlink_metadata().map_err(|_| DB_ERROR)?;
-    if m.mode() & 0o077 != 0
+    if m.uid() != unsafe { libc::geteuid() }
+        || m.mode() & 0o077 != 0
         || (directory && !m.is_dir())
         || (!directory && (!m.is_file() || m.nlink() != 1))
     {
@@ -37,6 +38,8 @@ fn private_path(path: &Path, directory: bool) -> Result<()> {
 }
 
 pub struct Store {
+    pub(crate) adapter: bool,
+    pub(crate) pids: Option<[i32; 2]>,
     pub(crate) session: Option<i64>,
     pub(crate) db: Connection,
     pub(crate) owner: String,
@@ -78,7 +81,7 @@ impl Store {
         .map_err(|_| DB_ERROR)?;
         db.busy_timeout(Duration::from_secs(2))
             .map_err(|_| DB_ERROR)?;
-        db.execute_batch("PRAGMA foreign_keys=ON; PRAGMA cache_size=-512; PRAGMA mmap_size=0;")
+        db.execute_batch("PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA cache_size=-512; PRAGMA mmap_size=0;")
             .map_err(|_| DB_ERROR)?;
         // Concurrent CLI starts can race on the initial empty file.
         if Self::version(&db)? == 0 {
@@ -96,6 +99,8 @@ impl Store {
         }
         Ok(Self {
             session: None,
+            adapter: false,
+            pids: None,
             db,
             owner: owner.to_owned(),
         })
@@ -121,6 +126,7 @@ impl Store {
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|_| DB_ERROR)?;
+        crate::board::authorize(&tx, &self.owner, self.session, false)?;
         let now: i64 = tx
             .query_row("SELECT unixepoch()", [], |r| r.get(0))
             .map_err(|_| DB_ERROR)?;
@@ -229,6 +235,8 @@ impl Store {
         if !(1..=12).contains(&terms.len()) {
             return Err("invalid_query");
         }
+        let _snapshot = self.db.unchecked_transaction().map_err(|_| DB_ERROR)?;
+        crate::board::authorize(&self.db, &self.owner, self.session, false)?;
         let hits = self.lookup(&terms, limit)?;
         if hits != "[]" {
             return Ok(hits);

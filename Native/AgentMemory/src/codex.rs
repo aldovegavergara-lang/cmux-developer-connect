@@ -292,7 +292,16 @@ pub fn run(s: &mut Store) -> Result<()> {
         if tick % 10 != 1 && !queued {
             continue;
         }
-        let ok = channel.idle().unwrap_or(false) && empty_prompt() && channel.confined();
+        let idle = channel.idle().unwrap_or(false);
+        if idle {
+            // Even after cancellation, never unlock the model's tools until the
+            // original, unambiguous thread has returned to idle.
+            let _ = s.db.execute(
+                "DELETE FROM adapter_lock WHERE owner=? AND generation=?",
+                rusqlite::params![s.owner, s.session],
+            );
+        }
+        let ok = idle && empty_prompt() && channel.confined();
         let _ = s.db.execute(
             "UPDATE peer SET ready=unixepoch()+? WHERE id=? AND paused=0",
             rusqlite::params![if ok { 6 } else { 0 }, s.owner],
@@ -307,6 +316,7 @@ pub fn run(s: &mut Store) -> Result<()> {
             continue;
         };
         if let Some(id) = job["id"].as_i64() {
+            tick = 0;
             if let Err(reason) = channel.deliver(s, &job, &mut cli) {
                 let _ = s.db.execute(
                     "UPDATE job SET state=?,body='' WHERE id=? AND state='started'",
@@ -319,7 +329,15 @@ pub fn run(s: &mut Store) -> Result<()> {
         let _ = cli.kill();
         let _ = cli.wait();
     }
-    let _ =
-        s.db.execute("UPDATE peer SET ready=0 WHERE id=?", [&s.owner]);
+    if matches!(cli.try_wait(), Ok(Some(_))) {
+        let _ = s.db.execute(
+            "DELETE FROM adapter_lock WHERE owner=? AND generation=?",
+            rusqlite::params![s.owner, s.session],
+        );
+    }
+    let _ = s.db.execute(
+        "UPDATE peer SET ready=0 WHERE id=? AND generation=?",
+        rusqlite::params![s.owner, s.session],
+    );
     Ok(())
 }

@@ -42,6 +42,18 @@ import GhosttyKit
   private var translating = false
   override var acceptsFirstResponder: Bool { true }
 
+  static func confirmPaste(_ value: String) -> Bool {
+    value.unicodeScalars.contains {
+      CharacterSet.newlines.contains($0) || CharacterSet.controlCharacters.contains($0)
+    }
+  }
+  static func approvePaste() -> Bool {
+    let alert = NSAlert()
+    alert.messageText = L("Multiline")
+    alert.addButton(withTitle: L("Cancel"))
+    alert.addButton(withTitle: L("Paste"))
+    return alert.runModal() == .alertSecondButtonReturn
+  }
   func start(_ command: String, config: URL) {
     if app == nil {
       _ = ghostty_init(UInt(CommandLine.argc), CommandLine.unsafeArgv)
@@ -65,19 +77,22 @@ import GhosttyKit
           guard kind == GHOSTTY_CLIPBOARD_STANDARD, let s = Terminal.shared.surface,
             let text = NSPasteboard.general.string(forType: .string)
           else { return false }
-          ghostty_surface_complete_clipboard_request(s, text, request, false)
+          if Terminal.confirmPaste(text) {
+            let approved = Terminal.approvePaste()
+            guard Terminal.shared.surface == s else { return false }
+            ghostty_surface_complete_clipboard_request(s, approved ? text : "", request, true)
+          } else {
+            ghostty_surface_complete_clipboard_request(s, text, request, false)
+          }
           return true
         }
       }
       runtime.confirm_read_clipboard_cb = { _, p, request, kind in
         MainActor.assumeIsolated {
           guard let s = Terminal.shared.surface else { return }
-          let alert = NSAlert()
-          alert.messageText = L("Multiline")
-          alert.addButton(withTitle: L("Paste"))
-          alert.addButton(withTitle: L("Cancel"))
-          if kind == GHOSTTY_CLIPBOARD_REQUEST_PASTE && alert.runModal() == .alertFirstButtonReturn
-          {
+          let approved = kind == GHOSTTY_CLIPBOARD_REQUEST_PASTE && Terminal.approvePaste()
+          guard Terminal.shared.surface == s else { return }
+          if approved {
             ghostty_surface_complete_clipboard_request(s, p, request, true)
           } else {
             ghostty_surface_complete_clipboard_request(s, "", request, true)

@@ -2,15 +2,20 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Actualizar desde 1.0.0
+
+Guarda cualquier trabajo en curso. Sal con **⌘Q** y vuelve a abrir Telarmux. Los procesos que ya estaban ejecutándose mantienen su versión anterior. Reinicia los clientes MCP y las sesiones de `telar codex` cuando terminen su tarea para activar las protecciones nuevas. El servidor tmux anterior sigue hasta que termine su última sesión. La próxima vez que inicies un servidor se aplicará también la nueva configuración de copia. No hay que borrar los datos existentes.
+
 ## Primeros pasos
 
 Abre Telarmux con Spotlight. Para instalar desde la imagen de disco, arrastra el icono a Aplicaciones. Esta compilación tiene firma local. No se ha notarizado para distribución pública.
 
-- Crea un grupo en la barra izquierda y pulsa **+** junto al grupo para añadir una sesión. Arrastra sesiones para cambiar su posición o grupo. El menú contextual permite renombrar y ordenar. Los grupos vacíos se pueden retirar.
+- Crea un grupo en la barra izquierda y pulsa **+** junto al grupo para añadir una sesión. Arrastra sesiones para cambiar su posición o grupo. Al volver a una sesión se abre la última pestaña utilizada. El menú contextual permite renombrar y ordenar. Los grupos vacíos se pueden retirar.
 - **⌘N** crea una sesión. **⌘T** crea una pestaña y **⌘1** a **⌘9** cambian de pestaña. Para mover una pestaña arrástrala sobre otra.
 - **⌘D** divide a la derecha y **⇧⌘D** divide hacia abajo. Pulsa un panel para enfocarlo. **⌘]** cambia de panel, **⇧⌘S** intercambia paneles y **⌥⌘flechas** mueve el borde. También puedes arrastrarlo.
 - **⌘K** busca nombres e historial. Flechas para elegir, Enter para ir a la línea y **q** para salir de la selección de tmux. Esc cierra el buscador. La búsqueda lee la pantalla y hasta 5.000 filas conservadas por panel, incluso en grupos plegados. Los programas con pantalla alternativa controlan qué historial dejan disponible.
 - **⌘B** oculta la barra lateral. **⌘,** permite cambiar tema, tamaño del texto y cursor. **⇧⌘M** abre los agentes.
+- El pegado de varias líneas o caracteres de control pide confirmación. Puedes cancelar con Esc.
 - **⌘W** cierra el panel con confirmación. **⌘Q** deja las sesiones de tmux vivas. Los procesos siguen consumiendo sus propios recursos. Tras reiniciar el Mac se conserva la organización y se abren shells nuevos según se necesiten.
 
 ## Dos sesiones que colaboran
@@ -50,6 +55,8 @@ Pide a Frontend «Busca por MCP a quien ofrece api, pregúntale qué campos son 
 
 La memoria es privada por identidad y proyecto. `remember` guarda un hecho breve, `recall` recupera coincidencias por palabras. Para una pregunta puntual pide `limit: 1`. No se incorporan transcripciones completas a la memoria. Las consultas entre agentes sí se guardan localmente mientras esperan, y las respuestas se retienen hasta 24 horas con limpieza al volver a utilizar el servicio. No introduzcas secretos.
 
+Durante un pedido recibido quedan bloqueados los accesos MCP a la memoria y la delegación a terceros. En el adaptador de Codex la restricción se mantiene tras una cancelación hasta que el hilo vuelve a estar libre. Una consulta puede compartir contexto que el agente ya tenía. Dedica un hilo limpio a recibir pedidos y limita sus capacidades. Consulta Seguridad.md en la imagen para conocer el alcance de la revisión.
+
 Para las sesiones registradas el proyecto es `sessions`. Puedes compartir una revisión concreta con otro ID desde tu shell. Sustituye los identificadores, la clave y la revisión del ejemplo.
 
 ```sh
@@ -63,7 +70,7 @@ El almacenamiento se encuentra en `~/Library/Application Support/Telarmux`. La s
 
 ## Compilación y pruebas locales
 
-Desde la raíz del fork se requiere el GhosttyKit ya compilado, Xcode, Rust 1.88, Python 3 y las versiones de tmux y bibliotecas indicadas por el script de compilación.
+Desde la raíz del fork se requiere el GhosttyKit ya compilado, Xcode, Rust estable desde 1.89, Python 3 y las bibliotecas estáticas de libevent y ncurses de Homebrew en Apple Silicon. La compilación descarga tmux 3.8a y utf8proc 2.11.3 desde sus repositorios, verifica SHA-256 y enlaza estas dependencias de forma estática. Utiliza una carpeta de salida nueva para cada compilación con la misma etiqueta. Las pruebas de colaboración necesitan Codex CLI.
 
 ```sh
 OUT="$(mktemp -d)"
@@ -72,7 +79,7 @@ CMUX_TAG=telarcheck CHECK=1 Native/Telarmux/build.sh "$OUT"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app"
 CMUX_TAG=local Native/Telarmux/build.sh "$OUT"
 python3 Native/Telarmux/peers.py "$OUT/local/Telarmux.app/Contents/MacOS"
-cargo +1.88.0 test --manifest-path Native/AgentMemory/Cargo.toml --locked --release
+cargo +stable test --manifest-path Native/AgentMemory/Cargo.toml --locked --release
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/entrega"
 ```
 

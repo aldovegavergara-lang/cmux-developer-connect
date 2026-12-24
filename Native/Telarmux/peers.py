@@ -8,10 +8,15 @@ from types import SimpleNamespace
 
 class Model(BaseHTTPRequestHandler):
     requests=[]
+    pending=threading.Event()
+    release=threading.Event()
     def log_message(self,*args):pass
     def do_POST(self):
         data=json.loads(self.rfile.read(int(self.headers["content-length"])))
         Model.requests.append(data)
+        if "Prueba demorada" in str(data["input"]):
+            Model.pending.set()
+            if not Model.release.wait(10):return
         self.send_response(200)
         self.send_header("Content-Type","text/event-stream")
         self.end_headers()
@@ -37,6 +42,7 @@ def main():
     tool=bin/"telar"
     with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
         home=Path(tmp).resolve()
+        (home/".zshrc").write_text("unset HISTFILE\n")
         name="telarmux-"+secrets.token_hex(6)
         model=HTTPServer(("127.0.0.1",0),Model)
         threading.Thread(target=model.serve_forever,daemon=True).start()
@@ -130,6 +136,18 @@ enabled = false
         assert op(x,"status",id=id)["state"]=="revoked"
         admin("resume",b)
         assert op(y,"receive",wait=0)=={}
+        import sqlite3
+        q["key"]="timeout"
+        id=op(x,"ask",**q)["id"]
+        db=next(home.rglob("sessions.sqlite3"))
+        assert db.stat().st_mode & 0o777 == 0o600
+        assert db.parent.stat().st_mode & 0o777 == 0o700
+        with contextlib.closing(sqlite3.connect(db)) as con:
+            con.execute("UPDATE job SET created=created-301 WHERE id=?",(id,))
+            con.commit()
+            assert op(y,"receive",wait=0)=={}
+            assert op(x,"status",id=id)["state"]=="expired"
+            assert con.execute("SELECT body FROM job WHERE id=?",(id,)).fetchone()==("",)
         admin("remove",b)
         denied(lambda:op(y,"find"))
         print("PASS MCP bidirectional, permissions, duplicate, cancel, busy, pause, revoke, third pane excluded",flush=True)
@@ -138,6 +156,25 @@ enabled = false
             enc=tiktoken.get_encoding("o200k_base")
             cost=lambda obj:len(enc.encode(json.dumps(obj,ensure_ascii=False,separators=(",",":"))))
             print("tokens o200k_base tools/list, ask arguments, result",cost(rpc(x,"tools/list",{})),cost(dict(op="ask",**q)),cost(dict(id=1,state="done",text="Solo nombre.")))
+        # Synthetic cmux metadata, never attach to a personal client.
+        surface="01234567-89AB-4CDE-8012-3456789ABCDE"
+        cm=dict(env,CMUX_SURFACE_ID=surface,CMUX_WORKSPACE_ID="fixture")
+        register=[tool,"join","CM","cmtest","Solo texto"]
+        assert sp.run(register,env=dict(cm,CMUX_SURFACE_ID="invalid"),capture_output=True).returncode
+        assert sp.check_output(register,env=cm,text=True).strip()==surface.lower()
+        assert op(x,"find",cap="cmtest")[0]["id"]==surface.lower()
+        admin("remove",surface.lower())
+        pane=tm("split-window","-t","%2","-v","-d","-P","-F","#{pane_id}")
+        join(pane,"C","test")
+        transient=connect(pane)
+        assert op(transient,"find",cap="revision")
+        tm("kill-pane","-t",pane)
+        def disconnected():
+            try:op(transient,"find",cap="revision")
+            except (RuntimeError,BrokenPipeError):return True
+            return False
+        assert until(disconnected)
+        print("PASS expiry, file permissions, synthetic cmux context and closed panel",flush=True)
         b=join("%1","Codex","api")
         tm("send-keys","-t","%1","telar codex","Enter")
         def ready():return op(x,"find",cap="api")[0]["state"]=="ready"
@@ -190,6 +227,24 @@ enabled = false
                 print("tools", [t.get("name",t.get("type")) for t in req.get("tools",[])])
                 print("input", [(a.get("role"),cost(a)) for a in req["input"]])
                 print("fixture request tokens, model-visible input+instructions, tools, last message",cost(req["input"])+cost(req.get("instructions","")),cost(req.get("tools",[])),cost(req["input"][-1]))
+        assert until(ready)
+        z=connect("%1")
+        assert op(z,"find",cap="revision")
+        q.update(key="8",text="Prueba demorada")
+        id=op(x,"ask",**q)["id"]
+        try:
+            assert Model.pending.wait(6)
+            denied(lambda:call(z,"recall",query="ejemplo"))
+            op(x,"cancel",id=id)
+            denied(lambda:call(z,"recall",query="ejemplo"))
+        finally:
+            Model.release.set()
+        def unlocked():
+            try: return bool(op(z,"find",cap="revision"))
+            except RuntimeError: return False
+        assert until(unlocked)
+        assert op(x,"status",id=id)["state"]=="cancelled"
+        print("PASS private memory locked through cancellation until Codex is idle",flush=True)
         tm("send-keys","-t","%1","C-c")
         time.sleep(.25)
         tm("send-keys","-t","%1","C-c")

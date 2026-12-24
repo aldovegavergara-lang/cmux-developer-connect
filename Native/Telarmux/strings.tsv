@@ -47,7 +47,7 @@ expired|Expired|Vencido|Abgelaufen|Expiré|期限切れ|만료됨|已过期|已�
 cancelled|Cancelled|Cancelado|Abgebrochen|Annulé|キャンセル済み|취소됨|已取消|已取消|ملغى
 Save|Save|Guardar|Speichern|Enregistrer|保存|저장|保存|儲存|حفظ
 Cancel|Cancel|Cancelar|Abbrechen|Annuler|キャンセル|취소|取消|取消|إلغاء
-Multiline|Paste multiple lines?|¿Pegar varias líneas?|Mehrere Zeilen einfügen?|Coller plusieurs lignes ?|複数行を貼り付けますか？|여러 줄을 붙여넣을까요?|粘贴多行吗？|貼上多行嗎？|لصق أسطر متعددة؟
+Multiline|Paste text with line breaks or controls?|¿Pegar texto con saltos de línea o caracteres de control?|Text mit Zeilenumbrüchen oder Steuerzeichen einfügen?|Coller le texte avec des retours à la ligne ou des caractères de contrôle ?|改行や制御文字があるテキストを貼り付けますか？|줄바꿈이나 제어 문자가 있는 텍스트를 붙여넣을까요?|粘贴带换行或控制字符的文本吗？|貼上含換行或控制字元的文字嗎？|هل تريد لصق نص يتضمن أسطرًا جديدة أو أحرف تحكم؟
 Cut|Cut|Cortar|Ausschneiden|Couper|切り取り|잘라내기|剪切|剪下|قص
 Copy|Copy|Copiar|Kopieren|Copier|コピー|복사|复制|複製|نسخ
 Paste|Paste|Pegar|Einfügen|Coller|ペースト|붙여넣기|粘贴|貼上|لصق

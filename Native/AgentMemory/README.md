@@ -4,17 +4,17 @@ El comando de memoria usa la entrada y salida estándar. Telarmux incluye el eje
 
 ## Compilar y comprobar
 
-Desde este directorio, con Rust 1.88 y las herramientas de Xcode, se puede reproducir la validación local.
+Desde este directorio, con Rust estable desde 1.89 y las herramientas de Xcode, se puede reproducir la validación local.
 
 ```sh
 export MACOSX_DEPLOYMENT_TARGET=14.0
-cargo +1.88.0 build --release --locked
-cargo +1.88.0 test --release --locked --test stdio
-cargo +1.88.0 clippy --locked --all-targets -- -D warnings
+cargo +stable build --release --locked
+cargo +stable test --release --locked --test stdio
+cargo +stable clippy --locked --all-targets -- -D warnings
 python3 tests/measure.py target/release/cmux-memory
 ```
 
-El ejecutable usa el SQLite de macOS. Las mediciones generan datos ficticios en un directorio temporal y excluyen el consumo del cliente. Para medir los tokens del texto devuelto, se puede ejecutar el último comando con `--tokens` en un entorno de desarrollo con `tiktoken` y la codificación `o200k_base`. Esta dependencia se usa solo para medir.
+El ejecutable incorpora SQLite 3.55.0 con FTS5. Las mediciones generan datos ficticios en un directorio temporal y excluyen el consumo del cliente. Para medir los tokens del texto devuelto, se puede ejecutar el último comando con `--tokens` en un entorno de desarrollo con `tiktoken` y la codificación `o200k_base`. Esta dependencia se usa solo para medir.
 
 ## Contrato del proceso
 
@@ -46,4 +46,4 @@ Un permiso habilita lectura para un solo agente del mismo proyecto. Al reemplaza
 
 ## Alcance de privacidad
 
-La base se guarda en `~/Library/Application Support/Telarmux/Memory/<proyecto>.sqlite3`, con directorio privado y archivo de modo 0600. La separación entre agentes se aplica en la API de memoria. Un proceso con acceso libre a la misma cuenta de macOS puede abrir los archivos o invocar la administración directamente. El prototipo presupone un lanzador de confianza que controla la identidad. Antes de conectar sesiones sin restricciones hay que aislar el almacenamiento y vincular los permisos al agente real. No almacenar credenciales. Los registros no están cifrados por este módulo y el borrado es lógico.
+La base se guarda en `~/Library/Application Support/Telarmux/Memory/<proyecto>.sqlite3`, con directorio privado y archivo de modo 0600. La separación entre agentes se aplica en la API de memoria. Un proceso con acceso libre a la misma cuenta de macOS puede abrir los archivos o invocar la administración directamente. El modo de memoria independiente presupone un lanzador de confianza que controla la identidad. Antes de conectar sesiones sin restricciones hay que aislar el almacenamiento y vincular los permisos al agente real. No almacenar credenciales. Los registros no están cifrados por este módulo y el borrado es lógico.

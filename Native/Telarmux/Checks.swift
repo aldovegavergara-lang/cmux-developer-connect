@@ -31,6 +31,8 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      require(!Terminal.confirmPaste("echo café") && Terminal.confirmPaste("echo test\n")
+        && Terminal.confirmPaste("a\rb") && Terminal.confirmPaste("\u{1b}[A"), "paste policy")
       let first = w.active
       w.focus()
       require(w.terminal.window?.firstResponder === w.terminal, "keyboard focus")
@@ -50,22 +52,22 @@
         !w.finding && tm(["display-message", "-p", "#{pane_in_mode}"]) == "1", "search submission")
       tm(["send-keys", "-X", "cancel"])
       w.addGroup("Continuidad")
-      let left=w.active
+      let left = w.active
       w.addTab()
-      let right=w.active
+      let right = w.active
       w.select(first)
       try! w.load()
-      let json=try! JSONSerialization.jsonObject(with:Data(contentsOf:w.file)) as! [String:Any]
-      let groups=json["groups"] as! [[String:Any]]
-      let spaces=groups[1]["spaces"] as! [[String:Any]]
-      require(spaces[0]["selected"] as? String == right,"previously selected tab persists")
+      let json = try! JSONSerialization.jsonObject(with: Data(contentsOf: w.file)) as! [String: Any]
+      let groups = json["groups"] as! [[String: Any]]
+      let spaces = groups[1]["spaces"] as! [[String: Any]]
+      require(spaces[0]["selected"] as? String == right, "previously selected tab persists")
       w.select(right)
       w.removeTab(right)
-      require(w.active==left,"close stays in workspace")
+      require(w.active == left, "close stays in workspace")
       w.removeTab(left)
       w.layout.groups.removeLast()
       w.store()
-      require(w.active==first && Pane.list().count==1,"workspace close")
+      require(w.active == first && Pane.list().count == 1, "workspace close")
       let counts = [1, 10, 30]
       for n in counts {
         while w.layout.tabs.count < n {
@@ -97,12 +99,15 @@
         for i in 0..<12 {
           let start = ProcessInfo.processInfo.systemUptime
           type("echo test\(i)\r")
+          var echoed = false
           for _ in 0..<80 {
             if tm(["capture-pane", "-p", "-t", w.active + ":"])?.contains("\ntest\(i)\n") == true {
+              echoed = true
               break
             }
             await delay(1)
           }
+          guard echoed else { record("FAIL no terminal echo"); exit(5) }
           keys.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
         }
         record("key→echo p50 max \(n) \(keys.sorted()[5]) \(keys.max()!)")
@@ -137,6 +142,13 @@
       w.command(["split-window", "-h"])
       await delay(220)
       require(Pane.list().filter { $0.tab == second }.count == 2, "split")
+      let original = Pane.list().first { $0.tab == second && $0.active }!
+      w.command(["select-pane", "-L"])
+      w.closePane(original)
+      require(w.error == L("Changed") && Pane.list().filter { $0.tab == second }.count == 2,
+        "stale close refused")
+      w.error = ""
+      w.command(["select-pane", "-R"])
       let old = tm(["display-message", "-t", second + ":", "-p", "#{pane_width}"])
       w.resize("-L")
       require(

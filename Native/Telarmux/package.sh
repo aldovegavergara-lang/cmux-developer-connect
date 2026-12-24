@@ -17,7 +17,9 @@ ln -s /Applications "$stage/Applications"
 cp README.md "$stage/Guia.md"
 cp README.md "$dest/Guia.md"
 cp MEDICIONES.md "$dest/Mediciones.md"
-name=Telarmux-1.0.0-arm64.dmg
+cp SEGURIDAD.md "$stage/Seguridad.md"
+cp SEGURIDAD.md "$dest/Seguridad.md"
+name=Telarmux-1.0.1-arm64.dmg
 hdiutil create -quiet -volname Telarmux -fs HFS+ -srcfolder "$stage" -format UDZO "$dest/$name"
 hdiutil verify "$dest/$name" | tail -1
 cd "$dest"

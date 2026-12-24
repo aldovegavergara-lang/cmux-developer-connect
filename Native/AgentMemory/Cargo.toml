@@ -2,14 +2,15 @@
 name = "cmux-memory"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.88"
+rust-version = "1.89"
 publish = false
 
 [dependencies]
 libc = "0.2"
-# Use macOS libsqlite3, including the system FTS5 implementation.
-rusqlite = { version = "=0.39.0", default-features = false }
+# Pin SQLite and FTS5 independently of the installed macOS system library.
+rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }
 serde_json = "1.0"
+sha2 = { version = "=0.10.9", default-features = false }
 tungstenite = { version = "=0.28.0", default-features = false, features = ["handshake"] }
 
 [profile.release]

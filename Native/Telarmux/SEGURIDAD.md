@@ -1,0 +1,31 @@
+# Telarmux 1.0.1 · Seguridad y casos de uso
+
+Revisión local del 24 de diciembre de 2026 en Apple Silicon con macOS 26.6.2. Alcance limitado a Telarmux, su ejecutable de memoria y el flujo de colaboración. La evidencia permite usarlo en una cuenta personal con agentes de confianza. Quedan pendientes la distribución pública y la evaluación contra una norma de cumplimiento específica.
+
+## Qué cambió
+
+| Riesgo observado en 1.0.0 | Medida y prueba en 1.0.1 |
+| --- | --- |
+| Un agente podía invocar su memoria MCP durante una tarea entrante y consultar otros agentes. | Se valida el registro en la misma transacción de lectura o escritura. El agente que atiende solo puede responder. En Codex, incluso tras cancelar, el bloqueo sigue hasta que el hilo está libre o termina el CLI. Se probó con una respuesta demorada. |
+| El servicio aceptaba campos extra y una cancelación ajena devolvía el estado sin cancelar. | Se rechazan ambos casos. Solo el emisor cancela y solo el destinatario responde. Pausar revoca el encargo y retirar el registro invalida la conexión. |
+| Un reintento con texto diferente podía recuperar una respuesta anterior una vez eliminado el texto. | Una huella SHA-256 permite reconocer el mismo pedido con la misma clave. Si cambian el contenido, la capacidad o el destino se rechaza. Un pedido antiguo sin texto ni huella requiere una clave nueva. |
+| La dependencia de SQLite figuraba en [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html). | La versión anterior enlazaba SQLite de macOS. El aviso del paquete por sí solo no demuestra exposición del binario anterior. Se incorporó SQLite 3.55.0 con libsqlite3-sys 0.41.0. Cargo Audit revisó 54 dependencias contra 1.691 avisos de RustSec en bc59f0e y quedó sin hallazgos. |
+| Se podía cerrar un panel distinto si cambiaba el foco durante el diálogo. | Antes de cerrar se vuelve a comprobar la identidad del panel y la pestaña. Se verificaron el rechazo ante un cambio de foco y la cancelación con Esc. |
+| Un pegado con saltos de línea puede ejecutar varias órdenes. | Se pide confirmación para saltos de línea y controles. Se probó la clasificación con texto simple, retornos y escapes. Ghostty deniega lecturas y escrituras del portapapeles solicitadas por programas. La copia por selección usa pbcopy. |
+
+## Casos recorridos
+
+- **Terminal real.** Teclado y eco, división, ajuste de tamaño, intercambio y cierre. La vuelta a una sesión conserva su pestaña. Al salir y volver a entrar se conservaron tres procesos de shell y la segunda pestaña. Una migración sintética desde 1.0.0 conservó el agente, el servidor y la lectura de una nota.
+- **Búsqueda.** Se verificó que el texto del buscador no se escribe en el shell, que una sesión plegada aparece por nombre y que al seleccionar una coincidencia el historial retrocede 4.058 líneas. Se probaron 1, 10 y 30 terminales. Las cifras están en MEDICIONES.md.
+- **Colaboración.** Dos agentes con capacidades distintas, tercer panel sin acceso, identificación simulada de cmux, cierre de panel, capacidad no concedida, duplicados, petición caducada a cinco minutos, estado y revocación. El adaptador de Codex CLI 0.172.0 respetó un borrador y el foco del otro panel. Las respuestas provinieron de un proveedor local determinista.
+- **Memoria.** Pasaron siete pruebas de protocolo, límites de entrada y salida, acentos, caducidad, archivos privados, permisos por revisión y concurrencia. Se comprobaron los modos 0700 del directorio y 0600 de la base. Se rechazan alias de archivo y propietarios inesperados.
+- **Entrega.** Firma local con Hardened Runtime y validación estricta de los tres ejecutables. Las bibliotecas dinámicas observadas son del sistema. Se fijaron las descargas de [tmux](https://github.com/tmux/tmux/releases) y utf8proc por SHA-256. La ventana de prueba no tenía un puerto TCP en escucha en la muestra. Gitleaks no detectó secretos en los dos directorios. Clippy y los nueve catálogos pasaron. El único fallo de los 17 controles generales fue el mismo de la línea base, diez fechas de revisión de funciones vencidas en el fork.
+
+## Límites y uso recomendado
+
+1. **Permisos locales.** El directorio pertenece al usuario. El protocolo separa agentes, pero un proceso con acceso a esa cuenta puede abrir la base o invocar los comandos de administración. Los marcadores de cmux y los PID de tmux identifican contexto dentro de una cuenta de confianza. No autentican a procesos hostiles. Usa otra cuenta de macOS para cargas que no sean de confianza.
+2. **Datos.** SQLite carece de cifrado propio. Las notas persisten hasta que se eliminan o caducan. Los trabajos se depuran al volver a usar el servicio tras 24 horas. La limpieza de SQLite no garantiza eliminar copias en respaldos, historial de terminal o registros del CLI. Evita secretos y comprueba la política del proveedor del modelo.
+3. **Delegación.** Los límites escritos orientan al modelo. Solo son controles técnicos las capacidades verificadas, el aislamiento de herramientas y las restricciones del cliente. Usa un hilo limpio para recibir consultas. Cancelar impide incorporar la respuesta tardía, pero un proveedor puede completar y cobrar el turno iniciado. Los clientes genéricos deben implementar su propio ciclo de recepción y aislamiento. La automatización se probó solo con Codex.
+4. **Alcance de cumplimiento.** Se tomaron como referencia las [prácticas de seguridad de MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices). La auditoría de dependencias cubre el archivo de bloqueo de Rust. Quedan fuera una auditoría independiente, el análisis completo de bibliotecas nativas y la certificación de una norma. Para distribuir fuera de este entorno falta una identidad Developer ID válida y completar la [notarización de Apple](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+
+Las pruebas usan cuentas y notas sintéticas. La guía incluye los comandos para repetir la compilación, las pruebas de terminal y las de agentes.

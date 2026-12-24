@@ -59,11 +59,23 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     item(t, "Swap", "s", [.command, .shift]) { self.w.command(["swap-pane", "-D"]) }
     item(t, "Close", "w") {
       let id = self.w.active
-      confirm(self.w.currentSpace?.name ?? "Terminal") {
-        if Pane.list().filter({ $0.tab == id }).count > 1 {
-          self.w.command(["kill-pane"])
-        } else {
+      let panes = Pane.list().filter { $0.tab == id }
+      guard let target = panes.first(where: { $0.active }) else {
+        self.w.error = L("Unavailable")
+        return
+      }
+      let name = self.w.currentSpace?.tabs.first(where: { $0.id == id })?.name ?? "Terminal"
+      confirm(name + " · " + target.id) {
+        guard id == self.w.active else {
+          self.w.error = L("Changed")
+          return
+        }
+        if panes.count > 1 {
+          self.w.closePane(target)
+        } else if Pane.list().filter({ $0.tab == id }).map(\.identity) == [target.identity] {
           self.w.removeTab(id)
+        } else {
+          self.w.error = L("Changed")
         }
       }
     }

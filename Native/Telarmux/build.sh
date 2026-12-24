@@ -9,22 +9,18 @@ out=${1:?Specify an absolute output directory}
 export CARGO_TARGET_DIR="$out/target"
 G=../../GhosttyKit.xcframework/macos-arm64_x86_64
 app="$out/$tag/Telarmux.app"
+# Never mutate a signed bundle in place or carry stale libraries into a release.
+if [[ -e "$app" || -L "$app" ]]; then
+    echo "Use a fresh tag or output directory" >&2
+    exit 2
+fi
 B="$app/Contents/MacOS"
 R="$app/Contents/Resources"
-F="$app/Contents/Frameworks"
-mkdir -p "$B" "$F" "$R/Notices"
-cargo +1.88.0 build --manifest-path ../AgentMemory/Cargo.toml --release --locked
+mkdir -p "$B" "$R/Notices"
+cargo +stable build --manifest-path ../AgentMemory/Cargo.toml --release --locked
 cp "$out/target/release/cmux-memory" "$B/telar"
-cp /opt/homebrew/bin/tmux "$B/tmux"
-chmod u+w "$B/tmux"
-for lib in /opt/homebrew/opt/{utf8proc/lib/libutf8proc.3,ncurses/lib/libncursesw.6,libevent/lib/libevent_core-2.1.7}.dylib; do
-    name=$(basename "$lib")
-    cp "$lib" "$F/$name"
-    chmod u+w "$F/$name"
-    install_name_tool -id "@loader_path/$name" "$F/$name" 2>/dev/null
-    install_name_tool -change "$lib" "@executable_path/../Frameworks/$name" "$B/tmux" 2>/dev/null
-done
-for p in tmux/COPYING libevent/LICENSE ncurses/COPYING utf8proc/LICENSE.md;do
+bash tools/tmux.sh "$out/deps" "$B/tmux" "$R/Notices"
+for p in libevent/LICENSE ncurses/COPYING;do
   cp "/opt/homebrew/opt/$p" "$R/Notices/${p%/*}.txt"
 done
 cp ../../ghostty/LICENSE "$R/Notices/Ghostty.txt"
@@ -49,8 +45,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleIconFile</key><string>Telarmux</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleDevelopmentRegion</key><string>es</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.0.1</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>Profile</key><string>$tag</string>
@@ -60,6 +56,7 @@ opts=(-Osize -whole-module-optimization)
 if [[ "${CHECK:-0}" = 1 ]];then opts=(-Osize -whole-module-optimization -D CHECK);fi
 swiftc -swift-version 6 -target arm64-apple-macos14.0 "${opts[@]}" -I "$G/Headers" *.swift "$G/ghostty-internal.a" -lc++ -framework Metal -framework QuartzCore -framework Carbon -Xlinker -dead_strip -o "$B/Telarmux"
 strip -x "$B/Telarmux"
-for exe in "$F/"* "$B/tmux" "$B/telar" "$app";do codesign --force --sign - "$exe" 2>/dev/null;done
+for exe in "$B/tmux" "$B/telar" "$app";do codesign --force --options runtime --sign - "$exe" 2>/dev/null;done
 codesign --verify --deep --strict "$app"
+"$B/tmux" -V
 du -sh "$app"

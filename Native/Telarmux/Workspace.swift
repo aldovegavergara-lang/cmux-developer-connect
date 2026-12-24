@@ -43,6 +43,8 @@ struct Space: Codable, Identifiable {
   var id = uid()
   var name: String
   var tabs = [Tab(name: "Terminal")]
+  var selected: String?
+  var visibleTab: String? { tabs.first { $0.id == selected }?.id ?? tabs.first?.id }
 }
 struct Group: Codable, Identifiable {
   var id = uid()
@@ -67,7 +69,7 @@ struct Layout: Codable {
   }
 }
 struct Hit: Identifiable, Sendable {
-  var id: String { tab + pane + String(line) }
+  var id: String { "\(tab)/\(pane)/\(line)" }
   let tab: String, name: String, pane: String, text: String, line: Int
 }
 struct Pane: Sendable, Equatable {
@@ -176,7 +178,15 @@ struct Agent: Decodable, Identifiable, Equatable {
   @Published var error = ""
   let file = root.appendingPathComponent("layout.json")
   let terminal = Terminal.shared
-  var client: String?
+  // Resolve only this window's tty. A second attached client can have a
+  // different target even if both share a server.
+  var client: String? {
+    guard let surface = terminal.surface else { return nil }
+    let name = ghostty_surface_tty_name(surface)
+    defer { ghostty_string_free(name) }
+    guard let ptr = name.ptr, name.len > 0 else { return nil }
+    return String(data: Data(bytes: ptr, count: Int(name.len)), encoding: .utf8)
+  }
   var active: String { layout.current }
   var currentSpace: Space? {
     guard let (g, s, _) = layout.location else { return nil }
@@ -217,11 +227,34 @@ struct Agent: Decodable, Identifiable, Equatable {
   func load() throws {
     try FileManager.default.createDirectory(
       at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    let info = try FileManager.default.attributesOfItem(atPath: root.path)
+    guard info[.type] as? FileAttributeType == .typeDirectory,
+      (info[.ownerAccountID] as? NSNumber)?.uint32Value == geteuid()
+    else { throw CocoaError(.fileReadNoPermission) }
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
     if FileManager.default.fileExists(atPath: file.path) {
+      guard
+        try FileManager.default.attributesOfItem(atPath: file.path)[.type] as? FileAttributeType
+          == .typeRegular
+      else { throw CocoaError(.fileReadNoPermission) }
       layout = try JSONDecoder().decode(Layout.self, from: Data(contentsOf: file))
     }
+    var seen = Set<String>()
+    let ids =
+      layout.groups.map(\.id) + layout.groups.flatMap(\.spaces).map(\.id) + layout.tabs.map(\.id)
+    guard
+      ids.allSatisfy({
+        $0.first == "t" && UUID(uuidString: String($0.dropFirst())) != nil
+          && seen.insert($0).inserted
+      })
+    else { throw CocoaError(.fileReadCorruptFile) }
+    for g in layout.groups.indices { layout.groups[g].spaces.removeAll { $0.tabs.isEmpty } }
     if layout.tabs.isEmpty { layout.groups.append(Group(name: L("Local"))) }
     if layout.location == nil { layout.current = layout.tabs[0].id }
+    if let (g, j, _) = layout.location {
+      let current = layout.current
+      layout.groups[g].spaces[j].selected = current
+    }
     appearance()
   }
   func ensure(_ id: String) -> Bool {
@@ -237,7 +270,6 @@ struct Agent: Decodable, Identifiable, Equatable {
     terminal.closed = { [weak self] in
       guard let self, terminal.surface != nil else { return }
       terminal.stop()
-      client = nil
       if tm(["has-session", "-t", "=" + active]) == nil { removeTab(active) } else { attach() }
     }
     terminal.changed = { [weak self] in if self?.drawer == true { self?.refresh() } }
@@ -257,9 +289,6 @@ struct Agent: Decodable, Identifiable, Equatable {
       return
     }
     if terminal.surface != nil {
-      if client == nil {
-        client = tm(["list-clients", "-F", "#{client_tty}"])?.components(separatedBy: "\n").first
-      }
       guard let client, !client.isEmpty, tm(["switch-client", "-c", client, "-t", "=" + id]) != nil
       else {
         error = L("Unavailable")
@@ -267,7 +296,10 @@ struct Agent: Decodable, Identifiable, Equatable {
       }
     }
     layout.current = id
-    if let (g, _, _) = layout.location { layout.groups[g].folded = false }
+    if let (g, j, _) = layout.location {
+      layout.groups[g].folded = false
+      layout.groups[g].spaces[j].selected = id
+    }
     store()
     if terminal.surface == nil {
       attach()
@@ -294,13 +326,23 @@ struct Agent: Decodable, Identifiable, Equatable {
   }
   func removeTab(_ id: String) {
     if layout.tabs.count == 1 { addTab() }
-    if active == id, let adjacent = layout.tabs.first(where: { $0.id != id }) {
-      select(adjacent.id)
+    if active == id, let (g, j, k) = layout.location {
+      let tabs = layout.groups[g].spaces[j].tabs
+      let local = tabs.indices.contains(k + 1) ? tabs[k + 1].id : k > 0 ? tabs[k - 1].id : nil
+      if let next = local ?? layout.groups[g].spaces.first(where: {
+        $0.id != layout.groups[g].spaces[j].id
+      })?.visibleTab ?? layout.tabs.first(where: { $0.id != id })?.id {
+        select(next)
+      }
     }
     guard active != id else { return }
     for g in layout.groups.indices {
       for s in layout.groups[g].spaces.indices {
         layout.groups[g].spaces[s].tabs.removeAll { $0.id == id }
+        if layout.groups[g].spaces[s].selected == id {
+          let next = layout.groups[g].spaces[s].tabs.first?.id
+          layout.groups[g].spaces[s].selected = next
+        }
       }
       layout.groups[g].spaces.removeAll { $0.tabs.isEmpty }
     }
@@ -322,6 +364,19 @@ struct Agent: Decodable, Identifiable, Equatable {
         return
       }
     }
+  }
+  func closePane(_ target: Pane) {
+    guard target.tab == active, target.active,
+      Pane.list().contains(where: {
+        $0.active && $0.tab == active && $0.identity == target.identity
+      })
+    else {
+      error = L("Changed")
+      return
+    }
+    if tm(["kill-pane", "-t", target.id]) == nil { error = L("Unavailable") }
+    focus()
+    refresh()
   }
   func resize(_ dir: String) {
     if tm(["resize-pane", "-t", active + ":", dir, "4"]) == nil { error = L("Unavailable") }
@@ -363,15 +418,18 @@ struct Agent: Decodable, Identifiable, Equatable {
     }
     tm(["send-keys", "-X", "-t", p, "select-line"])
   }
+  private var refreshID = 0
   func refresh() {
     let id = active
+    refreshID &+= 1
+    let request = refreshID
     Task {
       let (list, front) = await Task.detached {
         let panes = Pane.list()
         let data = Data((run(helper, ["board", "list"]) ?? "[]").utf8)
         return ((try? JSONDecoder().decode([Agent].self, from: data)) ?? [], panes)
       }.value
-      if active == id {
+      if active == id && request == refreshID {
         if list != agents { agents = list }
         if panes != front { panes = front }
       }

@@ -13,7 +13,7 @@ mux=[bin/"tmux","-L","telarmux-"+tag]
 assert sp.run(mux+["list-sessions"],capture_output=True).returncode
 with tempfile.TemporaryDirectory() as tmp:
     home=Path(tmp)
-    (home/".zshrc").write_text("PROMPT='telarmux %~ ❯ '\n")
+    (home/".zshrc").write_text("unset HISTFILE\nPROMPT='telarmux %~ ❯ '\n")
     env=dict(HOME=tmp,ZDOTDIR=tmp,SHELL="/bin/zsh",USER=os.environ["USER"],LANG="en_US.UTF-8",PATH="/usr/bin:/bin",TMPDIR=os.environ.get("TMPDIR","/tmp"))
     start=time.monotonic()
     p=sp.Popen([bin/"Telarmux","-AppleLanguages","(es)"],env=env,stderr=sp.PIPE,text=True)

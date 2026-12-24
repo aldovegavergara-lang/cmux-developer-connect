@@ -19,9 +19,9 @@ import SwiftUI
   let a = NSAlert()
   a.messageText = title
   a.informativeText = L("Stop")
-  a.addButton(withTitle: L("Close"))
   a.addButton(withTitle: L("Cancel"))
-  if a.runModal() == .alertFirstButtonReturn { action() }
+  a.addButton(withTitle: L("Close")).hasDestructiveAction = true
+  if a.runModal() == .alertSecondButtonReturn { action() }
 }
 struct Host: NSViewRepresentable {
   func makeNSView(context: Context) -> Terminal { .shared }
@@ -126,7 +126,7 @@ struct Sidebar: View {
   func row(_ s: Space, _ i: Int) -> some View {
     let selected = w.currentSpace?.id == s.id
     return Button {
-      if !selected, let first = s.tabs.first { w.select(first.id) } else { w.focus() }
+      if !selected, let next = s.visibleTab { w.select(next) } else { w.focus() }
     } label: {
       HStack(spacing: 9) {
         Image(systemName: "terminal").foregroundStyle(selected ? accent : Color.secondary)

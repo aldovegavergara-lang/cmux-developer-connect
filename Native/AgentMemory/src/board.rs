@@ -3,6 +3,7 @@
 use crate::store::{identifier, Result, Store};
 use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::{
     env,
     path::Path,
@@ -20,6 +21,10 @@ CREATE TABLE IF NOT EXISTS job(
  nonce TEXT NOT NULL,cap TEXT NOT NULL,body TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'queued',
  result TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL DEFAULT(unixepoch()),
  UNIQUE(src,nonce));
+CREATE TABLE IF NOT EXISTS request_digest(
+ job_id INTEGER PRIMARY KEY REFERENCES job(id) ON DELETE CASCADE, digest BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS adapter_lock(
+ owner TEXT PRIMARY KEY, generation INTEGER NOT NULL, job_id INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS incoming ON job(dst,state,id);
 CREATE INDEX IF NOT EXISTS outgoing ON job(src,state,id);
 ";
@@ -31,7 +36,13 @@ fn context() -> Result<String> {
     if let Ok(surface) = env::var("CMUX_SURFACE_ID") {
         if env::var_os("CMUX_WORKSPACE_ID").is_none()
             || surface.len() != 36
-            || !surface.bytes().all(|b| b == b'-' || b.is_ascii_hexdigit())
+            || !surface.bytes().enumerate().all(|(i, b)| {
+                if matches!(i, 8 | 13 | 18 | 23) {
+                    b == b'-'
+                } else {
+                    b.is_ascii_hexdigit()
+                }
+            })
         {
             return Err(fail);
         }
@@ -81,7 +92,7 @@ fn setup(s: &Store) -> Result<()> {
 }
 fn expire(s: &Store) -> Result<()> {
     s.db.execute_batch("UPDATE job SET state='expired',body='' WHERE state IN ('queued','started') AND created<=unixepoch()-300;
-    DELETE FROM job WHERE created<unixepoch()-86400;").map_err(|_|DB)
+    DELETE FROM job WHERE created<=unixepoch()-86400;").map_err(|_|DB)
 }
 pub fn cli(root: &Path, args: &[String]) -> Result<()> {
     let (first, tail) = args.split_first().ok_or("invalid_arguments")?;
@@ -91,12 +102,24 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
         context()?
     };
     let mut s = Store::open(root, "sessions", &owner)?;
+    if first != "board" && env::var_os("TMUX").is_some() {
+        let mut fields = owner.split('-');
+        let mut pid = || {
+            fields
+                .next()
+                .and_then(|v| v.parse::<i32>().ok())
+                .filter(|v| *v > 1)
+                .ok_or("outside_terminal")
+        };
+        s.pids = Some([pid()?, pid()?]);
+    }
     setup(&s)?;
     expire(&s)?;
     let mut items = tail.to_vec();
     match first.as_str() {
         "codex" if tail.is_empty() => {
             s.session = Some(generation(&s)?);
+            s.adapter = true;
             return crate::codex::run(&mut s);
         }
         "mcp" if tail.is_empty() => {
@@ -175,10 +198,36 @@ fn generation(s: &Store) -> Result<i64> {
     .map_err(|_| "register_or_resume_first")
 }
 pub fn enrolled(s: &Store) -> Result<()> {
+    if let Some(pids) = s.pids {
+        // Check the original tmux server and pane process without spawning a client.
+        if pids.iter().any(|&pid| unsafe { libc::kill(pid, 0) } != 0) {
+            return Err("terminal_closed");
+        }
+    }
     if let Some(g) = s.session {
         if generation(s)? != g {
             return Err("registration_changed");
         }
+    }
+    Ok(())
+}
+// Check authorization in the same SQLite snapshot as the operation.
+// A remote request never receives the destination's memory privileges.
+pub fn authorize(
+    db: &rusqlite::Connection,
+    owner: &str,
+    generation: Option<i64>,
+    reply: bool,
+) -> Result<()> {
+    let Some(generation) = generation else {
+        return Ok(());
+    };
+    let allowed:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM peer WHERE id=?1 AND generation=?2 AND paused=0)
+        AND NOT EXISTS(SELECT 1 FROM adapter_lock WHERE owner=?1 AND generation=?2)
+        AND (?3 OR NOT EXISTS(SELECT 1 FROM job WHERE dst=?1 AND state='started' AND created>unixepoch()-300))",
+        params![owner,generation,reply],|r|r.get(0)).map_err(|_|DB)?;
+    if !allowed {
+        return Err("restricted_during_task");
     }
     Ok(())
 }
@@ -220,6 +269,24 @@ pub fn tool() -> Value {
 pub fn call(s: &mut Store, args: &Value) -> Result<String> {
     let field = |k: &str| args[k].as_str().ok_or("invalid_arguments");
     let op = field("op")?;
+    let allowed: &[&str] = match op {
+        "find" => &["op", "cap"],
+        "ask" => &["op", "to", "cap", "key", "text", "wait"],
+        "receive" => &["op", "wait"],
+        "reply" => &["op", "id", "text"],
+        "cancel" => &["op", "id"],
+        "status" => &["op", "id", "wait"],
+        _ => return Err("invalid_arguments"),
+    };
+    if !args
+        .as_object()
+        .is_some_and(|a| a.keys().all(|k| allowed.contains(&k.as_str())))
+    {
+        return Err("invalid_arguments");
+    }
+    if allowed.contains(&"id") && args["id"].as_i64().unwrap_or(0) <= 0 {
+        return Err("invalid_arguments");
+    }
     let wait = match args.get("wait") {
         None => {
             if op == "receive" {
@@ -237,6 +304,8 @@ pub fn call(s: &mut Store, args: &Value) -> Result<String> {
     loop {
         enrolled(s)?;
         if op == "find" {
+            let _snapshot = s.db.unchecked_transaction().map_err(|_| DB)?;
+            authorize(&s.db, &s.owner, s.session, false)?;
             return directory(
                 s,
                 if args.get("cap").is_some() {
@@ -262,6 +331,9 @@ pub fn call(s: &mut Store, args: &Value) -> Result<String> {
         {
             return Err("revoked");
         }
+        if !s.adapter {
+            authorize(&tx, me, s.session, op == "reply")?;
+        }
         let mut answer = None;
         match op {
             "ask" if first => {
@@ -272,16 +344,18 @@ pub fn call(s: &mut Store, args: &Value) -> Result<String> {
                 if me == to || !valid(text, 960) {
                     return Err("invalid_request");
                 }
-                let existing: Option<(i64, String, String, String)> = tx
+                let digest=Sha256::digest(text.as_bytes());
+                type Receipt=(i64,String,String,String,Option<Vec<u8>>);
+                let existing:Option<Receipt> = tx
                     .query_row(
-                        "SELECT id,dst,cap,body FROM job WHERE src=? AND nonce=?",
+                        "SELECT id,dst,cap,body,digest FROM job LEFT JOIN request_digest ON job_id=id WHERE src=? AND nonce=?",
                         params![me, key],
-                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?,r.get(4)?)),
                     )
                     .optional()
                     .map_err(|_| DB)?;
-                if let Some((number, dst, c, body)) = existing {
-                    if dst != to || c != cap || (!body.is_empty() && body != text) {
+                if let Some((number, dst, c, body, saved)) = existing {
+                    if dst != to || c != cap || saved.as_deref().map_or(body!=text,|old|old!=&digest[..]) {
                         return Err("key_conflict");
                     }
                     id = number
@@ -294,7 +368,8 @@ pub fn call(s: &mut Store, args: &Value) -> Result<String> {
                     if n == 0 {
                         return Err("denied_or_full");
                     }
-                    id = tx.last_insert_rowid()
+                    id = tx.last_insert_rowid();
+                    tx.execute("INSERT INTO request_digest(job_id,digest) VALUES(?,?)",params![id,&digest[..]]).map_err(|_|DB)?;
                 }
             }
             "receive" => {
@@ -316,6 +391,12 @@ pub fn call(s: &mut Store, args: &Value) -> Result<String> {
                     )
                     .map_err(|_| DB)?;
                 }
+                if s.adapter {
+                    if let Some(task)=&next{
+                        tx.execute("INSERT INTO adapter_lock(owner,generation,job_id) VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET generation=excluded.generation,job_id=excluded.job_id",
+                            params![me,s.session,task["id"].as_i64()]).map_err(|_|DB)?;
+                    }
+                }
                 answer = next
             }
             "reply" => {
@@ -326,18 +407,22 @@ pub fn call(s: &mut Store, args: &Value) -> Result<String> {
                 if tx.execute("UPDATE job SET state='done',result=?,body='' WHERE id=? AND dst=? AND state='started' AND created>unixepoch()-300",params![text,id,me]).map_err(|_|DB)?!=1{return Err("not_active")}
             }
             "cancel" => {
-                tx.execute("UPDATE job SET state='cancelled',body='' WHERE id=? AND src=? AND state IN ('queued','started')",params![id,me]).map_err(|_|DB)?;
+                if tx.execute("UPDATE job SET state='cancelled',body='' WHERE id=? AND src=? AND state IN ('queued','started')",params![id,me]).map_err(|_|DB)?==0 && !tx.query_row("SELECT EXISTS(SELECT 1 FROM job WHERE id=? AND src=?)",params![id,me],|r|r.get::<_,bool>(0)).map_err(|_|DB)? {return Err("unknown_task")}
             }
             "status" | "ask" => {}
             _ => return Err("invalid_arguments"),
         }
         if op != "receive" {
+            if !first {
+                tx.execute("UPDATE job SET state='expired',body='' WHERE id=? AND state IN ('queued','started') AND created<=unixepoch()-300",[id]).map_err(|_|DB)?;
+            }
             let mut row=tx.query_row("SELECT state,result FROM job WHERE id=?1 AND (src=?2 OR dst=?2)",params![id,me],|r|Ok(json!({"id":id,"state":r.get::<_,String>(0)?,"text":r.get::<_,String>(1)?}))).map_err(|_|"unknown_task")?;
             if row["text"] == "" || op == "reply" {
                 row.as_object_mut().unwrap().remove("text");
             }
             if !matches!(row["state"].as_str(), Some("queued" | "started"))
                 || Instant::now() >= until
+                || op == "cancel"
             {
                 answer = Some(row)
             }
@@ -346,7 +431,7 @@ pub fn call(s: &mut Store, args: &Value) -> Result<String> {
         if let Some(row) = answer {
             return Ok(row.to_string());
         }
-        if Instant::now() >= until {
+        if Instant::now() >= until && op == "receive" {
             return Ok("{}".into());
         }
         first = false;

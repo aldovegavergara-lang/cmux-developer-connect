@@ -132,12 +132,20 @@ import GhosttyKit
     resize()
     window?.makeFirstResponder(self)
   }
-  func update(_ file: URL) {
+  func setScheme(light: Bool) {
+    let scheme = light ? GHOSTTY_COLOR_SCHEME_LIGHT : GHOSTTY_COLOR_SCHEME_DARK
+    if let app { ghostty_app_set_color_scheme(app, scheme) }
+    if let surface { ghostty_surface_set_color_scheme(surface, scheme) }
+  }
+  func update(_ file: URL, light: Bool) {
+    setScheme(light: light)
     wake()
     guard let surface, let c = ghostty_config_new() else { return }
     ghostty_config_load_file(c, file.path)
     ghostty_config_finalize(c)
+    if let app { ghostty_app_update_config_without_surface_propagation(app, c) }
     ghostty_surface_update_config(surface, c)
+    ghostty_surface_refresh(surface)
     ghostty_config_free(c)
   }
   func stop() {

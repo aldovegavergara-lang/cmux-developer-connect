@@ -43,6 +43,8 @@
       require(cursor(dark) != cursor(daylight) && daylight.contains("selection-background = ")
         && daylight.components(separatedBy: "palette = ").count == 17,
         "appearance updates cursor, selection and ANSI palette")
+      let legacy = try! JSONDecoder().decode(Layout.self, from: Data(contentsOf: w.file))
+      require(legacy.themeID == nil && legacy.theme.id == "daylight", "legacy light layout")
       w.layout.light = false
       w.appearance()
       let first = w.active
@@ -215,6 +217,48 @@
       w.command(["split-window", "-h"])
       await delay(220)
       require(Pane.list().filter { $0.tab == second }.count == 2, "split")
+      let identities = Set(Pane.list().map(\.identity))
+      let surface = w.terminal.surface
+      func luminance(_ rgb: UInt32) -> Double {
+        func linear(_ n: UInt32) -> Double {
+          let v = Double(n & 255) / 255
+          return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(rgb >> 16) + 0.7152 * linear(rgb >> 8) + 0.0722 * linear(rgb) + 0.05
+      }
+      func ratio(_ a: UInt32, _ b: UInt32) -> Double {
+        let x = luminance(a), y = luminance(b)
+        return max(x, y) / min(x, y)
+      }
+      func diagnostics(_ file: URL) -> UInt32 {
+        let c = ghostty_config_new()!
+        defer { ghostty_config_free(c) }
+        ghostty_config_load_file(c, file.path)
+        ghostty_config_finalize(c)
+        return ghostty_config_diagnostics_count(c)
+      }
+      for theme in [Theme.fjord, .mocha, .daylight, .graphite] {
+        w.chooseTheme(theme)
+        await delay(120)
+        let loaded = try! JSONDecoder().decode(Layout.self, from: Data(contentsOf: w.file))
+        let text = try! String(contentsOf: config, encoding: .utf8)
+        require(loaded.theme.id == theme.id && loaded.light == theme.light
+          && text.contains(theme.terminalColors) && theme.ansi.count == 16,
+          "persisted palette " + theme.id)
+        require(diagnostics(config) == 0,
+          "Ghostty accepts " + theme.id)
+        let border = tm(["show-options", "-gwv", "pane-active-border-style"])
+        require(border == "fg=#" + theme.hex(theme.highlight) && w.terminal.surface == surface
+          && w.active == second && Set(Pane.list().map(\.identity)) == identities,
+          "live panes " + theme.id)
+        let chromatic = theme.ansi[1...6] + theme.ansi[9...14]
+        let contrast = ratio(theme.foreground, theme.background)
+        require(contrast >= 4.5 && ratio(theme.foreground, theme.selection) >= 4.5
+          && ratio(theme.highlight, theme.background) >= 4.5
+          && ratio(theme.highlight, theme.chrome) >= 4.5 && ratio(theme.muted, theme.chrome) >= 4.5
+          && chromatic.allSatisfy { ratio($0, theme.background) >= 4.5 },
+          "contrast " + theme.id + " " + String(format: "%.2f", contrast))
+      }
       let original = Pane.list().first { $0.tab == second && $0.active }!
       w.command(["select-pane", "-L"])
       w.closePane(original)

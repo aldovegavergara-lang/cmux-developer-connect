@@ -2,7 +2,13 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
-## Novedades de 1.0.2
+## Temas en 1.0.3
+
+En **Ajustes → Tema** (⌘,) elige Grafito, Fiordo, Moca o Claro. La vista previa de cada botón muestra su fondo, acento y colores de terminal. Se aplica al instante a la ventana y a todas sus terminales. La elección queda guardada. Quien ya usaba el modo claro lo conserva.
+
+Se actualizan el texto, el cursor, la selección, los bordes de tmux y los 16 colores ANSI. Los programas que fijan sus propios colores RGB o usan los índices 16 a 255 de xterm conservan esos colores. Fiordo toma como referencia [Nord](https://www.nordtheme.com/docs/colors-and-palettes/) y Moca se inspira en [Catppuccin](https://catppuccin.com/palette/). Ambas paletas se ajustaron para Telarmux.
+
+## Crear y renombrar
 
 Pulsa **Nueva sesión**, **⌘N** o el **+** de un grupo. El nombre sugerido aparece seleccionado en la barra lateral. Escribe otro o acepta la sugerencia con **Enter** o **✓**. La terminal nueva se abre al confirmar. **Esc** o **×** cancelan sin iniciar un proceso. Puedes crear grupos y renombrar grupos, sesiones y pestañas en el mismo lugar.
 

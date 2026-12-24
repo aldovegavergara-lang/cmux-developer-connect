@@ -18,7 +18,6 @@ Below|Split below|Dividir abajo|Unten teilen|Scinder en bas|下に分割|아래�
 Tab|New tab|Nueva pestaña|Neuer Tab|Nouvel onglet|新規タブ|새 탭|新标签页|新增標籤頁|علامة تبويب جديدة
 Next pane|Next pane|Siguiente panel|Nächster Bereich|Volet suivant|次のペイン|다음 창|下一窗格|下一個窗格|اللوحة التالية
 Swap|Swap panes|Intercambiar paneles|Bereiche tauschen|Échanger les volets|ペインを交換|창 바꾸기|交换窗格|交換窗格|تبديل اللوحات
-Light|Light theme|Tema claro|Helles Design|Thème clair|ライトテーマ|밝은 테마|浅色主题|淺色主題|مظهر فاتح
 Font|Text size|Tamaño del texto|Schriftgröße|Taille du texte|文字サイズ|텍스트 크기|文字大小|文字大小|حجم النص
 Cursor|Cursor|Cursor|Cursor|Curseur|カーソル|커서|光标|游標|المؤشر
 bar|Bar|Barra|Strich|Barre|バー|막대|竖线|直線|شريط
@@ -61,3 +60,8 @@ Quit|Quit Telarmux|Salir de Telarmux|Telarmux beenden|Quitter Telarmux|Telarmux 
 Hide|Hide Telarmux|Ocultar Telarmux|Telarmux ausblenden|Masquer Telarmux|Telarmux を隠す|Telarmux 가리기|隐藏 Telarmux|隱藏 Telarmux|إخفاء Telarmux
 Resize|Resize pane|Redimensionar panel|Bereich skalieren|Redimensionner le volet|ペインのサイズ変更|창 크기 조절|调整窗格大小|調整窗格大小|تغيير حجم اللوحة
 Update|Edit registration|Editar registro|Registrierung bearbeiten|Modifier l’inscription|登録を編集|등록 수정|编辑注册信息|編輯註冊資料|تعديل التسجيل
+Theme|Theme|Tema|Design|Thème|テーマ|테마|主题|主題|السمة
+Graphite|Graphite|Grafito|Graphit|Graphite|グラファイト|흑연|石墨|石墨|غرافيت
+Fjord|Fjord|Fiordo|Fjord|Fjord|フィヨルド|피오르|峡湾|峽灣|فيورد
+Mocha|Mocha|Moca|Mokka|Moka|モカ|모카|摩卡|摩卡|موكا
+Daylight|Daylight|Claro|Hell|Clair|ライト|라이트|浅色|淺色|فاتح

@@ -29,7 +29,6 @@ struct Glyph: View {
     .buttonStyle(.plain).onHover { hover = $0 }.help(title).accessibilityLabel(title)
   }
 }
-let accent = Color(red: 1, green: 0.57, blue: 0.36)
 struct NameEditor: View {
   @ObservedObject var w: Workspace
   let target: NameTarget
@@ -42,7 +41,7 @@ struct NameEditor: View {
   }
   var body: some View {
     HStack(spacing: 5) {
-      Image(systemName: target.icon).frame(width: 17).foregroundStyle(accent)
+      Image(systemName: target.icon).frame(width: 17).foregroundStyle(w.layout.theme.accent)
       FocusedInput(query: $text, placeholder: target.title, onBlur: { w.cancelName(target) }) {
         w.finishName(target, text)
       }.frame(height: 19).padding(.leading, 4)
@@ -52,12 +51,12 @@ struct NameEditor: View {
       }.help(L("Cancel")).accessibilityLabel(L("Cancel"))
       Button { w.finishName(target, text) } label: {
         Image(systemName: "checkmark.circle.fill").font(.system(size: 17))
-          .foregroundStyle(accent).frame(width: 21, height: 25).contentShape(Rectangle())
+          .foregroundStyle(w.layout.theme.accent).frame(width: 21, height: 25).contentShape(Rectangle())
       }.help(L("Save")).accessibilityLabel(L("Save"))
         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }.buttonStyle(.plain).padding(.leading, 12).padding(.trailing, 7).frame(height: 33)
-      .background(accent.opacity(0.075), in: RoundedRectangle(cornerRadius: 7))
-      .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(accent.opacity(0.78)))
+      .background(w.layout.theme.accent.opacity(0.075), in: RoundedRectangle(cornerRadius: 7))
+      .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(w.layout.theme.accent.opacity(0.78)))
   }
 }
 struct Sidebar: View {
@@ -65,7 +64,7 @@ struct Sidebar: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack {
-        Image(systemName: "terminal.fill").foregroundStyle(accent)
+        Image(systemName: "terminal.fill").foregroundStyle(w.layout.theme.accent)
         Text("Telarmux").font(.system(size: 14, weight: .semibold))
         Spacer()
         Glyph("folder.badge.plus", L("New group")) { w.beginName(.newGroup) }
@@ -100,7 +99,7 @@ struct Sidebar: View {
         }
       }
       Spacer(minLength: 0)
-      Divider()
+      Divider().opacity(0.22)
       Button { w.newSession() } label: {
         HStack {
           Image(systemName: "plus")
@@ -166,13 +165,13 @@ struct Sidebar: View {
       if !selected, let next = s.visibleTab { w.select(next) } else { w.focus() }
     } label: {
       HStack(spacing: 9) {
-        Image(systemName: "terminal").foregroundStyle(selected ? accent : Color.secondary)
+        Image(systemName: "terminal").foregroundStyle(selected ? w.layout.theme.accent : Color.secondary)
         Text(s.name).lineLimit(1)
         Spacer()
         if s.tabs.count > 1 { Text("\(s.tabs.count)").font(.caption).foregroundStyle(.secondary) }
-        if selected { Circle().fill(accent).frame(width: 6, height: 6) }
+        if selected { Circle().fill(w.layout.theme.accent).frame(width: 6, height: 6) }
       }.padding(.horizontal, 12).frame(height: 33).background(
-        selected ? accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 7)
+        selected ? w.layout.theme.accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 7)
       ).contentShape(Rectangle())
     }.buttonStyle(.plain)
       .draggable(s.id)
@@ -210,7 +209,7 @@ struct FinderView: View {
         .frame(height: 21)
         Glyph("xmark", L("Close")) { w.focus() }
       }.padding(12)
-      Divider()
+      Divider().opacity(0.22)
       ScrollViewReader { reader in
         ScrollView {
           VStack(spacing: 2) {
@@ -224,7 +223,7 @@ struct FinderView: View {
                     Text(h.text).font(.system(size: 12, design: .monospaced)).lineLimit(2)
                   }
                 }.padding(9).frame(maxWidth: .infinity, alignment: .leading).background(
-                  index == i ? accent.opacity(0.19) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                  index == i ? w.layout.theme.accent.opacity(0.19) : .clear, in: RoundedRectangle(cornerRadius: 6))
               }.buttonStyle(.plain).id(h.id)
             }
             if hits.isEmpty { Text(L("Empty")).foregroundStyle(.secondary).padding() }
@@ -232,7 +231,7 @@ struct FinderView: View {
         }.onChange(of: index) { _, i in if hits.indices.contains(i) { reader.scrollTo(hits[i].id) }
         }
       }.frame(height: 290)
-    }.frame(width: 530).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }.frame(width: 530).background(Color(rgb: w.layout.theme.chrome), in: RoundedRectangle(cornerRadius: 12))
       .overlay(RoundedRectangle(cornerRadius: 12).stroke(.primary.opacity(0.12))).shadow(
         radius: 22, y: 12
       )
@@ -264,7 +263,7 @@ struct Directory: View {
         Spacer()
         Glyph("xmark", L("Close")) { w.drawer = false }
       }
-      Divider()
+      Divider().opacity(0.22)
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
           ForEach(w.agents) { a in
@@ -279,7 +278,7 @@ struct Directory: View {
               if let p = w.panes.first(where: { $0.identity == a.id }) {
                 Button(w.label(p)) { w.reveal(p) }.buttonStyle(.link).lineLimit(1)
               }
-              Text(a.cap).foregroundStyle(accent)
+              Text(a.cap).foregroundStyle(w.layout.theme.accent)
               Text(a.limits).foregroundStyle(.secondary)
               Text(a.id + " · " + L(a.last)).font(.caption.monospaced()).foregroundStyle(.secondary)
                 .textSelection(.enabled)
@@ -290,7 +289,7 @@ struct Directory: View {
                 Button(L("Remove")) { w.manage(["remove", a.id]) }
               }.controlSize(.small)
             }.frame(maxWidth: .infinity, alignment: .leading)
-            Divider()
+            Divider().opacity(0.22)
           }
           if let p = w.pane {
             Text(p.command + "  ·  " + p.id).font(.system(.caption, design: .monospaced))
@@ -318,7 +317,7 @@ struct Directory: View {
               horizontal: false, vertical: true)
             Text("telar mcp").font(.caption.monospaced()).textSelection(.enabled)
             if w.agents.contains(where: { $0.id == p.identity }) {
-              Text("telar codex").font(.caption.monospaced()).foregroundStyle(accent).textSelection(
+              Text("telar codex").font(.caption.monospaced()).foregroundStyle(w.layout.theme.accent).textSelection(
                 .enabled)
             }
           }
@@ -332,6 +331,38 @@ struct Directory: View {
         }
       }
       .onChange(of: w.pane?.identity) { _, _ in editing = false }
+  }
+}
+struct ThemeTile: View {
+  let theme: Theme
+  let selected: Bool
+  let action: () -> Void
+  @State private var hovered = false
+
+  var body: some View {
+    Button(action: action) {
+      VStack(spacing: 0) {
+        HStack(spacing: 6) {
+          Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+            .foregroundStyle(theme.accent)
+          ForEach([2, 4, 5], id: \.self) { i in
+            Capsule().fill(Color(rgb: theme.ansi[i])).frame(width: i == 4 ? 29 : 16, height: 4)
+          }
+          Spacer(minLength: 0)
+        }.padding(.horizontal, 11).frame(height: 29).background(Color(rgb: theme.background))
+        HStack {
+          Text(theme.title).font(.system(size: 12, weight: .medium)).lineLimit(1)
+          Spacer(minLength: 0)
+          if selected {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(theme.accent)
+          }
+        }.padding(.horizontal, 10).frame(height: 29).foregroundStyle(Color(rgb: theme.foreground))
+      }.background(Color(rgb: theme.chrome)).clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
+          selected ? theme.accent : Color.primary.opacity(hovered ? 0.45 : 0.16),
+          lineWidth: selected ? 2 : 1))
+    }.buttonStyle(.plain).onHover { hovered = $0 }
+      .accessibilityLabel(theme.title).accessibilityAddTraits(selected ? .isSelected : [])
   }
 }
 struct MainView: View {
@@ -363,29 +394,30 @@ struct MainView: View {
           HStack(spacing: 6) {
             Image(systemName: "point.3.connected.trianglepath.dotted")
             Text("MCP")
-            Text("\(w.agents.count)").foregroundStyle(accent)
+            Text("\(w.agents.count)").foregroundStyle(w.layout.theme.accent)
           }
         }.buttonStyle(.plain).help(L("Agents"))
         Glyph("gearshape", L("Settings")) { w.settings.toggle() }.popover(isPresented: $w.settings)
         { settings }
       }.padding(.trailing, 12).frame(height: 45)
-      Divider()
+      Divider().opacity(0.22)
       HStack(spacing: 0) {
         if w.side {
           Sidebar(w: w)
-          Divider()
+          Divider().opacity(0.22)
         }
         VStack(spacing: 0) {
           tabs
-          Divider()
+          Divider().opacity(0.22)
           Host().frame(maxWidth: .infinity, maxHeight: .infinity)
         }.frame(minWidth: 320)
         if w.drawer {
-          Divider()
+          Divider().opacity(0.22)
           Directory(w: w)
         }
       }
-    }.background(w.layout.light ? Color(white: 0.95) : Color(red: 0.085, green: 0.09, blue: 0.105))
+    }.background(Color(rgb: w.layout.theme.chrome))
+      .foregroundStyle(Color(rgb: w.layout.theme.foreground), Color(rgb: w.layout.theme.muted))
       .overlay(alignment: .top) {
         if w.finding {
           ZStack(alignment: .top) {
@@ -393,7 +425,7 @@ struct MainView: View {
             FinderView(w: w).padding(.top, 12)
           }
         }
-      }.ignoresSafeArea().tint(accent)
+      }.ignoresSafeArea().tint(w.layout.theme.accent)
       .alert(
         w.error, isPresented: Binding(get: { !w.error.isEmpty }, set: { if !$0 { w.error = "" } })
       ) { Button("OK") {} }
@@ -421,7 +453,7 @@ struct MainView: View {
                 }.frame(height: 36).background(
                   t.id == w.active ? Color.primary.opacity(0.045) : .clear
                 )
-                .overlay(alignment: .bottom) { if t.id == w.active { accent.frame(height: 2) } }.id(
+                .overlay(alignment: .bottom) { if t.id == w.active { w.layout.theme.accent.frame(height: 2) } }.id(
                   t.id
                 )
                 .contextMenu {
@@ -458,13 +490,25 @@ struct MainView: View {
   var settings: some View {
     VStack(alignment: .leading, spacing: 16) {
       Text(L("Settings")).font(.headline)
-      Toggle(L("Light"), isOn: $w.layout.light).onChange(of: w.layout.light) { w.appearance() }
+      VStack(alignment: .leading, spacing: 9) {
+        Text(L("Theme")).font(.subheadline).foregroundStyle(.secondary)
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
+          ForEach(Theme.all) { theme in
+            ThemeTile(theme: theme, selected: w.layout.theme.id == theme.id) {
+              w.chooseTheme(theme)
+            }
+          }
+        }
+      }
+      Divider().opacity(0.22)
       Stepper(L("Font") + "  \(w.layout.size)", value: $w.layout.size, in: 9...34).onChange(
         of: w.layout.size
       ) { w.appearance() }
       Picker(L("Cursor"), selection: $w.layout.cursor) {
         ForEach(["bar", "block", "underline"], id: \.self) { Text(L($0)) }
       }.onChange(of: w.layout.cursor) { w.appearance() }
-    }.padding(20).frame(width: 245)
+    }.padding(18).frame(width: 302)
+      .presentationBackground(Color(rgb: w.layout.theme.chrome))
+      .foregroundStyle(Color(rgb: w.layout.theme.foreground), Color(rgb: w.layout.theme.muted))
   }
 }

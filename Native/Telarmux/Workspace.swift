@@ -56,7 +56,11 @@ struct Layout: Codable {
   var groups = [Group(name: L("Local"))]
   var current = ""
   var size = 14
-  var light = false
+  var light = false  // Keep the 1.0.0–1.0.2 appearance on upgrade and downgrade.
+  var themeID: String?
+  var theme: Theme {
+    Theme.all.first { $0.id == themeID } ?? (light ? .daylight : .graphite)
+  }
   var cursor = "bar"
   var tabs: [Tab] { groups.flatMap(\.spaces).flatMap(\.tabs) }
   var location: (Int, Int, Int)? {
@@ -216,15 +220,29 @@ enum NameTarget: Hashable {
       self.error = error.localizedDescription
     }
   }
+  func chooseTheme(_ theme: Theme) {
+    guard theme.id != layout.theme.id else { return }
+    layout.themeID = theme.id
+    layout.light = theme.light
+    appearance()
+    applyPaneColors()
+  }
+  private func applyPaneColors() {
+    let t = layout.theme
+    // Only the dedicated Telarmux server. Per-window user overrides still win.
+    if tm(["set-option", "-gw", "pane-active-border-style", "fg=#\(t.hex(t.highlight))", ";",
+           "set-option", "-gw", "pane-border-style", "fg=#\(t.hex(t.selection))", ";",
+           "set-option", "-gw", "mode-style", "fg=#\(t.hex(t.foreground)),bg=#\(t.hex(t.selection))"]) == nil {
+      error = L("Unavailable")
+    }
+  }
   func appearance() {
     layout.size = max(9, min(34, layout.size))
     if !["bar", "block", "underline"].contains(layout.cursor) { layout.cursor = "bar" }
     let cfg = """
       term = xterm-256color
       shell-integration = none
-      background = \(layout.light ? "fafafa":"101113")
-      foreground = \(layout.light ? "24252a":"e1e3e8")
-      cursor-color = ff925f
+      \(layout.theme.terminalColors)
       cursor-style = \(layout.cursor)
       cursor-style-blink = false
       font-size = \(layout.size)
@@ -239,8 +257,8 @@ enum NameTarget: Hashable {
       self.error = error.localizedDescription
       return
     }
-    terminal.update(config)
-    NSApp.appearance = NSAppearance(named: layout.light ? .aqua : .darkAqua)
+    NSApp.appearance = NSAppearance(named: layout.theme.light ? .aqua : .darkAqua)
+    terminal.update(config, light: layout.theme.light)
     store()
   }
   func load() throws {
@@ -286,6 +304,7 @@ enum NameTarget: Hashable {
       error = L("Unavailable")
       return
     }
+    applyPaneColors()
     terminal.closed = { [weak self] in
       guard let self, terminal.surface != nil else { return }
       terminal.stop()
@@ -295,6 +314,7 @@ enum NameTarget: Hashable {
     terminal.start(
       "/usr/bin/env TERM=xterm-256color " + quote(mux) + " -L " + quote(socketName)
         + " attach-session -t " + quote("=" + active), config: config)
+    terminal.setScheme(light: layout.theme.light)
     focus()
     refresh()
   }

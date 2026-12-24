@@ -253,3 +253,46 @@ fn concurrent_agents_keep_same_key_independent() {
         }
     });
 }
+
+#[test]
+fn focused_directory_preserves_choices_and_limits() {
+    let h = Home::new();
+    let owner = "00000000-0000-0000-0000-000000000001";
+    for id in [owner, "ready", "offline", "second", "elsewhere"] {
+        let cap = if id == "elsewhere" { "other" } else { "api" };
+        h.admin(&["board", "register", id, id, cap, "Read only"], true);
+    }
+    let mut child = h
+        .command(&["mcp"])
+        .env_remove("TMUX")
+        .env("CMUX_WORKSPACE_ID", "fixture")
+        .env("CMUX_SURFACE_ID", owner)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let out = BufReader::new(child.stdout.take().unwrap());
+    let mut c = Client(child, out);
+    c.init();
+    let db = rusqlite::Connection::open(h.file().with_file_name("sessions.sqlite3")).unwrap();
+    let mut find = |args| serde_json::from_str::<Vec<Value>>(&c.call("peer", args, true)).unwrap();
+    let query = json!({"op":"find","cap":"api"});
+    assert_eq!(find(query.clone()).len(), 3);
+    db.execute("UPDATE peer SET ready=unixepoch()+40 WHERE id='ready'", [])
+        .unwrap();
+    let one = find(query.clone());
+    assert_eq!(one.len(), 1);
+    assert_eq!(
+        one[0],
+        json!({"id":"ready","name":"ready","cap":"api","limits":"Read only","state":"ready"})
+    );
+    assert_eq!(find(json!({"op":"find"})).len(), 4);
+    assert_eq!(find(json!({"op":"find","cap":"api","limit":5})).len(), 3);
+    db.execute("UPDATE peer SET ready=unixepoch()+40 WHERE id='second'", [])
+        .unwrap();
+    assert_eq!(find(query).len(), 2);
+    assert_eq!(find(json!({"op":"find","cap":"api","limit":1})).len(), 1);
+    for bad in [json!(0), json!(6), json!(null), json!(1.5)] {
+        c.call("peer", json!({"op":"find","limit":bad}), false);
+    }
+}

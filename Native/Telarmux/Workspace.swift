@@ -94,7 +94,13 @@ struct Pane: Sendable, Equatable {
   let title: String?
   // Keep untrusted titles out of the tab-separated field delimiters.
   static let titleFormat = "#{s|[\r\n\t]| |:pane_title}"
-  private static let host = ProcessInfo.processInfo.hostName.lowercased()
+  // Match tmux's local hostname directly. Foundation may block on reverse DNS
+  // and stall both the background pane scan and the main-thread title callback.
+  private static let host: String = {
+    var bytes = [CChar](repeating: 0, count: Int(MAXHOSTNAMELEN) + 1)
+    guard gethostname(&bytes, bytes.count - 1) == 0 else { return "" }
+    return bytes.withUnsafeBufferPointer { String(cString: $0.baseAddress!).lowercased() }
+  }()
   static func cleanTitle(_ raw: String) -> String? {
     let text = String(String.UnicodeScalarView(raw.unicodeScalars.prefix(512).filter {
       !$0.properties.isBidiControl && !CharacterSet.controlCharacters.contains($0)

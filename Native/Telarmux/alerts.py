@@ -1,0 +1,46 @@
+"""Check event routing on a private tmux server including a detached split."""
+import os, secrets, subprocess as sp, sys, tempfile, time
+from pathlib import Path
+
+def main():
+    binary = Path(sys.argv[1]).resolve()
+    name = "telarmux-" + secrets.token_hex(6)
+    with tempfile.TemporaryDirectory() as root:
+        env = dict(HOME=root, ZDOTDIR=root, SHELL="/bin/sh", PATH="/usr/bin:/bin",
+                   USER=os.environ["USER"], TELARMUX_PROFILE=name, TERM="xterm-256color")
+        def tm(*args):
+            return sp.check_output([binary/"tmux","-L",name,"-f","/dev/null",*args],
+                                   env=env, text=True,cwd=root).strip()
+        def event():
+            return tm("show-options","-pqv","-t",target,"@telar-event")
+        def emit(sequence, kind=None):
+            old=event()
+            (Path(root)/"sample").write_bytes(sequence)
+            tm("send-keys","-t",target,"cat sample; touch ready","Enter")
+            for _ in range(100):
+                if (Path(root)/"ready").exists():break
+                time.sleep(.02)
+            (Path(root)/"ready").unlink()
+            value=event()
+            if kind:
+                assert value!=old and value.split(":")[0]==kind and value.split(":")[1].isdecimal(), (kind,value)
+            else:assert value==old
+            assert "SECRET" not in value
+        tm("new-session","-d","-s","test","-x","120","-y","50")
+        try:
+            target=tm("split-window","-d","-P","-F","#{pane_id}")
+            tm("new-session","-d","-s","other")
+            emit(b"Question: SECRET?\n")
+            emit(b"\033]9;4;1;40\007")
+            emit(b"\033]0;SECRET\007")
+            emit(b"\033Ptmux;\033\033]9;Approval requested: SECRET\007\033\\", "permission")
+            emit(b"\033]9;Question: SECRET\007","question")
+            emit(b"\033]9;Plan mode prompt: SECRET\007","question")
+            emit(b"\033]777;notify;Codex;SECRET\033\\","done")
+            emit(b"\033]9;Codex wants to edit SECRET\007","permission")
+            assert not tm("show-options","-pqv","-t","%0","@telar-event")
+            assert tm("show-options","-wpv","-t",target,"allow-passthrough") in ("off","")
+            print("PASS notifications in background pane, payload discarded, progress ignored")
+        finally:tm("kill-server")
+
+if __name__=="__main__":main()

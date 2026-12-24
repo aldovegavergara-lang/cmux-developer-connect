@@ -92,6 +92,26 @@ struct Hit: Identifiable, Sendable {
 struct Pane: Sendable, Equatable {
   let tab: String, id: String, command: String, active: Bool, identity: String, event: String
   let title: String?
+  let foreground: pid_t?
+  // pane_pid is normally the shell. A foreground process group changes even
+  // when the user restarts the same CLI without changing terminals.
+  private static func job(_ shell: Substring) -> pid_t? {
+    guard let pid = pid_t(shell), pid > 0 else { return nil }
+    var query = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+    var info = kinfo_proc()
+    var size = MemoryLayout<kinfo_proc>.stride
+    guard sysctl(&query, 4, &info, &size, nil, 0) == 0, size > 0,
+      info.kp_eproc.e_tpgid > 0 else { return nil }
+    return info.kp_eproc.e_tpgid
+  }
+  struct Target: Equatable {
+    let tab: String, identity: String, command: String
+    let job: pid_t
+  }
+  var target: Target? {
+    guard active, let foreground else { return nil }
+    return Target(tab: tab, identity: identity, command: command, job: foreground)
+  }
   // Keep untrusted titles out of the tab-separated field delimiters.
   static let titleFormat = "#{s|[\r\n\t]| |:pane_title}"
   // Match tmux's local hostname directly. Foundation may block on reverse DNS
@@ -109,15 +129,20 @@ struct Pane: Sendable, Equatable {
     let shortHost = host.prefix { $0 != "." }
     return text.isEmpty || normalized == host || normalized == shortHost ? nil : text
   }
-  static func list() -> [Pane] {
+  static func list(connectedTo tty: String? = nil) -> [Pane] {
     let fmt =
       "#{session_name}\t#{pane_id}\t#{pane_current_command}\t#{window_active}#{pane_active}\t#{pid}-#{pane_pid}\t#{@telar-event}\t\(titleFormat)"
-    return (tm(["list-panes", "-a", "-F", fmt]) ?? "").split(separator: "\n").compactMap { row in
+    // list-panes has an active pane for *every* session. While registering,
+    // resolve the terminal actually attached to this window instead.
+    let args = tty.map { ["list-clients", "-f", "#{==:#{client_tty}," + $0 + "}", "-F", fmt] }
+      ?? ["list-panes", "-a", "-F", fmt]
+    return (tm(args) ?? "").split(separator: "\n").compactMap { row in
       let f = row.components(separatedBy: "\t")
       guard f.count == 7 else { return nil }
       return Pane(
         tab: f[0], id: f[1], command: f[2], active: f[3] == "11",
-        identity: f[4] + "-" + f[1].dropFirst(), event: f[5], title: cleanTitle(f[6]))
+        identity: f[4] + "-" + f[1].dropFirst(), event: f[5], title: cleanTitle(f[6]),
+        foreground: f[3] == "11" ? f[4].split(separator: "-").last.flatMap(job) : nil)
     }
   }
   static func titles(in panes: [Pane]) -> [String: String] {
@@ -612,15 +637,18 @@ enum NameTarget: Hashable {
     }
     return true
   }
-  func register(_ form: AgentForm, in pane: Pane) -> Bool {
-    guard let fields = form.fields else { return false }
-    guard active == pane.tab, Pane.list().contains(where: {
-      $0.active && $0.tab == pane.tab && $0.identity == pane.identity
-    }) else {
-      error = L("Unavailable")
+  func validateTarget(_ pane: Pane) -> Pane? {
+    guard active == pane.tab, let target = pane.target,
+      let client, !client.isEmpty,
+      let current = Pane.list(connectedTo: client).first(where: { $0.target == target }) else {
+      error = active == pane.tab ? L("Target changed") : L("Unavailable")
       refresh()
-      return false
+      return nil
     }
-    return manage(["register", pane.identity] + fields)
+    return current
+  }
+  func register(_ form: AgentForm, in pane: Pane) -> Bool {
+    guard let fields = form.fields, let current = validateTarget(pane) else { return false }
+    return manage(["register", current.identity] + fields)
   }
 }

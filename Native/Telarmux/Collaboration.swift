@@ -58,7 +58,8 @@ private struct CollaborationButton: ButtonStyle {
 
 struct Directory: View {
   @ObservedObject var w: Workspace
-  @State private var editing: String?
+  @State private var editing: Pane?
+  @State private var project: String?
   @State private var form = AgentForm()
   @State private var showSteps = false
   @FocusState private var naming: Bool
@@ -95,7 +96,10 @@ struct Directory: View {
           try? await Task.sleep(for: .seconds(3))
         }
       }
-      .onChange(of: w.pane?.identity) { _, _ in editing = nil; showSteps = false }
+      .onChange(of: w.pane?.target) { _, target in
+        if editing?.target != target { editing = nil; project = nil }
+        showSteps = false
+      }
   }
 
   private func hint(_ message: String) -> some View {
@@ -105,24 +109,37 @@ struct Directory: View {
 
   @ViewBuilder private func current(_ pane: Pane) -> some View {
     let existing = w.agents.first { $0.id == pane.identity }
-    VStack(alignment: .leading, spacing: 6) {
+    let client = pane.clientName
+    let location = w.label(pane)
+    VStack(alignment: .leading, spacing: 5) {
       Text(L("Current terminal")).font(.caption).foregroundStyle(.secondary)
-      Label(w.label(pane), systemImage: "terminal").font(.system(size: 14, weight: .semibold))
+      Label(client ?? location, systemImage: "terminal")
+        .font(.system(size: 14, weight: .semibold)).lineLimit(2).help(client ?? location)
+      if client != nil {
+        Text(verbatim: location).lineLimit(2).help(location)
+        if let title = pane.title, title != location, title != client {
+          Text(verbatim: title).font(.callout).foregroundStyle(.secondary).lineLimit(2).help(title)
+        }
+      }
     }
-    if editing == pane.identity {
-      editor(pane)
+    if let editing, editing.target == pane.target {
+      editor(editing)
     } else {
+      if existing == nil { hint(client == nil ? L("No agent") : L("Choose terminal")) }
       Button {
-        form = AgentForm(existing: existing)
-        editing = pane.identity
+        guard let current = w.validateTarget(pane) else { return }
+        let draft = AgentSuggestion(pane: current, label: w.label(current),
+          session: w.currentSpace?.name ?? "", existing: existing)
+        form = draft.form
+        project = draft.project
+        editing = current
         naming = true
       } label: {
-        Label(existing == nil ? L("Register") : L("Update"),
+        Label(existing != nil ? L("Update") : client == nil ? L("Prepare") : L("Register"),
           systemImage: existing == nil ? "plus" : "pencil").frame(maxWidth: .infinity)
       }.buttonStyle(CollaborationButton(theme: w.layout.theme, primary: existing == nil))
-      if existing == nil {
-        hint(L("Example"))
-      } else {
+        .disabled(pane.target == nil)
+      if existing != nil {
         DisclosureGroup(L("Connect"), isExpanded: $showSteps) {
           VStack(alignment: .leading, spacing: 8) {
             hint(L("Codex setup"))
@@ -144,13 +161,23 @@ struct Directory: View {
   @ViewBuilder private func editor(_ pane: Pane) -> some View {
     VStack(alignment: .leading, spacing: 5) {
       Text(L("Name")).fontWeight(.medium)
-      TextField(L("Name example"), text: $form.name)
+      TextField(L("Name example"), text: $form.name, axis: .vertical).lineLimit(1...3)
         .accessibilityLabel(L("Name")).focused($naming)
     }
     VStack(alignment: .leading, spacing: 5) {
       Text(L("Capabilities")).fontWeight(.medium)
-      TextField(L("Topic example"), text: $form.topics)
+      TextField(L("Topic example"), text: Binding(
+        get: { form.topics }, set: { project = nil; form.topics = $0 }))
         .accessibilityLabel(L("Capabilities"))
+        .task(id: project) {
+          guard let label = project else { return }
+          let topic = await AgentSuggestion.infer(label)
+          guard !Task.isCancelled, project == label, editing?.target == pane.target,
+            w.pane?.target == pane.target else { return }
+          if let topic { form.topics = topic }
+          project = nil
+        }
+      if project != nil { hint(L("Suggesting")) }
       if let tags = form.tags {
         hint(L("Topics") + " · " + tags.replacingOccurrences(of: ",", with: ", "))
       } else {
@@ -167,10 +194,11 @@ struct Directory: View {
       hint(L("Shorten"))
     }
     HStack {
-      Button(L("Cancel")) { editing = nil; w.focus() }
+      Button(L("Cancel")) { project = nil; editing = nil; w.focus() }
       Spacer()
       Button(L("Save")) {
         if w.register(form, in: pane) {
+          project = nil
           editing = nil
           showSteps = true
           w.focus()

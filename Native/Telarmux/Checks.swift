@@ -60,6 +60,37 @@
         "terminal context menu opens Finder")
       let first = w.active
       let shell = Pane.list().first { $0.tab == first && $0.active }!
+      require(w.label(shell) == w.currentSpace?.name,
+        "a single terminal shows its session name without a shell or pane ID")
+      require(w.cliTitles[first] == nil && Pane.list().first?.title == nil,
+        "a new shell keeps the default tab name, not the host name")
+      require(w.validateTarget(shell) != nil && shell.clientName == nil,
+        "current terminal allows manual setup without treating the shell as an agent")
+      func fixture(_ command: String, _ title: String? = nil) -> Pane {
+        Pane(tab: shell.tab, id: shell.id, command: command, active: true, identity: shell.identity,
+          event: "", title: title, foreground: shell.foreground)
+      }
+      for (command, client) in [("codex", "Codex"), ("claude", "Claude Code"), ("opencode", "OpenCode")] {
+        let pane = fixture(command, "API · pruebas")
+        let draft = AgentSuggestion(pane: pane, label: "Pagos", session: "Pagos", existing: nil)
+        require(draft.form.name == client + " · Pagos" && draft.form.tags == "api,pruebas"
+          && draft.form.instructions == L("Testing instructions") && draft.form.fields != nil
+          && draft.project == nil, "local registration suggestions for " + client)
+      }
+      let generic = AgentSuggestion(pane: fixture("codex"), label: "Terminal · Panel 2",
+        session: "Terminal", existing: nil)
+      require(generic.project == nil && generic.form.fields != nil, "skip AI on generic split labels")
+      let subject = "Colores de la tienda"
+      let contextual = AgentSuggestion(pane: fixture("claude", "private title"), label: subject,
+        session: subject, existing: nil)
+      require(contextual.project == subject && !contextual.form.name.contains("private"),
+        "only session name reaches local topic classifier")
+      let unknown = AgentSuggestion(pane: fixture("zsh", "Codex"), label: "Terminal",
+        session: subject, existing: nil)
+      require(unknown.form.name.isEmpty && unknown.project == nil, "title cannot impersonate a CLI")
+      let giant = AgentSuggestion(pane: fixture("opencode"), label: String(repeating: "🚀", count: 40),
+        session: "Terminal", existing: nil)
+      require(giant.form.fields != nil, "suggested Unicode name respects byte limit")
       var probe = AgentForm()
       probe.name = "Demo"
       probe.topics = "api"
@@ -76,10 +107,6 @@
       w.error = ""
       tm(["send-keys", "-t", shell.id, "C-c"])
       await delay(220)
-      require(w.label(shell) == w.currentSpace?.name,
-        "a single terminal shows its session name without a shell or pane ID")
-      require(w.cliTitles[first] == nil && Pane.list().first?.title == nil,
-        "a new shell keeps the default tab name, not the host name")
       let sessionTitle = "Revisión de sesiones y terminales con títulos extensos"
       tm(["send-keys", "-t", first + ":", "-l", "printf '\\033]2;\(sessionTitle)\\007'"])
       tm(["send-keys", "-t", first + ":", "Enter"])
@@ -276,6 +303,8 @@
       let status = await UNUserNotificationCenter.current().notificationSettings()
       record("macOS alerts status \(status.authorizationStatus.rawValue)")
       let source = Pane.list().first { $0.tab == second && !$0.active }!
+      require(!w.register(probe, in: source), "inactive split cannot be registered")
+      w.error = ""
       tm(["select-pane", "-t", source.id, "-T", "Panel izquierdo"])
       await delay(180)
       require(w.cliTitles[second] != "Panel izquierdo", "inactive pane leaves the tab alone")
@@ -478,7 +507,8 @@
       require(saved?.state == "idle" && saved?.name == "Revisor" &&
         saved?.cap == form.tags && saved?.limits == form.instructions,
         "registration preserves instructions without claiming availability")
-      let savedForm = AgentForm(existing: saved)
+      let savedForm = AgentSuggestion(pane: fixture("codex", "api"), label: subject,
+        session: subject, existing: saved).form
       require(savedForm.fields == form.fields, "edit preserves registered fields")
       require(w.manage(["remove", terminal.identity]), "remove registration")
       record("DRAWER")

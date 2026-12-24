@@ -2,9 +2,13 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
-## Colaboración en 1.0.9
+## Colaboración en 1.0.11
 
-Abre **Colaboración** (⇧⌘M) para que un agente pueda pedir ayuda a otro. La cabecera indica dónde se va a registrar el agente. Usa el nombre de la sesión y, cuando hace falta, distingue la pestaña y el panel. El registro se guarda al pulsar **Guardar**.
+Haz clic en la terminal del agente y abre **Colaboración** (⇧⌘M). La cabecera identifica el programa, la sesión y el panel activo. Para elegir otro agente, haz clic en su terminal. Si cambias de panel o reinicias el programa durante la edición, vuelve a abrir la ficha. Telarmux comprueba el destino al abrirla y al guardar.
+
+Elige **Añadir agente** para revisar el nombre, los temas y las instrucciones sugeridos. Solo se registra al pulsar **Guardar**. Si todavía no abriste el agente o el programa aparece con un nombre desconocido, usa **Preparar terminal** para completar los datos a mano.
+
+Las sugerencias usan el nombre de la sesión y palabras clave del título de la terminal. Si el tema queda poco claro y el nombre de la sesión tiene suficiente información, el modelo de Apple en el Mac puede sugerir un tema de una lista cerrada. Solo recibe el nombre de la sesión. No recibe el historial, las instrucciones ni el título del programa. Puedes editar los temas o guardar de inmediato. Las fichas existentes conservan tus datos.
 
 - **Nombre del agente** es el nombre que verán los demás. Por ejemplo, «Revisor».
 - **¿En qué puede ayudar?** indica los temas por los que lo encontrarán. Escribe «Código, pruebas» y verás las etiquetas `codigo` y `pruebas`. «Revisión de código» se convierte en `revision-de-codigo`. Se admiten hasta ocho etiquetas.
@@ -100,7 +104,7 @@ Abre Telarmux con Spotlight. Para instalar desde la imagen de disco, arrastra el
 
 ## Dos sesiones que colaboran
 
-En la primera terminal, abre **Colaboración → Añadir agente**. Escribe «Backend» como nombre y «API, revisión» como temas. Indica cómo debe responder y guarda. También puedes registrarlo desde la terminal con el primer comando y conectar Codex con el segundo.
+En la primera terminal, abre **Colaboración → Preparar terminal** antes de iniciar Codex. Escribe «Backend» como nombre y «API, revisión» como temas. Indica cómo debe responder y guarda. También puedes registrarlo desde la terminal con el primer comando y conectar Codex con el segundo.
 
 ```sh
 telar join Backend api,revision "Solo explicar el contrato de la API"

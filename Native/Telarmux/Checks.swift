@@ -59,6 +59,13 @@
       require(contextMenu(at: middle)?.items.contains { $0.title == L("Open in Finder") } == true,
         "terminal context menu opens Finder")
       let first = w.active
+      let sessionTitle = "Revisión de sesiones y terminales con títulos extensos"
+      tm(["send-keys", "-t", first + ":", "-l", "printf '\\033]2;\(sessionTitle)\\007'"])
+      tm(["send-keys", "-t", first + ":", "Enter"])
+      await delay(450)
+      require(tm(["display-message", "-p", "#{pane_title}"]) == sessionTitle, "CLI emitted OSC 2")
+      require(search(w.layout, "").first?.name.hasSuffix(sessionTitle) == true,
+        "tab name follows the CLI session in search")
       w.focus()
       require(w.terminal.window?.firstResponder === w.terminal, "keyboard focus")
       type("printf 'telar_%s\\n' prueba\r")

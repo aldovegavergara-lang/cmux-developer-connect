@@ -42,7 +42,7 @@ def main():
             assert tm("show-options","-wpv","-t",target,"allow-passthrough") in ("off","")
             address=tm("display-message","-t",target,"-p","#{socket_path},#{pid},0")
             ctx=dict(env,TMUX=address,TMUX_PANE=target)
-            for kind in ("permission","question","done"):
+            for kind in ("working","permission","question","done","idle"):
                 assert not sp.check_output([binary/"telar","notify",kind],env=ctx)
                 assert event().split(":")[0]==kind
             previous=event()

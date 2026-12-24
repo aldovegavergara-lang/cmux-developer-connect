@@ -30,6 +30,25 @@ def main():
         try:
             target=tm("split-window","-d","-P","-F","#{pane_id}")
             tm("new-session","-d","-s","other")
+            # Claude Code sends this probe before publishing any lifecycle states.
+            probe=Path(root)/"probe.py"
+            probe.write_text(r"""
+import os, select, tty
+from pathlib import Path
+tty.setraw(0)
+for end in (b"\x07", b"\x1b\\"):
+    query=b"\x1b]7501;?"+end
+    os.write(1,query)
+    assert select.select([0],[],[],1)[0] and os.read(0,128)==query
+Path("supported").touch()
+""")
+            tm("send-keys","-t",target,"python3 probe.py","Enter")
+            for _ in range(100):
+                if (Path(root)/"supported").exists():break
+                time.sleep(.02)
+            assert (Path(root)/"supported").exists(), "missing OSC 7501 capability reply"
+            assert not event()
+            print("PASS OSC 7501 capability replies for BEL and ST")
             emit(b"Question: SECRET?\n")
             emit(b"\033]7501;state=working:app=codex\033\\","working")
             emit(b"\033]7501;state=blocked:app=codex:kind=question\007","question")

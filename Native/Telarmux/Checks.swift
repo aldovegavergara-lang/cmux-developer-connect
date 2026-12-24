@@ -1,0 +1,96 @@
+#if CHECK
+import AppKit
+import GhosttyKit
+@MainActor func check(_ w:Workspace){
+    Task { @MainActor in
+        func record(_ s:String){FileHandle.standardError.write(Data(("CHECK "+s+"\n").utf8))}
+        @MainActor func require(_ ok:Bool,_ label:String){
+            if !ok {record("FAIL "+label+" "+w.error);exit(2)}
+            record(label)
+        }
+        func delay(_ ms:Int)async{try? await Task.sleep(for:.milliseconds(ms))}
+        @MainActor func type(_ text:String){
+            for char in text{
+                let key:UInt16 = char == "\r" ? 36:char == " " ? 49:0
+                for kind in [NSEvent.EventType.keyDown,.keyUp]{
+                    let e=NSEvent.keyEvent(with:kind,location:.zero,modifierFlags:[],timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:w.terminal.window!.windowNumber,context:nil,characters:String(char),charactersIgnoringModifiers:String(char),isARepeat:false,keyCode:key)!
+                    NSApp.sendEvent(e)
+                }
+            }
+        }
+        for _ in 0..<100{
+            if !(tm(["list-clients"]) ?? "").isEmpty {break}
+            await delay(20)
+        }
+        require(!(tm(["list-clients"]) ?? "").isEmpty,"attached")
+        await delay(300)
+        let first=w.active
+        w.focus()
+        require(w.terminal.window?.firstResponder===w.terminal,"keyboard focus")
+        type("printf 'telar_%s\\n' prueba\r")
+        await delay(300)
+        let txt=tm(["capture-pane","-p","-t",first+":"]) ?? ""
+        require(txt.contains("telar_prueba"),"keyboard "+String(txt.suffix(120)))
+        let counts=[1,10,30]
+        for n in counts{
+            while w.layout.tabs.count<n{w.addTab();if !w.error.isEmpty{record(w.error);exit(3)}}
+            await delay(380)
+            require(Pane.list().count==n,"panes \(n)")
+            let p=tm(["display-message","-p","#{pid}"]) ?? ""
+            let client=tm(["list-clients","-F","#{client_pid}"]) ?? ""
+            record("SAMPLE \(n) \(p) \(client)")
+            await delay(4600)
+            var times=[Double]()
+            let l=w.layout
+            for _ in 0..<20 {
+                let start=ProcessInfo.processInfo.systemUptime
+                let hits=await Task.detached{search(l,"telar_prueba")}.value
+                guard hits.count==1,hits.first?.tab==first else{record("FAIL search \(hits.count)");exit(4)}
+                times.append((ProcessInfo.processInfo.systemUptime-start)*1000)
+            }
+            record("search p50 p95 \(n) \(times.sorted()[9]) \(times.sorted()[18])")
+            var keys=[Double]()
+            for i in 0..<12{
+                let start=ProcessInfo.processInfo.systemUptime
+                type("echo test\(i)\r")
+                for _ in 0..<80{
+                    if tm(["capture-pane","-p","-t",w.active+":"])?.contains("\ntest\(i)\n")==true {break}
+                    await delay(1)
+                }
+                keys.append((ProcessInfo.processInfo.systemUptime-start)*1000)
+            }
+            record("key→echo p50 max \(n) \(keys.sorted()[5]) \(keys.max()!)")
+        }
+        w.addGroup("Proyecto")
+        let second=w.active
+        w.addSpace(1,"Servicio")
+        w.moveSpace(w.layout.groups[1].spaces[1].id,0)
+        w.layout.groups[0].folded=true
+        w.store()
+        require(search(w.layout,"servicio").count==1,"find folded name")
+        let hit=search(w.layout,"telar_prueba")[0]
+        w.jump(hit)
+        let selected=tm(["display-message","-p","-t",hit.pane,"#{copy_cursor_y} #{pane_in_mode}"]) ?? "-"
+        record("selected line \(selected)")
+        require(!w.layout.groups[0].folded && w.active==first && selected.hasSuffix(" 1"),"jump folded")
+        tm(["send-keys","-X","-t",hit.pane,"cancel"])
+        w.select(second)
+        w.command(["split-window","-h"])
+        await delay(220)
+        require(Pane.list().filter{$0.tab==second}.count==2,"split")
+        w.command(["resize-pane","-L","4"])
+        w.command(["swap-pane","-D"])
+        w.command(["kill-pane"])
+        require(Pane.list().filter{$0.tab==second}.count==1,"resize swap close")
+        w.layout.size=16;w.layout.cursor="block";w.appearance()
+        try! w.load()
+        require(w.active==second && w.layout.size==16 && w.layout.groups[0].spaces.count==2,"restore")
+        w.drawer=true
+        await delay(400)
+        record("DRAWER")
+        await delay(4000)
+        require(w.error.isEmpty,"done")
+        NSApp.terminate(nil)
+    }
+}
+#endif

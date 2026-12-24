@@ -40,6 +40,15 @@ def main():
             emit(b"\033]9;Codex wants to edit SECRET\007","permission")
             assert not tm("show-options","-pqv","-t","%0","@telar-event")
             assert tm("show-options","-wpv","-t",target,"allow-passthrough") in ("off","")
+            address=tm("display-message","-t",target,"-p","#{socket_path},#{pid},0")
+            ctx=dict(env,TMUX=address,TMUX_PANE=target)
+            for kind in ("permission","question","done"):
+                assert not sp.check_output([binary/"telar","notify",kind],env=ctx)
+                assert event().split(":")[0]==kind
+            previous=event()
+            for args,context in [(["bad"],ctx),(["done","SECRET"],ctx),(["done"],env)]:
+                assert sp.run([binary/"telar","notify",*args],env=context,capture_output=True).returncode
+            assert previous==event()
             print("PASS notifications in background pane, payload discarded, progress ignored")
         finally:tm("kill-server")
 

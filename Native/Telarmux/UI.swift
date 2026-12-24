@@ -501,6 +501,16 @@ struct MainView: View {
         }
       }
       Divider().opacity(0.22)
+      Toggle(L("Alerts"), isOn: Binding(
+        get: { w.layout.alertsEnabled ?? true },
+        set: { Alerts.shared.enable($0) }))
+      if w.alertsDenied && (w.layout.alertsEnabled ?? true) {
+        Button(L("Allow alerts")) {
+          if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
+            NSWorkspace.shared.open(url)
+          }
+        }.buttonStyle(.link).font(.caption)
+      }
       Stepper(L("Font") + "  \(w.layout.size)", value: $w.layout.size, in: 9...34).onChange(
         of: w.layout.size
       ) { w.appearance() }

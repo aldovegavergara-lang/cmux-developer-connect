@@ -98,6 +98,9 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     windows.addItem(
       withTitle: L("Zoom"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
   }
+  func applicationWillFinishLaunching(_ note: Notification) {
+    Alerts.shared.start()
+  }
   func applicationDidFinishLaunching(_ note: Notification) {
     do { try w.load() } catch {
       NSAlert(error: error).runModal()
@@ -140,12 +143,14 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     }
     DispatchQueue.main.async {
       self.w.attach()
+      Alerts.shared.ready()
       #if CHECK
         check(self.w)
       #endif
     }
   }
   func applicationDidBecomeActive(_ notification: Notification) {
+    Alerts.shared.checkPermission()
     if let a = w.terminal.app { ghostty_app_set_focus(a, true) }
   }
   func applicationDidResignActive(_ notification: Notification) {
@@ -171,6 +176,7 @@ setenv(
     + "/.opencode/bin:/usr/bin:/bin:/usr/sbin:/sbin", 1)
 setenv(
   "TERMINFO_DIRS", resources.appendingPathComponent("terminfo").path + ":/usr/share/terminfo", 1)
+setenv("GHOSTTY_RESOURCES_DIR", resources.path, 1)
 setenv("TELARMUX_PROFILE", socketName, 1)
 setenv("TELARMUX_BIN", helper, 1)
 setenv("LC_CTYPE", "UTF-8", 1)

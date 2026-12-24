@@ -53,6 +53,9 @@ model_provider = "fixture"
 approval_policy = "never"
 sandbox_mode = "read-only"
 check_for_update_on_startup = false
+[tui]
+notifications = true
+notification_condition = "always"
 [model_providers.fixture]
 name = "Fixture"
 base_url = "http://127.0.0.1:{model.server_port}/v1"
@@ -66,7 +69,7 @@ args = ["{home}/unrelated.started"]
 [analytics]
 enabled = false
 ''')
-        env=dict(HOME=str(home),ZDOTDIR=str(home),TERM="xterm-256color",LANG="en_US.UTF-8",USER=os.environ["USER"],SHELL="/bin/zsh",CODEX_HOME=str(home),TELARMUX_PROFILE=name,PATH=str(bin)+":"+str(Path(shutil.which("codex")).parent)+":/usr/bin:/bin:/opt/homebrew/bin")
+        env=dict(GHOSTTY_RESOURCES_DIR=str(bin.parent/"Resources"),HOME=str(home),ZDOTDIR=str(home),TERM="xterm-256color",LANG="en_US.UTF-8",USER=os.environ["USER"],SHELL="/bin/zsh",CODEX_HOME=str(home),TELARMUX_PROFILE=name,PATH=str(bin)+":"+str(Path(shutil.which("codex")).parent)+":/usr/bin:/bin:/opt/homebrew/bin")
         def tm(*args):
             return sp.check_output([bin/"tmux","-L",name,"-f","/dev/null",*args],env=env,cwd=home,text=True).strip()
         def setup(pane):
@@ -222,6 +225,9 @@ enabled = false
         assert tm("display-message","-p","#{pane_id}")=="%2"
         assert sum("¿Está lista la API?" in str(req["input"]) for req in Model.requests)==1
         assert "API lista" in screen()
+        assert until(lambda:tm("show-options","-pqv","-t","%1","@telar-event").split(":")[0] in ("done","notice"))
+        process=tm("display-message","-p","-t","%1","#{pane_current_command}")
+        print("PASS real Codex emits desktop event in the original pane",process,flush=True)
         if "--tokens" in sys.argv:
             for req in Model.requests:
                 print("tools", [t.get("name",t.get("type")) for t in req.get("tools",[])])

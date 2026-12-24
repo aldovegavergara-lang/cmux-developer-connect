@@ -57,6 +57,7 @@ struct Layout: Codable {
   var current = ""
   var size = 14
   var light = false  // Keep the 1.0.0–1.0.2 appearance on upgrade and downgrade.
+  var alertsEnabled: Bool?
   var themeID: String?
   var theme: Theme {
     Theme.all.first { $0.id == themeID } ?? (light ? .daylight : .graphite)
@@ -77,16 +78,16 @@ struct Hit: Identifiable, Sendable {
   let tab: String, name: String, pane: String, text: String, line: Int
 }
 struct Pane: Sendable, Equatable {
-  let tab: String, id: String, command: String, active: Bool, identity: String
+  let tab: String, id: String, command: String, active: Bool, identity: String, event: String
   static func list() -> [Pane] {
     let fmt =
-      "#{session_name}\t#{pane_id}\t#{pane_current_command}\t#{window_active}#{pane_active}\t#{pid}-#{pane_pid}"
+      "#{session_name}\t#{pane_id}\t#{pane_current_command}\t#{window_active}#{pane_active}\t#{pid}-#{pane_pid}\t#{@telar-event}"
     return (tm(["list-panes", "-a", "-F", fmt]) ?? "").split(separator: "\n").compactMap { row in
       let f = row.components(separatedBy: "\t")
-      guard f.count == 5 else { return nil }
+      guard f.count == 6 else { return nil }
       return Pane(
         tab: f[0], id: f[1], command: f[2], active: f[3] == "11",
-        identity: f[4] + "-" + f[1].dropFirst())
+        identity: f[4] + "-" + f[1].dropFirst(), event: f[5])
     }
   }
 }
@@ -175,6 +176,7 @@ enum NameTarget: Hashable {
   @Published var drawer = false
   @Published var side = true { didSet { if !side { naming = nil } } }
   @Published var settings = false
+  @Published var alertsDenied = false
   @Published var agents = [Agent]()
   @Published var panes = [Pane]()
   var pane: Pane? { panes.first { $0.tab == active && $0.active } }

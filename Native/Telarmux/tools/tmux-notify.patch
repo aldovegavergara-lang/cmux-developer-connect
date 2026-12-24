@@ -1,0 +1,11 @@
+--- input.c
++++ input.c
+@@ -29,0 +30 @@
++#include "telar-notify.h"
+@@ -2672,0 +2674,4 @@
++	/* tmux has already unescaped a doubled ESC in this DCS. */
++	if (len >= 10 && memcmp(buf, "tmux;\033]", 7) == 0 &&
++	    (buf[len-1] == '\a' || (buf[len-2] == '\033' && buf[len-1] == '\\')))
++		telar_notify(wp, (const char *)buf + 7);
+@@ -2709,0 +2715 @@
++	telar_notify(wp, (const char *)p);

@@ -2,6 +2,29 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Avisos nativos en 1.0.4
+
+Abre Telarmux y elige **Permitir** cuando macOS lo solicite. Usa **Ajustes → Avisos de macOS** para activar o desactivar todos los avisos. Si denegaste el permiso, revisa **Ajustes del Sistema → Notificaciones → Telarmux**. Las opciones de concentración y presentación de macOS siguen vigentes.
+
+La aplicación abierta recibe avisos desde sus terminales, incluidas las de segundo plano. Al pulsar el aviso se activa la sesión, pestaña y división que lo originó. Si ese panel ya no existe, se descarta el salto. El clic solo cambia el foco. Toda decisión o respuesta se da en la terminal.
+
+| Evento | Acción equivalente para CLI con hooks |
+| --- | --- |
+| Permiso solicitado | `telar notify permission` |
+| Pregunta pendiente | `telar notify question` |
+| Tarea terminada | `telar notify done` |
+
+Puedes comprobar la conexión ejecutando `telar notify question` en una terminal de Telarmux. Los comandos no necesitan registrar el agente en MCP. El hook debe heredar el entorno del panel que lo invoca. No hace falta instalar un servicio ni modificar la configuración global del CLI.
+
+**Al actualizar desde 1.0.3 o anterior**, ⌘Q y volver a abrir actualiza la interfaz. Si el servidor tmux anterior sigue en uso, los comandos de la tabla funcionan, pero el reconocimiento automático de OSC necesita el servidor incluido en 1.0.4. Cuando hayas guardado el trabajo, un reinicio normal del Mac permite iniciarlo. Salir de la aplicación deja vivo el servidor anterior mientras conserve sesiones.
+
+### Qué se detecta
+
+- Se usan los avisos de escritorio OSC 9 y OSC 777, incluso encapsulados por tmux. La integración se probó con Codex CLI 0.172.0. El CLI decide qué eventos emite. Para pedirle que avise también en primer plano se puede abrir una sesión con `codex -c 'tui.notifications=true' -c 'tui.notification_condition="always"' -c 'tui.notification_method="osc9"'`. Es una opción de esa ejecución.
+- Se reconocen los prefijos de aprobación y pregunta de esa versión de Codex. El fin de un turno indica que el agente dejó de responder en ese turno. No garantiza que haya completado todo el proyecto. Un aviso sin tipo de otro CLI aparece como aviso general. El texto normal de la pantalla, una campana o una barra de progreso no generan avisos por sí solos. Usa los comandos de la tabla con clientes que no envíen señales compatibles.
+- El aviso muestra el tipo, el nombre de sesión y pestaña y el número de panel. Evita secretos en los nombres si se ven previsualizaciones en la pantalla bloqueada. La integración no envía el texto de la pregunta a macOS. Cada panel guarda solo su señal más reciente y la hora en memoria. Una ráfaga conserva el aviso más reciente y se suprimen repeticiones del mismo tipo durante tres segundos.
+- El tmux incluido aplica un cambio local y acotado en su lector de OSC. El paso directo de secuencias continúa desactivado. La señal se entrega a través de notifyutil con argumentos fijos y se comprueba de nuevo contra el servidor privado. Un programa en una terminal puede generar un aviso. El aviso nunca concede permisos.
+
 ## Temas en 1.0.3
 
 En **Ajustes → Tema** (⌘,) elige Grafito, Fiordo, Moca o Claro. La vista previa de cada botón muestra su fondo, acento y colores de terminal. Se aplica al instante a la ventana y a todas sus terminales. La elección queda guardada. Quien ya usaba el modo claro lo conserva.
@@ -88,6 +111,7 @@ export CMUX_DEV_BACKEND_MODE=local CARGO_TARGET_DIR="$OUT/target"
 CMUX_TAG=telarcheck CHECK=1 Native/Telarmux/build.sh "$OUT"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app"
 CMUX_TAG=local Native/Telarmux/build.sh "$OUT"
+python3 Native/Telarmux/alerts.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/Telarmux/peers.py "$OUT/local/Telarmux.app/Contents/MacOS"
 cargo +stable test --manifest-path Native/AgentMemory/Cargo.toml --locked --release
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/entrega"

@@ -2,6 +2,7 @@
 # Link private dependencies statically so local Hardened Runtime builds can
 # retain library validation without needing a Developer ID entitlement.
 set -euo pipefail
+tools=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$1"
 cd "$1"
 source_archive() {
@@ -19,6 +20,8 @@ trap 'rm -rf "$work"' EXIT
 tar -xzf tmux-3.8a.tar.gz -C "$work"
 tar -xzf utf8proc-2.11.3.tar.gz -C "$work"
 cd "$work/tmux-3.8a"
+cp "$tools/telar-notify.h" .
+patch -s -F 0 -p0 < "$tools/tmux-notify.patch"
 export MACOSX_DEPLOYMENT_TARGET=26.0
 export CFLAGS="-Os -fstack-protector-strong -ffile-prefix-map=$work=."
 export LDFLAGS="-Wl,-dead_strip"

@@ -30,7 +30,7 @@ fn run() -> Result<()> {
     let root = home.join("Library/Application Support/Telarmux/Memory");
     if matches!(
         args.first().map(String::as_str),
-        Some("board" | "codex" | "mcp" | "join")
+        Some("board" | "codex" | "mcp" | "join" | "notify")
     ) {
         return board::cli(&root, &args);
     }

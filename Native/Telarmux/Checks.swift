@@ -1,6 +1,7 @@
 #if CHECK
   import AppKit
   import GhosttyKit
+  import UserNotifications
   @MainActor func check(_ w: Workspace) {
     Task { @MainActor in
       func record(_ s: String) { FileHandle.standardError.write(Data(("CHECK " + s + "\n").utf8)) }
@@ -217,6 +218,42 @@
       w.command(["split-window", "-h"])
       await delay(220)
       require(Pane.list().filter { $0.tab == second }.count == 2, "split")
+      let alerts = Alerts.shared
+      let status = await UNUserNotificationCenter.current().notificationSettings()
+      record("macOS alerts status \(status.authorizationStatus.rawValue)")
+      let source = Pane.list().first { $0.tab == second && !$0.active }!
+      w.select(first)
+      let count = alerts.samples.count
+      @MainActor func emit(_ command: String) {
+        tm(["send-keys", "-t", source.id, "-l", command])
+        tm(["send-keys", "-t", source.id, "Enter"])
+      }
+      emit("printf '\\033]9;Approval requested: SECRET\\007'")
+      for _ in 0..<60 { if alerts.samples.count > count { break }; await delay(25) }
+      require(alerts.samples.count == count + 1 && w.active == first,
+        "background notification without stealing focus")
+      let request = alerts.samples.last!
+      require(request.content.title == L("Permission alert") && !request.content.body.contains("SECRET")
+        && request.content.userInfo.isEmpty && request.content.body == w.label(source),
+        "permission notification without prompt text")
+      emit("telar notify permission")
+      await delay(450)
+      require(alerts.samples.count == count + 1, "duplicate notification suppressed")
+      emit("telar notify question")
+      await delay(450)
+      require(alerts.samples.last?.content.title == L("Question alert"), "question hook")
+      alerts.enable(false)
+      emit("telar notify done")
+      await delay(450)
+      require(alerts.samples.count == count + 2, "notifications disabled")
+      alerts.enable(true)
+      emit("telar notify done")
+      await delay(550)
+      require(alerts.samples.last?.content.title == L("Done alert"), "task completion hook")
+      require(alerts.open(request.identifier) && w.active == second &&
+        Pane.list().contains { $0.identity == source.identity && $0.active }
+        && w.terminal.window?.firstResponder === w.terminal, "click returns to exact split")
+      w.command(["select-pane", "-R"])
       let identities = Set(Pane.list().map(\.identity))
       let surface = w.terminal.surface
       func luminance(_ rgb: UInt32) -> Double {
@@ -273,12 +310,20 @@
       w.command(["swap-pane", "-D"])
       w.command(["kill-pane"])
       require(Pane.list().filter { $0.tab == second }.count == 1, "resize swap close")
+      tm(["send-keys", "-t", second + ":", "telar notify question", "Enter"])
+      await delay(500)
+      let stale = alerts.samples.last!.identifier
+      w.removeTab(second)
+      let beforeClick = w.active
+      require(!alerts.open(stale) && w.active == beforeClick, "closed terminal ignores stale click")
+      w.addSpace(1, "Servicio activo")
+      let restored = w.active
       w.layout.size = 16
       w.layout.cursor = "block"
       w.appearance()
       try! w.load()
       require(
-        w.active == second && w.layout.size == 16 && w.layout.groups[0].spaces.count == 2, "restore"
+        w.active == restored && w.layout.size == 16 && w.layout.groups[0].spaces.count == 2, "restore"
       )
       w.drawer = true
       await delay(400)

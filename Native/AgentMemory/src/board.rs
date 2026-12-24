@@ -94,6 +94,21 @@ fn expire(s: &Store) -> Result<()> {
     s.db.execute_batch("UPDATE job SET state='expired',body='' WHERE state IN ('queued','started') AND created<=unixepoch()-300;
     DELETE FROM job WHERE created<=unixepoch()-86400;").map_err(|_|DB)
 }
+fn wake_gui(name: &std::ffi::CStr) {
+    #[cfg(target_os = "macos")]
+    {
+        unsafe extern "C" {
+            fn notify_post(name: *const libc::c_char) -> u32;
+        }
+        // Only a wakeup. The app reads its own server, never the sender's data.
+        unsafe {
+            notify_post(name.as_ptr());
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = name;
+}
+
 pub fn cli(root: &Path, args: &[String]) -> Result<()> {
     let (first, tail) = args.split_first().ok_or("invalid_arguments")?;
     let owner = if first == "board" {
@@ -101,6 +116,42 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
     } else {
         context()?
     };
+    if first == "notify" {
+        let [kind] = tail else {
+            return Err("invalid_arguments");
+        };
+        if !matches!(kind.as_str(), "permission" | "question" | "done") {
+            return Err("invalid_arguments");
+        }
+        let fail = "outside_terminal";
+        let pane = env::var("TMUX_PANE").map_err(|_| fail)?;
+        if env::var_os("TMUX").is_none()
+            || !owner.ends_with(&format!("-{}", pane.trim_start_matches('%')))
+        {
+            return Err(fail);
+        }
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| fail)?
+            .as_micros();
+        let bin = env::current_exe().map_err(|_| fail)?.with_file_name("tmux");
+        let status = Command::new(bin)
+            .args([
+                "set-option",
+                "-p",
+                "-t",
+                &pane,
+                "@telar-event",
+                &format!("{kind}:{stamp}"),
+            ])
+            .status()
+            .map_err(|_| fail)?;
+        if !status.success() {
+            return Err(fail);
+        }
+        wake_gui(c"cl.telarmux.events");
+        return Ok(());
+    }
     let mut s = Store::open(root, "sessions", &owner)?;
     if first != "board" && env::var_os("TMUX").is_some() {
         let mut fields = owner.split('-');
@@ -176,16 +227,7 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
         _ => return Err("invalid_arguments"),
     }
     if first == "join" {
-        #[cfg(target_os = "macos")]
-        {
-            unsafe extern "C" {
-                fn notify_post(name: *const libc::c_char) -> u32;
-            }
-            // A payload-free hint. The UI reads its own private database.
-            unsafe {
-                notify_post(c"cl.telarmux.members".as_ptr());
-            }
-        }
+        wake_gui(c"cl.telarmux.members");
     }
     Ok(())
 }

@@ -48,6 +48,16 @@
       require(legacy.themeID == nil && legacy.theme.id == "daylight", "legacy light layout")
       w.layout.light = false
       w.appearance()
+      @MainActor func contextMenu(at point: NSPoint) -> NSMenu? {
+        let click = NSEvent.mouseEvent(with: .rightMouseDown,
+          location: w.terminal.convert(point, to: nil), modifierFlags: [],
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.terminal.window!.windowNumber,
+          context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+        return w.terminal.menu(for: click)
+      }
+      let middle = NSPoint(x: w.terminal.bounds.midX, y: w.terminal.bounds.midY)
+      require(contextMenu(at: middle)?.items.contains { $0.title == "Abrir en Finder" } == true,
+        "terminal context menu opens Finder")
       let first = w.active
       w.focus()
       require(w.terminal.window?.firstResponder === w.terminal, "keyboard focus")

@@ -560,12 +560,22 @@ enum NameTarget: Hashable {
     }
     tm(["send-keys", "-X", "-t", p, "select-line"])
   }
+  // A slower directory refresh must never replace a newer lifecycle event.
+  private var paneRevision = 0
+  func nextPaneRevision() -> Int {
+    paneRevision &+= 1
+    return paneRevision
+  }
+  func publishPanes(_ snapshot: [Pane], revision: Int) {
+    if revision == paneRevision && panes != snapshot { panes = snapshot }
+  }
   private var refreshID = 0
   func refresh() {
     let id = active
     refreshID &+= 1
     let request = refreshID
     let revision = titleRevision
+    let snapshotID = nextPaneRevision()
     Task {
       let (list, front) = await Task.detached {
         let panes = Pane.list()
@@ -574,7 +584,7 @@ enum NameTarget: Hashable {
       }.value
       if active == id && request == refreshID {
         if list != agents { agents = list }
-        if panes != front { panes = front }
+        publishPanes(front, revision: snapshotID)
         var titles = Pane.titles(in: front)
         if revision != titleRevision { titles[id] = cliTitles[id] }
         if cliTitles != titles { cliTitles = titles }

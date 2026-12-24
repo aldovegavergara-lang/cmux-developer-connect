@@ -59,9 +59,33 @@ struct NameEditor: View {
       .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(w.layout.theme.accent.opacity(0.78)))
   }
 }
+extension PaneActivity.Kind {
+  var symbol: String {
+    switch self {
+    case .working: "gearshape.2.fill"
+    case .done: "checkmark.circle.fill"
+    case .question: "questionmark.bubble.fill"
+    case .permission: "hand.raised.fill"
+    case .attention: "exclamationmark.triangle.fill"
+    }
+  }
+
+  func color(_ theme: Theme) -> Color {
+    let index = switch self {
+    case .working: 4
+    case .done: 2
+    case .question: 5
+    case .permission: 3
+    case .attention: 1
+    }
+    return Color(rgb: theme.ansi[index])
+  }
+}
+
 struct Sidebar: View {
   @ObservedObject var w: Workspace
   var body: some View {
+    let activity = SidebarActivity(w.panes)
     VStack(spacing: 0) {
       HStack {
         Image(systemName: "terminal.fill").foregroundStyle(w.layout.theme.accent)
@@ -75,12 +99,12 @@ struct Sidebar: View {
             ForEach(Array(w.layout.groups.enumerated()), id: \.element.id) { i, g in
               if w.naming == .group(g.id) {
                 NameEditor(w, .group(g.id), g.name).id(NameTarget.group(g.id))
-              } else { group(g, i) }
+              } else { group(g, i, g.folded ? activity.status(g.spaces.flatMap(\.tabs)) : nil) }
               if !g.folded {
                 ForEach(g.spaces) { s in
                   if w.naming == .space(s.id) {
                     NameEditor(w, .space(s.id), s.name).id(NameTarget.space(s.id))
-                  } else { row(s, i).id(s.id) }
+                  } else { row(s, i, activity.status(s.tabs)).id(s.id) }
                 }
               }
               if w.naming == .newSession(g.id) {
@@ -118,7 +142,16 @@ struct Sidebar: View {
     while names.contains("\(base) \(n)") { n += 1 }
     return "\(base) \(n)"
   }
-  func group(_ g: Group, _ i: Int) -> some View {
+  func indicator(_ status: PaneActivity) -> some View {
+    Button { Alerts.shared.open(status.target) } label: {
+      Image(systemName: status.kind.symbol)
+        .font(.system(size: 15, weight: .medium))
+        .foregroundStyle(status.kind.color(w.layout.theme))
+        .frame(width: 26, height: 27).contentShape(Rectangle())
+    }.buttonStyle(.plain).help(status.kind.label)
+      .accessibilityLabel(status.kind.label + " · " + w.label(status.pane))
+  }
+  func group(_ g: Group, _ i: Int, _ status: PaneActivity?) -> some View {
     HStack(spacing: 6) {
       Button {
         w.layout.groups[i].folded.toggle()
@@ -132,6 +165,7 @@ struct Sidebar: View {
           Spacer()
         }.contentShape(Rectangle())
       }.buttonStyle(.plain)
+      if let status { indicator(status) }
       Glyph("plus", L("New session")) { w.beginName(.newSession(g.id)) }
     }.foregroundStyle(.secondary).padding(.leading, 7).padding(.top, 7)
       .dropDestination(for: String.self) { values, _ in
@@ -159,21 +193,25 @@ struct Sidebar: View {
         }
       }
   }
-  func row(_ s: Space, _ i: Int) -> some View {
+  func row(_ s: Space, _ i: Int, _ status: PaneActivity?) -> some View {
     let selected = w.currentSpace?.id == s.id
-    return Button {
-      if !selected, let next = s.visibleTab { w.select(next) } else { w.focus() }
-    } label: {
-      HStack(spacing: 9) {
-        Image(systemName: "terminal").foregroundStyle(selected ? w.layout.theme.accent : Color.secondary)
-        Text(s.name).lineLimit(1)
-        Spacer()
-        if s.tabs.count > 1 { Text("\(s.tabs.count)").font(.caption).foregroundStyle(.secondary) }
-        if selected { Circle().fill(w.layout.theme.accent).frame(width: 6, height: 6) }
-      }.padding(.horizontal, 12).frame(height: 33).background(
-        selected ? w.layout.theme.accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 7)
-      ).contentShape(Rectangle())
-    }.buttonStyle(.plain)
+    return HStack(spacing: 0) {
+      Button {
+        if !selected, let next = s.visibleTab { w.select(next) } else { w.focus() }
+      } label: {
+        HStack(spacing: 9) {
+          Image(systemName: "terminal").foregroundStyle(selected ? w.layout.theme.accent : Color.secondary)
+          Text(s.name).lineLimit(1)
+          Spacer(minLength: 0)
+          if s.tabs.count > 1 { Text("\(s.tabs.count)").font(.caption).foregroundStyle(.secondary) }
+          if selected && status == nil { Circle().fill(w.layout.theme.accent).frame(width: 6, height: 6) }
+        }.padding(.leading, 12).padding(.trailing, status == nil ? 12 : 3)
+          .frame(height: 33).contentShape(Rectangle())
+      }.buttonStyle(.plain)
+      if let status { indicator(status).padding(.trailing, 6) }
+    }.background(
+      selected ? w.layout.theme.accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 7)
+    )
       .draggable(s.id)
       .dropDestination(for: String.self) { values, _ in
         guard let id = values.first else { return false }

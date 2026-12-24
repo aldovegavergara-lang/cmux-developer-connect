@@ -120,7 +120,10 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
         let [kind] = tail else {
             return Err("invalid_arguments");
         };
-        if !matches!(kind.as_str(), "permission" | "question" | "done") {
+        if !matches!(
+            kind.as_str(),
+            "working" | "permission" | "question" | "done" | "idle"
+        ) {
             return Err("invalid_arguments");
         }
         let fail = "outside_terminal";

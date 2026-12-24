@@ -1,6 +1,63 @@
 import AppKit
 import UserNotifications
 
+// Ordered by attention needed. An idle or cleared pane contributes no icon.
+struct PaneActivity {
+  enum Kind: Int, CaseIterable {
+    case done, working, attention, question, permission
+
+    var label: String {
+      switch self {
+      case .working: L("Working")
+      case .done: L("Done alert")
+      case .permission: L("Permission alert")
+      case .question: L("Question alert")
+      case .attention: L("Terminal alert")
+      }
+    }
+  }
+  let kind: Kind
+  let time: TimeInterval
+  let pane: Pane
+  var target: String { pane.tab + "." + pane.identity }
+
+  init?(_ pane: Pane) {
+    let parts = pane.event.split(separator: ":", omittingEmptySubsequences: false)
+    guard parts.count == 2, let micros = UInt64(parts[1]), micros > 0 else { return nil }
+    time = Double(micros) / 1e6
+    guard time <= Date.now.timeIntervalSince1970 + 1 else { return nil }
+    self.pane = pane
+    switch parts[0] {
+    case "working": kind = .working
+    case "permission": kind = .permission
+    case "question": kind = .question
+    case "done": kind = .done
+    case "attention": kind = .attention
+    case "notice":
+      let codex = pane.command.lowercased().contains("codex") || pane.command == "telar"
+      kind = codex ? .done : .attention
+    default: return nil
+    }
+  }
+
+  static func preferred(_ a: Self, _ b: Self) -> Self {
+    (a.kind.rawValue, a.time) >= (b.kind.rawValue, b.time) ? a : b
+  }
+}
+
+struct SidebarActivity {
+  private let byTab: [String: PaneActivity]
+  init(_ panes: [Pane]) {
+    byTab = Dictionary(panes.compactMap(PaneActivity.init).map { ($0.pane.tab, $0) },
+      uniquingKeysWith: PaneActivity.preferred)
+  }
+  func status(_ tabs: [Tab]) -> PaneActivity? {
+    tabs.compactMap { byTab[$0.id] }.reduce(nil) { best, next in
+      best.map { PaneActivity.preferred($0, next) } ?? next
+    }
+  }
+}
+
 /// The Darwin notification is only a wakeup. Resolve events against our
 /// private tmux server, never using a title, command or path from a sender.
 @MainActor final class Alerts: NSObject, UNUserNotificationCenterDelegate {
@@ -60,12 +117,15 @@ import UserNotifications
   }
 
   private func schedule() {
-    guard !scheduled, w.layout.alertsEnabled != false else { return }
+    guard !scheduled else { return }
     scheduled = true
     Task {
       try? await Task.sleep(for: .milliseconds(100))
       scheduled = false
-      receive(Pane.list())
+      let revision = w.nextPaneRevision()
+      let snapshot = await Task.detached { Pane.list() }.value
+      w.publishPanes(snapshot, revision: revision)
+      receive(snapshot)
     }
   }
 
@@ -76,20 +136,9 @@ import UserNotifications
     seen = seen.filter { live.contains($0.key) }
     last = last.filter { now.timeIntervalSince($0.value) < 3 }
     for pane in panes where !pane.event.isEmpty && pane.event != seen[pane.identity] {
-      let parts = pane.event.split(separator: ":")
-      guard parts.count == 2, let micros = UInt64(parts[1]),
-        Double(micros) / 1e6 >= since, Double(micros) / 1e6 <= now.timeIntervalSince1970 + 1,
-        let tab = w.layout.tabs.first(where: { $0.id == pane.tab }) else { continue }
-      let title: String
-      switch parts[0] {
-      case "permission": title = L("Permission alert")
-      case "question": title = L("Question alert")
-      case "done": title = L("Done alert")
-      case "notice":
-        let codex = pane.command.lowercased().contains("codex") || pane.command == "telar"
-        title = codex ? L("Done alert") : L("Terminal alert")
-      default: continue
-      }
+      guard let status = PaneActivity(pane), status.time >= since, status.kind != .working,
+        w.layout.tabs.contains(where: { $0.id == pane.tab }) else { continue }
+      let title = status.kind.label
       seen[pane.identity] = pane.event
       let key = pane.identity + title
       guard last[key] == nil else { continue }
@@ -97,7 +146,7 @@ import UserNotifications
       let content = UNMutableNotificationContent()
       content.title = title
       content.body = w.label(pane)
-      let id = tab.id + "." + pane.identity
+      let id = status.target
       let request = UNNotificationRequest(identifier: id, content: content, trigger: nil)
       #if CHECK
         samples.append(request)

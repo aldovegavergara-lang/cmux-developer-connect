@@ -246,6 +246,8 @@ enabled = false
         id=op(x,"ask",**q)["id"]
         try:
             assert Model.pending.wait(6)
+            assert until(lambda:tm("show-options","-pqv","-t","%1","@telar-event").startswith("working:"),3)
+            print("PASS Codex reports working during the live turn",flush=True)
             denied(lambda:call(z,"recall",query="ejemplo"))
             op(x,"cancel",id=id)
             denied(lambda:call(z,"recall",query="ejemplo"))

@@ -2,6 +2,24 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Estado de las sesiones en 1.0.7
+
+La barra lateral muestra el estado junto al nombre de cada sesión. Al pasar el puntero aparece su significado. Pulsa el icono para ir al panel exacto, incluso si está en otra pestaña o en un grupo plegado. El clic solo cambia el foco.
+
+| Icono | Estado | Señal para otros CLI |
+| --- | --- | --- |
+| Engranajes azules | Trabajando | `telar notify working` |
+| Visto verde | Tarea terminada | `telar notify done` |
+| Burbuja violeta con interrogación | Pregunta pendiente | `telar notify question` |
+| Mano ámbar | Permiso solicitado | `telar notify permission` |
+| Sin icono de estado | En reposo | `telar notify idle` |
+
+Si coinciden varios estados, se muestra el más urgente. Primero van los permisos, luego las preguntas, otros avisos de atención (triángulo), el trabajo en curso y las tareas terminadas. A igual prioridad aparece el más reciente. Los iconos también funcionan con los avisos de macOS desactivados.
+
+Codex CLI 0.172.0 publica los cambios de estado mediante OSC 7501. Otros clientes pueden enviar las mismas señales o usar los comandos anteriores al comenzar, al solicitar intervención, al reanudar y al terminar. Si el CLI no emite señales, Telarmux no intenta deducir el estado leyendo la conversación.
+
+**Al actualizar**, sal con ⌘Q y vuelve a abrir Telarmux. La detección automática de OSC 7501 empieza cuando se inicia el servidor tmux incluido en esta versión. Si aún quedan sesiones en el servidor anterior, los comandos de la tabla siguen funcionando. Puedes terminar esas sesiones cuando hayas guardado tu trabajo o esperar al próximo reinicio del Mac.
+
 ## Títulos de pestañas en 1.0.6
 
 La pestaña sigue el título que publica el CLI del panel activo mediante OSC 0 o 2. Si el programa no publica un título, se muestra el nombre predeterminado. **⌘K** busca también por el título visible. Telarmux conserva los títulos automáticos en memoria y no los añade al archivo de configuración ni a los avisos de macOS.

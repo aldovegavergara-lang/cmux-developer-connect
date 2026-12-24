@@ -1,5 +1,5 @@
 /* Included only in the private macOS build of tmux's input.c. Observe
- * complete desktop-notification OSCs. No content is forwarded or saved. */
+ * complete desktop and lifecycle OSCs. No content is forwarded or saved. */
 /* libnotify cannot reliably post from the forked tmux server. Use tmux's
  * own job lifecycle, an absolute executable and fixed arguments, no shell. */
 static int telar_queued;
@@ -13,40 +13,89 @@ telar_wake(__unused int fd, __unused short events, __unused void *data)
 	job_run(NULL, 5, argv, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, -1, -1);
 }
 
-static void
-telar_notify(struct window_pane *wp, const char *s)
+/* OSC 7501 describes the current foreground activity. Match complete
+ * fields only, without retaining the application name or any extra text. */
+static const char *
+telar_state(const char *s)
 {
-	const char *kind = "notice", *body;
-	struct timeval now, delay = { 0, 150000 };
+	char fields[256], *rest = fields, *part;
+	const char *state = NULL, *reason = NULL;
+	size_t len = strcspn(s, "\a\033");
+
+	if (len >= sizeof fields)
+		return (NULL);
+	memcpy(fields, s, len);
+	fields[len] = '\0';
+	while ((part = strsep(&rest, ":")) != NULL) {
+		if (strncmp(part, "state=", 6) == 0)
+			state = part + 6;
+		else if (strncmp(part, "kind=", 5) == 0)
+			reason = part + 5;
+	}
+	if (state == NULL)
+		return (NULL);
+	if (strcmp(state, "working") == 0)
+		return ("working");
+	if (strcmp(state, "done") == 0)
+		return ("done");
+	if (strcmp(state, "blocked") == 0) {
+		if (reason != NULL && strcmp(reason, "permission") == 0)
+			return ("permission");
+		if (reason != NULL && strcmp(reason, "question") == 0)
+			return ("question");
+		return ("attention");
+	}
+	if (strcmp(state, "error") == 0)
+		return ("attention");
+	if (strcmp(state, "idle") == 0 || strcmp(state, "clear") == 0)
+		return ("idle");
+	return (NULL);
+}
+
+static const char *
+telar_kind(const char *s)
+{
+	const char *body;
 	int codex = 0;
 
-	if (wp == NULL)
-		return;
+	if (strncmp(s, "7501;", 5) == 0)
+		return (telar_state(s + 5));
 	if (strncmp(s, "777;notify;", 11) == 0) {
 		s += 11;
 		codex = strncmp(s, "Codex;", 6) == 0;
 		body = strchr(s, ';');
 		if (body == NULL)
-			return;
+			return (NULL);
 		body++;
 	} else if (strncmp(s, "9;", 2) == 0) {
 		body = s + 2;
 		/* OSC 9;N;... includes progress updates, not desktop alerts. */
 		if (isdigit((unsigned char)body[0]) && body[1] == ';')
-			return;
+			return (NULL);
 	} else
-		return;
+		return (NULL);
 	if (*body == '\0' || *body == '\a' || *body == '\033')
-		return;
+		return (NULL);
 	if (strncmp(body, "Approval requested", 18) == 0 ||
 	    strncmp(body, "Codex wants to edit ", 20) == 0 ||
 	    strncmp(body, "Permission required", 19) == 0)
-		kind = "permission";
+		return ("permission");
 	else if (strncmp(body, "Question:", 9) == 0 ||
 	    strncmp(body, "Plan mode prompt:", 17) == 0)
-		kind = "question";
+		return ("question");
 	else if (codex || strncmp(body, "Agent turn complete", 19) == 0)
-		kind = "done";
+		return ("done");
+	return ("notice");
+}
+
+static void
+telar_notify(struct window_pane *wp, const char *s)
+{
+	const char *kind;
+	struct timeval now, delay = { 0, 150000 };
+
+	if (wp == NULL || (kind = telar_kind(s)) == NULL)
+		return;
 	gettimeofday(&now, NULL);
 	options_set_string(wp->options, "@telar-event", 0, "%s:%lld%06ld",
 	    kind, (long long)now.tv_sec, (long)now.tv_usec);

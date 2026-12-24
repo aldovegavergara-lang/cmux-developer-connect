@@ -302,10 +302,23 @@
         tm(["send-keys", "-t", source.id, "-l", command])
         tm(["send-keys", "-t", source.id, "Enter"])
       }
+      let background = w.layout.tabs.first { $0.id == second }!
+      @MainActor func badge() -> PaneActivity? {
+        SidebarActivity(w.panes).status([background])
+      }
+      require(PaneActivity.Kind.allCases.allSatisfy {
+        NSImage(systemSymbolName: $0.symbol, accessibilityDescription: nil) != nil
+      }, "sidebar symbols exist")
+      emit("printf '\\033]7501;state=working:app=codex\\007'")
+      await delay(500)
+      require(badge()?.kind == .working && alerts.samples.count == count && w.active == first,
+        "background activity is silent and never steals focus")
       emit("printf '\\033]9;Approval requested: SECRET\\007'")
       for _ in 0..<60 { if alerts.samples.count > count { break }; await delay(25) }
       require(alerts.samples.count == count + 1 && w.active == first,
         "background notification without stealing focus")
+      require(badge()?.kind == .permission && badge()?.pane.identity == source.identity,
+        "permission icon tracks the inactive split")
       let request = alerts.samples.last!
       require(request.content.title == L("Permission alert") && !request.content.body.contains("SECRET")
         && request.content.userInfo.isEmpty && request.content.body == w.label(source),
@@ -316,10 +329,30 @@
       emit("telar notify question")
       await delay(450)
       require(alerts.samples.last?.content.title == L("Question alert"), "question hook")
+      require(badge()?.kind == .question, "question replaces permission")
       alerts.enable(false)
       emit("telar notify done")
       await delay(450)
       require(alerts.samples.count == count + 2, "notifications disabled")
+      require(badge()?.kind == .done, "sidebar stays live with system alerts off")
+      emit("telar notify working")
+      await delay(400)
+      require(badge()?.kind == .working, "next task replaces completion")
+      emit("telar notify idle")
+      await delay(400)
+      require(badge() == nil, "idle removes badge")
+      emit("telar notify question")
+      await delay(400)
+      let other = w.panes.first { $0.tab == second && $0.active }!
+      tm(["send-keys", "-t", other.id, "telar notify working", "Enter"])
+      await delay(400)
+      require(badge()?.kind == .question, "pending question outranks newer work in another split")
+      let target = badge()!.target
+      require(alerts.open(target) && w.active == second
+        && Pane.list().contains { $0.identity == source.identity && $0.active },
+        "sidebar click reveals the precise split")
+      tm(["send-keys", "-t", other.id, "telar notify idle", "Enter"])
+      w.select(first)
       alerts.enable(true)
       emit("telar notify done")
       await delay(550)

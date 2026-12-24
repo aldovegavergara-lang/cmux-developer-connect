@@ -59,6 +59,9 @@
       require(contextMenu(at: middle)?.items.contains { $0.title == L("Open in Finder") } == true,
         "terminal context menu opens Finder")
       let first = w.active
+      let shell = Pane.list().first { $0.tab == first && $0.active }!
+      require(w.label(shell) == w.currentSpace?.name,
+        "a single terminal shows its session name without a shell or pane ID")
       require(w.cliTitles[first] == nil && Pane.list().first?.title == nil,
         "a new shell keeps the default tab name, not the host name")
       let sessionTitle = "Revisión de sesiones y terminales con títulos extensos"

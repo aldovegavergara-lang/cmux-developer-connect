@@ -14,7 +14,7 @@
       func delay(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
       @MainActor func type(_ text: String) {
         for char in text {
-          let key: UInt16 = char == "\r" ? 36 : char == " " ? 49 : 0
+          let key: UInt16 = char == "\r" ? 36 : char == " " ? 49 : char == "\u{1b}" ? 53 : 0
           for kind in [NSEvent.EventType.keyDown, .keyUp] {
             let e = NSEvent.keyEvent(
               with: kind, location: .zero, modifierFlags: [],
@@ -51,6 +51,43 @@
       require(
         !w.finding && tm(["display-message", "-p", "#{pane_in_mode}"]) == "1", "search submission")
       tm(["send-keys", "-X", "cancel"])
+      // Exercise the actual menu action. A modal name prompt must fail the check, not hang it.
+      let sentinel = Timer(timeInterval: 0.25, repeats: true) { _ in
+        MainActor.assumeIsolated {
+          if NSApp.modalWindow != nil {
+            FileHandle.standardError.write(Data("CHECK FAIL modal name prompt\n".utf8))
+            exit(2)
+          }
+        }
+      }
+      RunLoop.main.add(sentinel, forMode: .modalPanel)
+      @MainActor func newSession() {
+        let event = NSEvent.keyEvent(
+          with: .keyDown, location: .zero, modifierFlags: .command,
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.terminal.window!.windowNumber,
+          context: nil, characters: "n", charactersIgnoringModifiers: "n", isARepeat: false, keyCode: 45)!
+        require(NSApp.mainMenu?.performKeyEquivalent(with: event) == true, "new session shortcut")
+      }
+      w.side = false
+      newSession()
+      await delay(300)
+      require(w.side && w.terminal.window?.firstResponder is NSTextView, "inline editor focus")
+      let untouched = tm(["capture-pane", "-p", "-t", first + ":"])
+      type("Borrador\u{1b}")
+      await delay(180)
+      require(w.layout.tabs.count == 1 && w.active == first && Pane.list().count == 1
+        && w.terminal.window?.firstResponder === w.terminal, "cancel without creating a session")
+      w.layout.groups[0].folded = true
+      newSession()
+      await delay(250)
+      type("Proyecto Sur\r")
+      await delay(300)
+      require(w.currentSpace?.name == "Proyecto Sur" && !w.layout.groups[0].folded
+        && w.layout.tabs.count == 2 && w.terminal.window?.firstResponder === w.terminal,
+        "inline name creates and focuses the session")
+      require(tm(["capture-pane", "-p", "-t", first + ":"]) == untouched, "names stay out of shell")
+      w.removeTab(w.active)
+      sentinel.invalidate()
       w.addGroup("Continuidad")
       let left = w.active
       w.addTab()

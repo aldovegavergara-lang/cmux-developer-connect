@@ -230,15 +230,22 @@ enum NameTarget: Hashable {
       refresh()
     }
   }
+  // Use only local labels here. This also appears on the lock screen.
   func label(_ p: Pane) -> String {
     for g in layout.groups {
       for s in g.spaces {
         if let t = s.tabs.first(where: { $0.id == p.tab }) {
-          return s.name + " · " + t.name + " " + p.id
+          var parts = [s.name]
+          if (s.tabs.count > 1 || t.hasAlias) && t.name != s.name { parts.append(t.name) }
+          let siblings = panes.filter { $0.tab == p.tab }
+          if siblings.count > 1, let index = siblings.firstIndex(where: { $0.identity == p.identity }) {
+            parts.append(L("Pane") + " " + String(index + 1))
+          }
+          return parts.joined(separator: " · ")
         }
       }
     }
-    return p.command
+    return L("Terminal")
   }
   @Published var error = ""
   let file = root.appendingPathComponent("layout.json")
@@ -591,8 +598,23 @@ enum NameTarget: Hashable {
       }
     }
   }
-  func manage(_ args: [String]) {
-    if run(helper, ["board"] + args) == nil { error = L("Invalid") }
-    refresh()
+  @discardableResult func manage(_ args: [String]) -> Bool {
+    defer { refresh() }
+    guard run(helper, ["board"] + args) != nil else {
+      error = L("Invalid")
+      return false
+    }
+    return true
+  }
+  func register(_ form: AgentForm, in pane: Pane) -> Bool {
+    guard let fields = form.fields else { return false }
+    guard active == pane.tab, Pane.list().contains(where: {
+      $0.active && $0.tab == pane.tab && $0.identity == pane.identity
+    }) else {
+      error = L("Unavailable")
+      refresh()
+      return false
+    }
+    return manage(["register", pane.identity] + fields)
   }
 }

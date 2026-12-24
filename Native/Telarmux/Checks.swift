@@ -437,6 +437,34 @@
       )
       w.drawer = true
       await delay(400)
+      let terminal = w.pane!
+      var form = AgentForm()
+      require(form.name.isEmpty && form.fields == nil && !form.instructions.isEmpty,
+        "no shell-derived agent name and an editable example")
+      form.name = " Revisor "
+      form.topics = " Revisión de código, PRUEBAS, pruebas "
+      require(form.tags == "revision-de-codigo,pruebas" && form.fields?.first == "Revisor",
+        "Spanish topics become searchable, unique capability IDs")
+      var invalid = form
+      invalid.topics = "pruebas,,codigo"
+      require(invalid.fields == nil, "empty topic rejected")
+      invalid.topics = String(repeating: "x", count: 49)
+      require(invalid.fields == nil, "oversized topic rejected")
+      invalid = form
+      invalid.instructions = String(repeating: "á", count: 81)
+      require(invalid.fields == nil, "byte limit checked before registration")
+      require(!w.register(form, in: shell) && w.error == L("Unavailable"),
+        "stale form cannot register in a different terminal")
+      w.error = ""
+      require(w.register(form, in: terminal), "register in the current terminal")
+      await delay(350)
+      let saved = w.agents.first { $0.id == terminal.identity }
+      require(saved?.state == "idle" && saved?.name == "Revisor" &&
+        saved?.cap == form.tags && saved?.limits == form.instructions,
+        "registration preserves instructions without claiming availability")
+      let savedForm = AgentForm(existing: saved)
+      require(savedForm.fields == form.fields, "edit preserves registered fields")
+      require(w.manage(["remove", terminal.identity]), "remove registration")
       record("DRAWER")
       await delay(4000)
       require(w.error.isEmpty, "done")

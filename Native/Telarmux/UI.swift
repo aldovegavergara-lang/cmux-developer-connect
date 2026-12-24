@@ -292,90 +292,6 @@ struct FinderView: View {
       }
   }
 }
-struct Directory: View {
-  @ObservedObject var w: Workspace
-  @State var editing = false
-  @State var name = ""
-  @State var cap = ""
-  @State var limits = ""
-  var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      HStack {
-        Image(systemName: "point.3.connected.trianglepath.dotted")
-        Text(L("Agents")).bold()
-        Spacer()
-        Glyph("xmark", L("Close")) { w.drawer = false }
-      }
-      Divider().opacity(0.22)
-      ScrollView {
-        VStack(alignment: .leading, spacing: 14) {
-          ForEach(w.agents) { a in
-            VStack(alignment: .leading, spacing: 6) {
-              HStack {
-                Circle().fill(a.state == "ready" ? .green : a.state == "busy" ? .orange : .gray)
-                  .frame(width: 7, height: 7)
-                Text(a.name).bold()
-                Spacer()
-                Text(L(a.state)).font(.caption).foregroundStyle(.secondary)
-              }
-              if let p = w.panes.first(where: { $0.identity == a.id }) {
-                Button(w.label(p)) { w.reveal(p) }.buttonStyle(.link).lineLimit(1)
-              }
-              Text(a.cap).foregroundStyle(w.layout.theme.accent)
-              Text(a.limits).foregroundStyle(.secondary)
-              Text(a.id + " · " + L(a.last)).font(.caption.monospaced()).foregroundStyle(.secondary)
-                .textSelection(.enabled)
-              HStack {
-                Button(a.state == "paused" ? L("Resume") : L("Pause")) {
-                  w.manage([a.state == "paused" ? "resume" : "pause", a.id])
-                }
-                Button(L("Remove")) { w.manage(["remove", a.id]) }
-              }.controlSize(.small)
-            }.frame(maxWidth: .infinity, alignment: .leading)
-            Divider().opacity(0.22)
-          }
-          if let p = w.pane {
-            Text(p.command + "  ·  " + p.id).font(.system(.caption, design: .monospaced))
-            if editing {
-              TextField(L("Name"), text: $name)
-              TextField(L("Capabilities"), text: $cap)
-              TextField(L("Limits"), text: $limits)
-              HStack {
-                Button(L("Save")) {
-                  w.manage(["register", p.identity, name, cap, limits])
-                  editing = false
-                }.disabled(name.isEmpty || cap.isEmpty || limits.isEmpty)
-                Button(L("Cancel")) { editing = false }
-              }
-            } else {
-              let existing = w.agents.first(where: { $0.id == p.identity })
-              Button(existing == nil ? L("Register") : L("Update")) {
-                name = existing?.name ?? p.command
-                cap = existing?.cap ?? ""
-                limits = existing?.limits ?? ""
-                editing = true
-              }
-            }
-            Text(L("Connect")).font(.callout).foregroundStyle(.secondary).fixedSize(
-              horizontal: false, vertical: true)
-            Text("telar mcp").font(.caption.monospaced()).textSelection(.enabled)
-            if w.agents.contains(where: { $0.id == p.identity }) {
-              Text("telar codex").font(.caption.monospaced()).foregroundStyle(w.layout.theme.accent).textSelection(
-                .enabled)
-            }
-          }
-        }
-      }
-    }.padding(15).frame(width: 267)
-      .task {
-        while !Task.isCancelled {
-          w.refresh()
-          try? await Task.sleep(for: .seconds(3))
-        }
-      }
-      .onChange(of: w.pane?.identity) { _, _ in editing = false }
-  }
-}
 struct ThemeTile: View {
   let theme: Theme
   let selected: Bool
@@ -437,10 +353,12 @@ struct MainView: View {
         } label: {
           HStack(spacing: 6) {
             Image(systemName: "point.3.connected.trianglepath.dotted")
-            Text("MCP")
-            Text("\(w.agents.count)").foregroundStyle(w.layout.theme.accent)
+            Text(L("Agents"))
+            if !w.agents.isEmpty {
+              Text("\(w.agents.count)").foregroundStyle(w.layout.theme.accent)
+            }
           }
-        }.buttonStyle(.plain).help(L("Agents"))
+        }.buttonStyle(.plain).help(L("Collaborate"))
         Glyph("gearshape", L("Settings")) { w.settings.toggle() }.popover(isPresented: $w.settings)
         { settings }
       }.padding(.trailing, 12).frame(height: 45)

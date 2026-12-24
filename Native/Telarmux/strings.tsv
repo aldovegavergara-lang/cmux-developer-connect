@@ -1,5 +1,5 @@
 key|en|es|de|fr|ja|ko|zh-Hans|zh-Hant|ar
-Agents|MCP agents|Agentes MCP|MCP-Agenten|Agents MCP|MCP エージェント|MCP 에이전트|MCP 智能体|MCP 代理程式|وكلاء MCP
+Agents|Collaboration|Colaboración|Zusammenarbeit|Collaboration|連携|협업|协作|協作|التعاون
 Search|Search sessions and transcripts|Buscar sesiones y transcripciones|Sitzungen und Protokolle suchen|Chercher dans les sessions et les transcriptions|セッションと履歴を検索|세션 및 기록 검색|搜索会话和记录|搜尋工作階段與記錄|بحث في الجلسات والسجلات
 Local|Local|Local|Lokal|Local|ローカル|로컬|本地|本機|محلي
 New group|New group|Nuevo grupo|Neue Gruppe|Nouveau groupe|新規グループ|새 그룹|新建组|新增群組|مجموعة جديدة
@@ -25,16 +25,16 @@ block|Block|Bloque|Block|Bloc|ブロック|블록|方块|方塊|كتلة
 underline|Underline|Subrayado|Unterstrich|Souligné|下線|밑줄|下划线|底線|تسطير
 Empty|No results|Sin resultados|Keine Ergebnisse|Aucun résultat|結果なし|결과 없음|无结果|沒有結果|لا نتائج
 Name|Agent name|Nombre del agente|Agentenname|Nom de l’agent|エージェント名|에이전트 이름|智能体名称|代理程式名稱|اسم الوكيل
-Capabilities|Capabilities, e.g. api,review|Capacidades, p. ej. api,revision|Fähigkeiten, z. B. api,review|Capacités, ex. api,revue|機能（例 api,review）|기능 예: api,review|能力，如 api,review|功能，例如 api,review|القدرات مثل api,review
-Limits|Limits, e.g. text only|Límites, p. ej. solo texto|Grenzen, z. B. nur Text|Limites, ex. texte seul|制限（例 テキストのみ）|제한 예: 텍스트만|限制，如仅文本|限制，例如僅限文字|القيود مثل النص فقط
+Capabilities|What can it help with?|¿En qué puede ayudar?|Wobei kann er helfen?|En quoi peut-il aider ?|どんなことが得意ですか？|무엇을 도울 수 있나요?|能提供什么帮助？|可以提供什麼協助？|بماذا يمكنه المساعدة؟
+Limits|How to respond|Cómo debe responder|Antwortvorgaben|Consignes de réponse|回答の指示|응답 방식|回复要求|回覆方式|طريقة الرد
 Pause|Pause|Pausar|Pausieren|Suspendre|一時停止|일시 정지|暂停|暫停|إيقاف مؤقت
 Resume|Resume|Reanudar|Fortsetzen|Reprendre|再開|다시 시작|继续|繼續|استئناف
-Register|Register this pane|Registrar este panel|Bereich registrieren|Inscrire ce volet|このペインを登録|이 창 등록|注册此窗格|註冊此窗格|تسجيل اللوحة
-Connect|After registration, run telar codex for automatic read-only replies. For other clients, set the MCP command to|Una vez registrado, usa telar codex para respuestas automáticas de solo lectura. Para otros clientes, configura el comando MCP|Für automatische Leseantworten telar codex starten. MCP-Befehl für andere Clients|Après inscription, lancer telar codex en lecture seule. Commande MCP pour les autres clients|登録後、読み取り専用の自動応答には telar codex を実行。他のクライアントの MCP コマンド|등록 후 읽기 전용 자동 응답은 telar codex 실행. 다른 클라이언트의 MCP 명령|注册后运行 telar codex 以自动只读回复。其他客户端的 MCP 命令|註冊後執行 telar codex 以自動唯讀回覆。其他用戶端的 MCP 指令|بعد التسجيل شغّل telar codex للرد التلقائي للقراءة فقط. أمر MCP للعملاء الآخرين
-Invalid|Check the name, limits and lowercase capability IDs.|Revisa el nombre, los límites y las capacidades en minúsculas sin espacios.|Name, Grenzen und kleingeschriebene IDs prüfen.|Vérifier le nom, les limites et les capacités en minuscules.|名前、制限、小文字の機能 ID を確認してください。|이름, 제한 및 소문자 기능 ID를 확인하세요.|检查名称、限制和小写能力标识。|檢查名稱、限制與小寫功能代碼。|تحقق من الاسم والقيود ومعرّفات القدرات بالأحرف الصغيرة.
+Register|Add agent|Añadir agente|Agent hinzufügen|Ajouter un agent|エージェントを追加|에이전트 추가|添加智能体|新增代理程式|إضافة وكيل
+Connect|How to connect the agent|Cómo conectar el agente|Agent verbinden|Comment connecter l’agent|エージェントの接続方法|에이전트 연결 방법|如何连接智能体|如何連接代理程式|كيفية توصيل الوكيل
+Invalid|Could not save the change. Check the agent details.|No se pudo guardar el cambio. Revisa los datos del agente.|Änderung nicht gespeichert. Prüfe die Angaben zum Agenten.|Échec de l’enregistrement. Vérifiez les données de l’agent.|変更を保存できません。エージェントの情報を確認してください。|변경 내용을 저장할 수 없습니다. 에이전트 정보를 확인하세요.|无法保存更改。请检查智能体信息。|無法儲存變更。請檢查代理程式資訊。|تعذّر حفظ التغيير. راجع بيانات الوكيل.
 Unavailable|Terminal unavailable|Terminal no disponible|Terminal nicht verfügbar|Terminal indisponible|端末を使用できません|터미널을 사용할 수 없음|终端不可用|終端機無法使用|الطرفية غير متاحة
 Changed|The line changed. Search again.|Cambió la línea. Busca otra vez.|Zeile geändert. Erneut suchen.|Ligne modifiée. Relancer la recherche.|行が変更されました。再検索してください。|줄이 바뀌었습니다. 다시 검색하세요.|行已变化。请重新搜索。|該行已變更。請重新搜尋。|تغيّر السطر. ابحث مجدداً.
-idle|Not listening|Sin escucha|Inaktiv|En attente|待機中|대기 중|未监听|未接聽|غير نشط
+idle|Unavailable|No disponible|Nicht verfügbar|Indisponible|対応不可|사용 불가|不可用|無法使用|غير متاح
 ready|Available|Disponible|Verfügbar|Disponible|利用可能|사용 가능|可用|可用|متاح
 paused|Paused|En pausa|Pausiert|En pause|一時停止中|일시 정지됨|已暂停|已暫停|متوقف مؤقتاً
 busy|Busy|Ocupado|Beschäftigt|Occupé|実行中|사용 중|忙碌|忙碌|مشغول
@@ -59,7 +59,7 @@ Zoom|Zoom|Ampliar|Zoomen|Agrandir|拡大|확대|缩放|縮放|تكبير
 Quit|Quit Telarmux|Salir de Telarmux|Telarmux beenden|Quitter Telarmux|Telarmux を終了|Telarmux 종료|退出 Telarmux|結束 Telarmux|إنهاء Telarmux
 Hide|Hide Telarmux|Ocultar Telarmux|Telarmux ausblenden|Masquer Telarmux|Telarmux を隠す|Telarmux 가리기|隐藏 Telarmux|隱藏 Telarmux|إخفاء Telarmux
 Resize|Resize pane|Redimensionar panel|Bereich skalieren|Redimensionner le volet|ペインのサイズ変更|창 크기 조절|调整窗格大小|調整窗格大小|تغيير حجم اللوحة
-Update|Edit registration|Editar registro|Registrierung bearbeiten|Modifier l’inscription|登録を編集|등록 수정|编辑注册信息|編輯註冊資料|تعديل التسجيل
+Update|Edit agent|Editar agente|Agent bearbeiten|Modifier l’agent|エージェントを編集|에이전트 편집|编辑智能体|編輯代理程式|تعديل الوكيل
 Theme|Theme|Tema|Design|Thème|テーマ|테마|主题|主題|السمة
 Graphite|Graphite|Grafito|Graphit|Graphite|グラファイト|흑연|石墨|石墨|غرافيت
 Fjord|Fjord|Fiordo|Fjord|Fjord|フィヨルド|피오르|峡湾|峽灣|فيورد
@@ -75,3 +75,19 @@ Open in Finder|Open in Finder|Abrir en Finder|Im Finder öffnen|Ouvrir dans le F
 Folder unavailable|The current folder is unavailable.|La carpeta actual no está disponible.|Der aktuelle Ordner ist nicht verfügbar.|Le dossier actuel est indisponible.|現在のフォルダは利用できません。|현재 폴더를 사용할 수 없습니다.|当前文件夹不可用。|目前的檔案夾無法使用。|المجلد الحالي غير متاح.
 Use CLI title|Use CLI title|Usar título del CLI|CLI-Titel verwenden|Utiliser le titre du CLI|CLI のタイトルを使用|CLI 제목 사용|使用 CLI 标题|使用 CLI 標題|استخدام عنوان واجهة سطر الأوامر
 Working|Working|Trabajando|In Arbeit|En cours|作業中|작업 중|处理中|處理中|قيد العمل
+Collaborate|Agents in different terminals can ask each other for help.|Los agentes de distintas terminales pueden pedirse ayuda entre sí.|Agenten in verschiedenen Terminals können einander um Hilfe bitten.|Les agents de différents terminaux peuvent s’entraider.|別々のターミナルで動くエージェント同士で相談できます。|서로 다른 터미널의 에이전트끼리 도움을 요청할 수 있습니다.|不同终端的智能体可以互相求助。|不同終端機的代理程式可以互相求助。|يمكن للوكلاء في طرفيات مختلفة طلب المساعدة من بعضهم.
+Current terminal|Current terminal|Terminal actual|Aktuelles Terminal|Terminal actif|現在のターミナル|현재 터미널|当前终端|目前的終端機|الطرفية الحالية
+Terminal|Terminal|Terminal|Terminal|Terminal|ターミナル|터미널|终端|終端機|الطرفية
+Pane|Pane|Panel|Bereich|Volet|ペイン|패널|窗格|窗格|الجزء
+Registered|Registered agents|Agentes registrados|Registrierte Agenten|Agents enregistrés|登録済みエージェント|등록된 에이전트|已注册的智能体|已註冊的代理程式|الوكلاء المسجلون
+Example|For example, an agent writing code can ask another to review it.|Por ejemplo, un agente que escribe código puede pedirle a otro que lo revise.|Ein Agent, der Code schreibt, kann einen anderen bitten, ihn zu prüfen.|Un agent qui écrit du code peut par exemple demander à un autre de le relire.|例えば、コードを書いたエージェントが別のエージェントにレビューを頼めます。|예를 들어 코드를 작성하는 에이전트가 다른 에이전트에게 검토를 요청할 수 있습니다.|例如，编写代码的智能体可以请另一个智能体审查代码。|例如，撰寫程式碼的代理程式可以請另一個代理程式審查。|مثلًا، يمكن لوكيل يكتب التعليمات البرمجية أن يطلب من وكيل آخر مراجعتها.
+Name example|e.g. Code reviewer|Ej. Revisor de código|z. B. Codeprüfer|Ex. Relecteur de code|例 コードレビュアー|예시 코드 검토자|例如，代码审查员|例如，程式碼審查員|مثل مراجع الكود
+Topic example|e.g. code, tests|Ej. código, pruebas|z. B. Code, Tests|Ex. code, tests|例 code, tests|예시 code, tests|例如 code, tests|例如 code, tests|مثل code, tests
+Topic hint|Other agents search by topic. Separate topics with commas.|Otros agentes lo buscan por temas. Sepáralos con comas.|Andere Agenten suchen nach Themen. Trenne sie durch Kommas.|Les autres agents le trouvent par sujet. Séparez les sujets par des virgules.|他のエージェントがトピックで検索します。カンマで区切ります。|다른 에이전트가 주제로 검색합니다. 쉼표로 구분하세요.|其他智能体按主题查找。请用逗号分隔。|其他代理程式會依主題搜尋。請用逗號分隔。|يبحث الوكلاء الآخرون حسب الموضوع. افصل المواضيع بفواصل.
+Invalid topics|Use up to 8 short topics with letters or numbers, separated by commas.|Usa hasta 8 temas breves con letras o números, separados por comas.|Bis zu 8 kurze Themen aus Buchstaben oder Zahlen, durch Kommas getrennt.|Jusqu’à 8 sujets courts en lettres ou chiffres, séparés par des virgules.|英数字の短いトピックをカンマで区切って8個まで入力します。|문자와 숫자로 된 짧은 주제를 쉼표로 구분해 최대 8개까지 입력하세요.|最多输入 8 个简短的字母或数字主题，用逗号分隔。|最多輸入 8 個簡短的字母或數字主題，以逗號分隔。|أدخل حتى 8 مواضيع قصيرة بحروف أو أرقام وافصل بينها بفواصل.
+Topics|Search tags|Etiquetas de búsqueda|Suchbegriffe|Mots-clés|検索タグ|검색 태그|搜索标签|搜尋標籤|وسوم البحث
+Default instructions|Explain the solution without editing files.|Explica la solución sin modificar archivos.|Erkläre die Lösung, ohne Dateien zu ändern.|Explique la solution sans modifier les fichiers.|ファイルを変更せずに解決策を説明してください。|파일을 수정하지 말고 해결 방법을 설명하세요.|说明解决方案，不修改文件。|說明解決方案，不修改檔案。|اشرح الحل دون تعديل الملفات.
+Guidance|These instructions guide replies. Manage permissions in the agent itself.|Estas instrucciones orientan la respuesta. Los permisos se configuran en el propio agente.|Diese Hinweise steuern die Antwort. Berechtigungen legst du im Agenten selbst fest.|Ces consignes guident la réponse. Les autorisations se règlent dans l’agent.|回答のための指示です。権限はエージェント側で設定します。|응답을 위한 지침입니다. 권한은 에이전트에서 설정하세요.|这些指示用于指导回复。请在智能体中设置权限。|這些指示用來引導回覆。請在代理程式中設定權限。|هذه تعليمات لتوجيه الرد. تُضبط الأذونات في الوكيل نفسه.
+Shorten|Shorten the name or instructions.|Acorta el nombre o las instrucciones.|Kürze den Namen oder die Anweisungen.|Raccourcissez le nom ou les consignes.|名前または指示を短くしてください。|이름이나 지침을 줄이세요.|请缩短名称或指示。|請縮短名稱或指示。|اختصر الاسم أو التعليمات.
+Codex setup|To receive automatic read-only replies, start Codex in this terminal with|Para recibir consultas en modo de solo lectura, inicia Codex en esta terminal.|Für automatische Antworten im Lesemodus starte Codex hier mit|Pour des réponses automatiques en lecture seule, lancez Codex dans ce terminal avec|自動応答を使うには、このターミナルで次のコマンドを実行して読み取り専用の Codex を起動します。|읽기 전용으로 자동 응답하려면 이 터미널에서 다음 명령으로 Codex를 시작하세요.|要以只读模式自动回复，请在此终端中运行以下命令启动 Codex。|若要以唯讀模式自動回覆，請在此終端機執行以下指令啟動 Codex。|ليجيب Codex تلقائيًا بوضع القراءة فقط، شغّله في هذه الطرفية بالأمر التالي
+Other setup|For another agent, add this command as a local MCP server in its settings.|En otros agentes, usa este comando al configurar un servidor MCP local.|Füge diesen Befehl bei anderen Agenten als lokalen MCP-Server hinzu.|Pour un autre agent, ajoutez cette commande comme serveur MCP local dans ses réglages.|他のエージェントでは、このコマンドをローカル MCP サーバーとして設定します。|다른 에이전트는 설정에서 이 명령을 로컬 MCP 서버로 추가하세요.|其他智能体可在设置中将此命令添加为本地 MCP 服务器。|其他代理程式可在設定中將此指令新增為本機 MCP 伺服器。|للوكيل الآخر، أضف هذا الأمر في إعداداته كخادم MCP محلي.

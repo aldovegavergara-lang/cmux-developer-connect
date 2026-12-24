@@ -2,6 +2,16 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Colaboración en 1.0.9
+
+Abre **Colaboración** (⇧⌘M) para que un agente pueda pedir ayuda a otro. La cabecera indica dónde se va a registrar el agente. Usa el nombre de la sesión y, cuando hace falta, distingue la pestaña y el panel. El registro se guarda al pulsar **Guardar**.
+
+- **Nombre del agente** es el nombre que verán los demás. Por ejemplo, «Revisor».
+- **¿En qué puede ayudar?** indica los temas por los que lo encontrarán. Escribe «Código, pruebas» y verás las etiquetas `codigo` y `pruebas`. «Revisión de código» se convierte en `revision-de-codigo`. Se admiten hasta ocho etiquetas.
+- **Cómo debe responder** sirve para indicar cómo quieres que te ayude. Por ejemplo, «Explica el problema y sugiere una solución sin cambiar archivos». Es una instrucción. Los permisos efectivos se configuran en el agente.
+
+Al guardar, abre **Cómo conectar el agente**. Un agente registrado puede estar **No disponible** hasta que su cliente empiece a recibir consultas. Si editas y guardas el registro, se cancelan las consultas en curso y el cliente debe volver a conectarse. **Retirar** elimina el registro sin cerrar la terminal.
+
 ## Claude Code y OpenCode en 1.0.8
 
 Telarmux responde a la consulta de compatibilidad de OSC 7501 en la terminal de origen. Probado con Claude Code 2.1.358 y OpenCode 2.3.2, usando respuestas locales simuladas. Ambos indican trabajo en curso, preguntas y permisos. La detección requiere iniciar el CLI en el servidor tmux de esta versión. No hace falta registrar el agente en MCP.
@@ -90,7 +100,7 @@ Abre Telarmux con Spotlight. Para instalar desde la imagen de disco, arrastra el
 
 ## Dos sesiones que colaboran
 
-En la primera terminal, abre **MCP → Registrar este panel**. Indica un nombre, capacidades separadas por comas en minúsculas sin tildes ni espacios y los límites. Puedes hacer lo mismo directamente en el shell.
+En la primera terminal, abre **Colaboración → Añadir agente**. Escribe «Backend» como nombre y «API, revisión» como temas. Indica cómo debe responder y guarda. También puedes registrarlo desde la terminal con el primer comando y conectar Codex con el segundo.
 
 ```sh
 telar join Backend api,revision "Solo explicar el contrato de la API"

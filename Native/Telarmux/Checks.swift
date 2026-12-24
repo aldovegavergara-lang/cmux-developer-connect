@@ -60,6 +60,22 @@
         "terminal context menu opens Finder")
       let first = w.active
       let shell = Pane.list().first { $0.tab == first && $0.active }!
+      var probe = AgentForm()
+      probe.name = "Demo"
+      probe.topics = "api"
+      tm(["send-keys", "-t", shell.id, "sleep 30", "Enter"])
+      await delay(300)
+      let originalJob = Pane.list().first { $0.id == shell.id }!
+      tm(["send-keys", "-t", shell.id, "C-c"])
+      await delay(180)
+      tm(["send-keys", "-t", shell.id, "sleep 30", "Enter"])
+      await delay(300)
+      require(originalJob.command == "sleep" && Pane.list().first?.command == "sleep",
+        "same CLI restarted in the same terminal")
+      require(!w.register(probe, in: originalJob), "reject a replaced foreground process")
+      w.error = ""
+      tm(["send-keys", "-t", shell.id, "C-c"])
+      await delay(220)
       require(w.label(shell) == w.currentSpace?.name,
         "a single terminal shows its session name without a shell or pane ID")
       require(w.cliTitles[first] == nil && Pane.list().first?.title == nil,

@@ -145,12 +145,31 @@ func search(_ layout: Layout, _ query: String) -> [Hit] {
 struct Agent: Decodable, Identifiable, Equatable {
   let id: String, name: String, cap: String, limits: String, state: String, last: String
 }
+enum NameTarget: Hashable {
+  case newGroup, newSession(String), group(String), space(String), tab(String)
+
+  var icon: String {
+    switch self {
+    case .newGroup, .group: "folder"
+    default: "terminal"
+    }
+  }
+  var title: String {
+    switch self {
+    case .newGroup: L("New group")
+    case .newSession: L("New session")
+    default: L("Rename")
+    }
+  }
+}
+
 @MainActor final class Workspace: ObservableObject {
   static let shared = Workspace()
   @Published var layout = Layout()
-  @Published var finding = false
+  @Published private(set) var naming: NameTarget?
+  @Published var finding = false { didSet { if finding { naming = nil } } }
   @Published var drawer = false
-  @Published var side = true
+  @Published var side = true { didSet { if !side { naming = nil } } }
   @Published var settings = false
   @Published var agents = [Agent]()
   @Published var panes = [Pane]()
@@ -279,7 +298,55 @@ struct Agent: Decodable, Identifiable, Equatable {
     focus()
     refresh()
   }
+  func newSession() {
+    if let (g, _, _) = layout.location { beginName(.newSession(layout.groups[g].id)) }
+  }
+  func beginName(_ target: NameTarget) {
+    finding = false
+    settings = false
+    switch target {
+    case .tab: break
+    default: side = true
+    }
+    naming = target
+  }
+  func cancelName(_ target: NameTarget) {
+    if naming == target { naming = nil }
+  }
+  func finishName(_ target: NameTarget, _ value: String) {
+    guard naming == target else { return }
+    let name = String(value.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
+    guard !name.isEmpty else { return }
+    naming = nil
+    switch target {
+    case .newGroup:
+      addGroup(name)
+      return
+    case .newSession(let id):
+      guard let i = layout.groups.firstIndex(where: { $0.id == id }) else { return }
+      addSpace(i, name)
+      return
+    case .group(let id):
+      guard let i = layout.groups.firstIndex(where: { $0.id == id }) else { return }
+      layout.groups[i].name = name
+    case .space(let id):
+      for i in layout.groups.indices {
+        if let j = layout.groups[i].spaces.firstIndex(where: { $0.id == id }) {
+          layout.groups[i].spaces[j].name = name
+          break
+        }
+      }
+    case .tab(let id):
+      guard let (i, j, _) = layout.location,
+        let k = layout.groups[i].spaces[j].tabs.firstIndex(where: { $0.id == id })
+      else { return }
+      layout.groups[i].spaces[j].tabs[k].name = name
+    }
+    store()
+    focus()
+  }
   func focus() {
+    naming = nil
     finding = false
     terminal.window?.makeFirstResponder(terminal)
   }

@@ -33,11 +33,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     item(a, "Hide", "h") { NSApp.hide(nil) }
     item(a, "Quit", "q") { NSApp.terminate(nil) }
     let t = menu("Terminal")
-    item(t, "New session", "n") {
-      if let (i, _, _) = self.w.layout.location {
-        prompt(L("New session")) { self.w.addSpace(i, $0) }
-      }
-    }
+    item(t, "New session", "n") { self.w.newSession() }
     item(t, "Tab", "t") { self.w.addTab() }
     item(t, "Split", "d") { self.w.command(["split-window", "-h", "-c", "#{pane_current_path}"]) }
     item(t, "Below", "d", [.command, .shift]) {
@@ -134,7 +130,9 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     win.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
     NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-      if let self, w.finding, event.keyCode == 53 {
+      if let self, (w.finding || w.naming != nil), event.keyCode == 53,
+        (self.window.firstResponder as? NSTextView)?.hasMarkedText() != true
+      {
         w.focus()
         return nil
       }

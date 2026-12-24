@@ -2,6 +2,10 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Novedades de 1.0.2
+
+Pulsa **Nueva sesión**, **⌘N** o el **+** de un grupo. El nombre sugerido aparece seleccionado en la barra lateral. Escribe otro o acepta la sugerencia con **Enter** o **✓**. La terminal nueva se abre al confirmar. **Esc** o **×** cancelan sin iniciar un proceso. Puedes crear grupos y renombrar grupos, sesiones y pestañas en el mismo lugar.
+
 ## Actualizar desde 1.0.0
 
 Guarda cualquier trabajo en curso. Sal con **⌘Q** y vuelve a abrir Telarmux. Los procesos que ya estaban ejecutándose mantienen su versión anterior. Reinicia los clientes MCP y las sesiones de `telar codex` cuando terminen su tarea para activar las protecciones nuevas. El servidor tmux anterior sigue hasta que termine su última sesión. La próxima vez que inicies un servidor se aplicará también la nueva configuración de copia. No hay que borrar los datos existentes.

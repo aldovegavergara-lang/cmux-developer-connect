@@ -2,6 +2,16 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Títulos de pestañas en 1.0.6
+
+La pestaña sigue el título que publica el CLI del panel activo mediante OSC 0 o 2. Si el programa no publica un título, se muestra el nombre predeterminado. **⌘K** busca también por el título visible. Telarmux conserva los títulos automáticos en memoria y no los añade al archivo de configuración ni a los avisos de macOS.
+
+Los títulos largos se desplazan en la pestaña activa y al pasar el puntero sobre otra. Mantén el puntero sobre el nombre para verlo completo en letra grande. Con **Reducir movimiento** de macOS, los nombres quedan quietos y la vista ampliada sigue disponible.
+
+**Clic derecho → Renombrar** fija un nombre. Para volver al nombre automático, elige **Usar título del CLI** en ese mismo menú.
+
+Al iniciar una sesión con `telar codex`, usa `/rename` para darle un nombre al hilo. Si ejecutas Codex directamente, puedes iniciar esa sesión con `codex -c 'tui.terminal_title=["thread-name"]'`. Esto no cambia las preferencias globales.
+
 ## Avisos nativos en 1.0.4
 
 Abre Telarmux y elige **Permitir** cuando macOS lo solicite. Usa **Ajustes → Avisos de macOS** para activar o desactivar todos los avisos. Si denegaste el permiso, revisa **Ajustes del Sistema → Notificaciones → Telarmux**. Las opciones de concentración y presentación de macOS siguen vigentes.

@@ -266,6 +266,7 @@ pub fn run(s: &mut Store) -> Result<()> {
     let mut channel = Channel::connect(UnixStream::connect(socket).map_err(|_| DISCONNECTED)?)?;
     let mut cli = Command::new("codex")
         .args(["--remote", &url])
+        .args(["-c", r#"tui.terminal_title=["thread-name"]"#])
         .spawn()
         .map_err(|_| DISCONNECTED)?;
     // The foreground TUI still owns Ctrl-C. On pane destruction reap our

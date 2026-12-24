@@ -185,6 +185,12 @@ enabled = false
         if not until(ready,12):
             print(screen()[-750:],admin("list"))
             raise AssertionError("not ready")
+        title="Revisión de cambios en terminales"
+        tm("send-keys","-t","%1","-l","/rename "+title)
+        time.sleep(.25)
+        tm("send-keys","-t","%1","Enter")
+        assert until(lambda:tm("display-message","-p","-t","%1","#{pane_title}")==title)
+        print("PASS Codex /rename publishes the thread name in tmux",flush=True)
         # Only sample descendants of the fixture pane. Never log command lines.
         foreground=int(tm("display-message","-p","-t","%1","#{pane_pid}"))
         tree=[tuple(map(int,line.split())) for line in sp.check_output(["/bin/ps","-axo","pid=,ppid="],text=True).splitlines()]

@@ -371,6 +371,7 @@ struct ThemeTile: View {
   }
 }
 struct MainView: View {
+  @State private var hoveredTab: String?
   @ObservedObject var w: Workspace
   var body: some View {
     VStack(spacing: 0) {
@@ -416,6 +417,19 @@ struct MainView: View {
           Divider().opacity(0.22)
           Host().frame(maxWidth: .infinity, maxHeight: .infinity)
         }.frame(minWidth: 320)
+          .overlayPreferenceValue(TitleAnchor.self) { item in
+            if let item, !w.finding && w.naming == nil {
+              GeometryReader { proxy in
+                let box = proxy[item.bounds]
+                let width = min(430, proxy.size.width - 20)
+                TitleTip(title: item.title, theme: w.layout.theme)
+                  .frame(width: width, alignment: .leading)
+                  .offset(x: min(max(10, box.minX), proxy.size.width - width - 10),
+                    y: box.maxY + 10)
+                  .id(hoveredTab)
+              }.allowsHitTesting(false)
+            }
+          }
         if w.drawer {
           Divider().opacity(0.22)
           Directory(w: w)
@@ -441,8 +455,9 @@ struct MainView: View {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: 0) {
             ForEach(w.currentSpace?.tabs ?? []) { t in
+              let title = t.title(w.cliTitles[t.id])
               if w.naming == .tab(t.id) {
-                NameEditor(w, .tab(t.id), t.name).frame(width: 210).id(t.id)
+                NameEditor(w, .tab(t.id), title).frame(width: 210).id(t.id)
               } else {
                 HStack(spacing: 6) {
                   Button {
@@ -450,10 +465,19 @@ struct MainView: View {
                   } label: {
                     HStack {
                       Image(systemName: "terminal")
-                      Text(t.name).lineLimit(1)
-                    }.padding(.leading, 12)
+                      TabTitle(title: title, scrolling: t.id == w.active || hoveredTab == t.id,
+                        color: Color(rgb: w.layout.theme.foreground))
+                    }.padding(.leading, 12).frame(height: 36).contentShape(Rectangle())
                   }.buttonStyle(.plain)
-                  Glyph("xmark", L("Close")) { confirm(t.name) { w.removeTab(t.id) } }.font(
+                    .accessibilityLabel(Text(verbatim: title))
+                    .onHover { inside in
+                      if inside { hoveredTab = t.id }
+                      else if hoveredTab == t.id { hoveredTab = nil }
+                    }
+                    .anchorPreference(key: TitleAnchor.self, value: .bounds) { bounds in
+                      hoveredTab == t.id ? TitleAnchor.Item(title: title, bounds: bounds) : nil
+                    }
+                  Glyph("xmark", L("Close")) { confirm(title) { w.removeTab(t.id) } }.font(
                     .system(size: 10))
                 }.frame(height: 36).background(
                   t.id == w.active ? Color.primary.opacity(0.045) : .clear
@@ -467,6 +491,9 @@ struct MainView: View {
                   }
                   Button(L("Rename")) {
                     w.beginName(.tab(t.id))
+                  }
+                  if t.hasAlias {
+                    Button(L("Use CLI title")) { w.followCLI(t.id) }
                   }
                 }.draggable(t.id)
                 .dropDestination(for: String.self) { values, _ in

@@ -38,6 +38,18 @@ func uid() -> String { "t" + UUID().uuidString.lowercased() }
 struct Tab: Codable, Identifiable, Equatable {
   var id = uid()
   var name: String
+  var pinnedName: Bool?
+
+  var hasAlias: Bool {
+    // Older layouts stored only the label. Preserve existing user aliases.
+    let number = name.dropFirst("Terminal ".count)
+    let generated = name == "Terminal" ||
+      (name.hasPrefix("Terminal ") && !number.isEmpty && number.allSatisfy(\.isNumber))
+    return pinnedName ?? !generated
+  }
+  func title(_ cli: String?) -> String {
+    hasAlias ? name : cli ?? name
+  }
 }
 struct Space: Codable, Identifiable {
   var id = uid()
@@ -79,25 +91,44 @@ struct Hit: Identifiable, Sendable {
 }
 struct Pane: Sendable, Equatable {
   let tab: String, id: String, command: String, active: Bool, identity: String, event: String
+  let title: String?
+  // Keep untrusted titles out of the tab-separated field delimiters.
+  static let titleFormat = "#{s|[\r\n\t]| |:pane_title}"
+  private static let host = ProcessInfo.processInfo.hostName.lowercased()
+  static func cleanTitle(_ raw: String) -> String? {
+    let text = String(String.UnicodeScalarView(raw.unicodeScalars.prefix(512).filter {
+      !$0.properties.isBidiControl && !CharacterSet.controlCharacters.contains($0)
+    })).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    let normalized = text.lowercased()
+    let shortHost = host.prefix { $0 != "." }
+    return text.isEmpty || normalized == host || normalized == shortHost ? nil : text
+  }
   static func list() -> [Pane] {
     let fmt =
-      "#{session_name}\t#{pane_id}\t#{pane_current_command}\t#{window_active}#{pane_active}\t#{pid}-#{pane_pid}\t#{@telar-event}"
+      "#{session_name}\t#{pane_id}\t#{pane_current_command}\t#{window_active}#{pane_active}\t#{pid}-#{pane_pid}\t#{@telar-event}\t\(titleFormat)"
     return (tm(["list-panes", "-a", "-F", fmt]) ?? "").split(separator: "\n").compactMap { row in
       let f = row.components(separatedBy: "\t")
-      guard f.count == 6 else { return nil }
+      guard f.count == 7 else { return nil }
       return Pane(
         tab: f[0], id: f[1], command: f[2], active: f[3] == "11",
-        identity: f[4] + "-" + f[1].dropFirst(), event: f[5])
+        identity: f[4] + "-" + f[1].dropFirst(), event: f[5], title: cleanTitle(f[6]))
     }
+  }
+  static func titles(in panes: [Pane]) -> [String: String] {
+    var result = [String: String]()
+    for pane in panes where pane.active { result[pane.tab] = pane.title }
+    return result
   }
 }
 func search(_ layout: Layout, _ query: String) -> [Hit] {
+  let panes = Pane.list()
+  let activeTitles = Pane.titles(in: panes)
   var titles = [String: String]()
   var hits = [Hit]()
   for group in layout.groups {
     for s in group.spaces {
       for tab in s.tabs {
-        let name = [group.name, s.name, tab.name].joined(separator: "  ›  ")
+        let name = [group.name, s.name, tab.title(activeTitles[tab.id])].joined(separator: "  ›  ")
         titles[tab.id] = name
         if query.isEmpty || name.localizedCaseInsensitiveContains(query) {
           hits.append(Hit(tab: tab.id, name: name, pane: "", text: "", line: 0))
@@ -106,7 +137,7 @@ func search(_ layout: Layout, _ query: String) -> [Hit] {
     }
   }
   if query.isEmpty || Task.isCancelled { return hits }
-  let panels = Pane.list().filter { titles[$0.tab] != nil }
+  let panels = panes.filter { titles[$0.tab] != nil }
   // One subprocess per small batch. A fresh delimiter separates untrusted terminal output.
   for start in stride(from: 0, to: panels.count, by: 16) {
     if Task.isCancelled || hits.count >= 120 { break }
@@ -179,6 +210,15 @@ enum NameTarget: Hashable {
   @Published var alertsDenied = false
   @Published var agents = [Agent]()
   @Published var panes = [Pane]()
+  @Published private(set) var cliTitles = [String: String]()
+  private var titleRevision = 0
+  func receiveTitle(_ message: String) {
+    // The attached tmux client includes the tab ID, even during rapid switches.
+    guard let separator = message.firstIndex(of: ":"), message[..<separator] == active else { return }
+    let title = Pane.cleanTitle(String(message[message.index(after: separator)...]))
+    titleRevision &+= 1
+    if cliTitles[active] != title { cliTitles[active] = title }
+  }
   var pane: Pane? { panes.first { $0.tab == active && $0.active } }
   func reveal(_ p: Pane) {
     guard layout.tabs.contains(where: { $0.id == p.tab }) else { return }
@@ -307,6 +347,8 @@ enum NameTarget: Hashable {
       return
     }
     applyPaneColors()
+    tm(["set-option", "-g", "set-titles-string", "#{session_name}:" + Pane.titleFormat,
+        ";", "set-option", "-g", "set-titles", "on"])
     terminal.closed = { [weak self] in
       guard let self, terminal.surface != nil else { return }
       terminal.stop()
@@ -363,9 +405,20 @@ enum NameTarget: Hashable {
         let k = layout.groups[i].spaces[j].tabs.firstIndex(where: { $0.id == id })
       else { return }
       layout.groups[i].spaces[j].tabs[k].name = name
+      layout.groups[i].spaces[j].tabs[k].pinnedName = true
     }
     store()
     focus()
+  }
+  func followCLI(_ id: String) {
+    guard let (g, s, _) = layout.location,
+      let k = layout.groups[g].spaces[s].tabs.firstIndex(where: { $0.id == id })
+    else { return }
+    layout.groups[g].spaces[s].tabs[k].name = k == 0 ? "Terminal" : "Terminal \(k + 1)"
+    layout.groups[g].spaces[s].tabs[k].pinnedName = nil
+    store()
+    focus()
+    refresh()
   }
   func focus() {
     naming = nil
@@ -512,6 +565,7 @@ enum NameTarget: Hashable {
     let id = active
     refreshID &+= 1
     let request = refreshID
+    let revision = titleRevision
     Task {
       let (list, front) = await Task.detached {
         let panes = Pane.list()
@@ -521,6 +575,9 @@ enum NameTarget: Hashable {
       if active == id && request == refreshID {
         if list != agents { agents = list }
         if panes != front { panes = front }
+        var titles = Pane.titles(in: front)
+        if revision != titleRevision { titles[id] = cliTitles[id] }
+        if cliTitles != titles { cliTitles = titles }
       }
     }
   }

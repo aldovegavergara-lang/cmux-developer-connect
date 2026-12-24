@@ -59,6 +59,8 @@
       require(contextMenu(at: middle)?.items.contains { $0.title == L("Open in Finder") } == true,
         "terminal context menu opens Finder")
       let first = w.active
+      require(w.cliTitles[first] == nil && Pane.list().first?.title == nil,
+        "a new shell keeps the default tab name, not the host name")
       let sessionTitle = "Revisión de sesiones y terminales con títulos extensos"
       tm(["send-keys", "-t", first + ":", "-l", "printf '\\033]2;\(sessionTitle)\\007'"])
       tm(["send-keys", "-t", first + ":", "Enter"])
@@ -66,6 +68,15 @@
       require(tm(["display-message", "-p", "#{pane_title}"]) == sessionTitle, "CLI emitted OSC 2")
       require(search(w.layout, "").first?.name.hasSuffix(sessionTitle) == true,
         "tab name follows the CLI session in search")
+      require(w.cliTitles[first] == sessionTitle, "live CLI title reaches the tab")
+      require(Pane.cleanTitle("  A\u{202e}   B  ") == "A B" && Pane.cleanTitle(" ") == nil,
+        "strip invisible direction controls and blank titles")
+      tm(["send-keys", "-l", "printf '\\033]0;Segunda revisión\\007'"])
+      tm(["send-keys", "Enter"])
+      await delay(450)
+      require(w.cliTitles[first] == "Segunda revisión", "live rename via OSC 0")
+      require(!String(decoding: try! Data(contentsOf: w.file), as: UTF8.self).contains("revisión"),
+        "runtime names stay out of the layout")
       w.focus()
       require(w.terminal.window?.firstResponder === w.terminal, "keyboard focus")
       type("printf 'telar_%s\\n' prueba\r")
@@ -129,6 +140,13 @@
       type("Tests\r")
       await delay(200)
       require(w.currentSpace?.tabs.first?.name == "Tests", "rename tab inline")
+      w.receiveTitle(first + ":Obsoleto")
+      w.receiveTitle(w.active + ":Cambio del CLI")
+      require(w.cliTitles[first] == "Segunda revisión"
+        && w.currentSpace?.tabs.first?.title(w.cliTitles[w.active]) == "Tests",
+        "switch ignores delayed titles and preserves manual tab names")
+      w.followCLI(w.active)
+      require(w.currentSpace?.tabs.first?.title("Actual") == "Actual", "resume automatic titles")
       w.removeTab(w.active)
       w.beginName(.newGroup)
       await delay(200)
@@ -239,6 +257,15 @@
       let status = await UNUserNotificationCenter.current().notificationSettings()
       record("macOS alerts status \(status.authorizationStatus.rawValue)")
       let source = Pane.list().first { $0.tab == second && !$0.active }!
+      tm(["select-pane", "-t", source.id, "-T", "Panel izquierdo"])
+      await delay(180)
+      require(w.cliTitles[second] != "Panel izquierdo", "inactive pane leaves the tab alone")
+      tm(["select-pane", "-t", source.id])
+      await delay(350)
+      require(w.cliTitles[second] == "Panel izquierdo", "tab follows split selection")
+      tm(["select-pane", "-t", second + ":", "-R"])
+      await delay(350)
+      require(w.cliTitles[second] == nil, "switching back clears the previous pane title")
       let folder = home.appendingPathComponent("Telarmux • Prueba # áé", isDirectory: true)
       try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
       let leftPoint = NSPoint(x: w.terminal.bounds.width * 0.25, y: w.terminal.bounds.midY)

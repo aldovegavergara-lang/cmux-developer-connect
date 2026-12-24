@@ -62,6 +62,11 @@ import GhosttyKit
         DispatchQueue.main.async { if let app = Terminal.shared.app { ghostty_app_tick(app) } }
       }
       runtime.action_cb = { _, _, action in
+        if action.tag == GHOSTTY_ACTION_SET_TITLE, let ptr = action.action.set_title.title {
+          let title = String(cString: ptr)
+          DispatchQueue.main.async { Workspace.shared.receiveTitle(title) }
+          return true
+        }
         if action.tag == GHOSTTY_ACTION_OPEN_URL, let p = action.action.open_url.url,
           let s = String(
             data: Data(bytes: p, count: Int(action.action.open_url.len)), encoding: .utf8),

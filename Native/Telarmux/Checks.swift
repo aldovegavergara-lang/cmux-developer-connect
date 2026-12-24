@@ -49,6 +49,23 @@
       require(
         !w.finding && tm(["display-message", "-p", "#{pane_in_mode}"]) == "1", "search submission")
       tm(["send-keys", "-X", "cancel"])
+      w.addGroup("Continuidad")
+      let left=w.active
+      w.addTab()
+      let right=w.active
+      w.select(first)
+      try! w.load()
+      let json=try! JSONSerialization.jsonObject(with:Data(contentsOf:w.file)) as! [String:Any]
+      let groups=json["groups"] as! [[String:Any]]
+      let spaces=groups[1]["spaces"] as! [[String:Any]]
+      require(spaces[0]["selected"] as? String == right,"previously selected tab persists")
+      w.select(right)
+      w.removeTab(right)
+      require(w.active==left,"close stays in workspace")
+      w.removeTab(left)
+      w.layout.groups.removeLast()
+      w.store()
+      require(w.active==first && Pane.list().count==1,"workspace close")
       let counts = [1, 10, 30]
       for n in counts {
         while w.layout.tabs.count < n {

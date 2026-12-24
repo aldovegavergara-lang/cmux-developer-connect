@@ -91,14 +91,30 @@ enabled = false
         assert sp.run([tool,"mcp"],env=env,capture_output=True).returncode
         assert op(x,"find",cap="api")[0]["id"]==b
         denied(lambda:op(x,"ask",to=b,cap="deploy",key="1",text="deploy"))
+        failures=[]
+        def blocked(label,fn):
+            try:fn()
+            except RuntimeError:return
+            failures.append(label)
+        call(y,"remember",key="ejemplo",text="Nota privada de ejemplo")
+        blocked("unexpected field",lambda:op(x,"find",unexpected=True))
         q=dict(to=b,cap="api",key="2",text="¿Qué campos acepta?")
         id=op(x,"ask",**q)["id"]
         assert op(x,"ask",**q)["id"]==id
         denied(lambda:op(x,"reply",id=id,text="spoof"))
+        blocked("non-owner cancellation",lambda:op(y,"cancel",id=id))
         assert op(y,"receive",wait=0)["id"]==id
+        blocked("private read during task",lambda:call(y,"recall",query="ejemplo"))
+        blocked("private write during task",lambda:call(y,"remember",key="temporal",text="Dato temporal"))
+        blocked("other tools during task",lambda:op(y,"find"))
         denied(lambda:op(y,"ask",to=a,cap="revision",key="3",text="loop"))
         op(y,"reply",id=id,text="Solo nombre.")
         assert op(x,"status",id=id)["text"]=="Solo nombre."
+        assert json.loads(call(y,"recall",query="ejemplo"))[0]["key"]=="ejemplo"
+        assert op(x,"ask",**q)["id"]==id
+        blocked("changed text on completed retry",lambda:op(x,"ask",**dict(q,text="Otra pregunta")))
+        assert not failures, "FAIL "+", ".join(failures)
+        print("PASS incoming task isolation, owner checks, parameter validation and replay",flush=True)
         assert op(y,"receive",wait=0)=={}
         r=op(y,"ask",to=a,cap="revision",key="4",text="Primero")
         op(y,"cancel",id=r["id"])

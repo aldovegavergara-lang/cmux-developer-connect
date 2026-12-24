@@ -1,0 +1,25 @@
+#!/bin/bash
+# Package an already verified local build without copying test files or user data.
+set -euo pipefail
+cd "$(dirname "$0")"
+out=$1
+app="$out/${CMUX_TAG:?Specify a build tag}/Telarmux.app"
+dest=$2
+[[ "$out" = /* && "$dest" = /* && -d "$app" ]]
+codesign --verify --strict --deep "$app"
+if LC_ALL=C grep -aq 'CHECK SAMPLE' "$app/Contents/MacOS/Telarmux"; then exit 2; fi
+[[ "$CMUX_TAG" != telarcheck* ]]
+stage=$(mktemp -d "$out/pack.XXXXXXXX")
+trap 'rm -rf "$stage"' EXIT
+mkdir -p "$dest"
+ditto "$app" "$stage/Telarmux.app"
+ln -s /Applications "$stage/Applications"
+cp README.md "$stage/Guia.md"
+cp README.md "$dest/Guia.md"
+cp MEDICIONES.md "$dest/Mediciones.md"
+name=Telarmux-1.0.0-arm64.dmg
+hdiutil create -quiet -volname Telarmux -fs HFS+ -srcfolder "$stage" -format UDZO "$dest/$name"
+hdiutil verify "$dest/$name" | tail -1
+cd "$dest"
+shasum -a 256 "$name" > "$name.sha256"
+shasum -a 256 -c "$name.sha256"

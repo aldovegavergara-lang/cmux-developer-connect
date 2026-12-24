@@ -1,0 +1,79 @@
+# Telarmux para Mac
+
+Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
+
+## Primeros pasos
+
+Abre Telarmux con Spotlight. Para instalar desde la imagen de disco, arrastra el icono a Aplicaciones. Esta compilación tiene firma local. No se ha notarizado para distribución pública.
+
+- Crea un grupo en la barra izquierda y pulsa **+** junto al grupo para añadir una sesión. Arrastra sesiones para cambiar su posición o grupo. El menú contextual permite renombrar y ordenar. Los grupos vacíos se pueden retirar.
+- **⌘N** crea una sesión. **⌘T** crea una pestaña y **⌘1** a **⌘9** cambian de pestaña. Para mover una pestaña arrástrala sobre otra.
+- **⌘D** divide a la derecha y **⇧⌘D** divide hacia abajo. Pulsa un panel para enfocarlo. **⌘]** cambia de panel, **⇧⌘S** intercambia paneles y **⌥⌘flechas** mueve el borde. También puedes arrastrarlo.
+- **⌘K** busca nombres e historial. Flechas para elegir, Enter para ir a la línea y **q** para salir de la selección de tmux. Esc cierra el buscador. La búsqueda lee la pantalla y hasta 5.000 filas conservadas por panel, incluso en grupos plegados. Los programas con pantalla alternativa controlan qué historial dejan disponible.
+- **⌘B** oculta la barra lateral. **⌘,** permite cambiar tema, tamaño del texto y cursor. **⇧⌘M** abre los agentes.
+- **⌘W** cierra el panel con confirmación. **⌘Q** deja las sesiones de tmux vivas. Los procesos siguen consumiendo sus propios recursos. Tras reiniciar el Mac se conserva la organización y se abren shells nuevos según se necesiten.
+
+## Dos sesiones que colaboran
+
+En la primera terminal, abre **MCP → Registrar este panel**. Indica un nombre, capacidades separadas por comas en minúsculas sin tildes ni espacios y los límites. Puedes hacer lo mismo directamente en el shell.
+
+```sh
+telar join Backend api,revision "Solo explicar el contrato de la API"
+telar codex
+```
+
+En otro panel de Telarmux, registra un segundo agente.
+
+```sh
+telar join Frontend formulario "Solo revisar la interfaz"
+telar codex
+```
+
+Codex CLI debe estar instalado y configurado. Al iniciarlo así, Telarmux usa una conexión local exclusiva para cada terminal y desactiva el shell, la escritura, el acceso web, otros MCP y las delegaciones internas para esa ejecución. No modifica los ajustes globales de Codex. El proveedor que hayas configurado puede cobrar el uso del modelo. La app no necesita una cuenta propia.
+
+Pide a Frontend «Busca por MCP a quien ofrece api, pregúntale qué campos son obligatorios y espera la respuesta». Cada CLI mantiene su vista habitual. El cliente puede llamar a **peer** con estas operaciones.
+
+| Operación | Argumentos y efecto |
+| --- | --- |
+| find | `{"op":"find","cap":"api"}` devuelve hasta cinco agentes con límites y disponibilidad. |
+| ask | `{"op":"ask","to":"ID","cap":"api","text":"¿Qué campos son obligatorios?","key":"formulario-1","wait":30}` usa la identidad de destino devuelta por find. Repetir la misma clave evita duplicados durante la retención del registro. |
+| status | `{"op":"status","id":1,"wait":30}` espera sin generar turnos intermedios del modelo. |
+| cancel | `{"op":"cancel","id":1}` cancela el intercambio. Un turno ya iniciado puede seguir ejecutándose. |
+| receive | `{"op":"receive","wait":40}` para un cliente compatible que declara estar disponible. |
+| reply | `{"op":"reply","id":1,"text":"Nombre y correo."}` responde desde el destinatario. |
+
+**Alcance de la automatización.** La activación directa se comprobó con Codex CLI 0.172.0 iniciado mediante `telar codex`. Requiere tmux, un solo hilo persistente inequívoco, estado inactivo y el indicador vacío reconocido en inglés. Si la versión o el idioma del CLI cambian ese indicador, la entrega espera. Con un borrador, una aprobación o una identidad incierta se conserva la cola. Los pedidos vencen a los cinco minutos. No se reenvían automáticamente tras un inicio incierto. Solo se aceptan capacidades exactas y respuestas de texto de hasta 960 bytes. Los límites escritos son instrucciones para el agente. No constituyen una política ejecutable para clasificar lenguaje natural.
+
+**Otros clientes y cmux.** En un shell de cmux con identificadores de superficie y espacio de trabajo, usa `telar join` y configura el servidor local de tu CLI por stdio con el ejecutable `telar` y argumento `mcp`. Debe heredar el contexto de esa terminal. En tmux se necesitan también TMUX y TMUX_PANE. Evita compartir un único servidor de CLI entre paneles que deban tener identidades distintas. En esta instalación se proporciona un enlace en `~/.local/bin/telar`. El registro de una terminal existente no concede la posibilidad de controlar un CLI que ya arrancó sin integración. Otros clientes pueden responder con receive y reply si implementan ese ciclo. Telarmux nunca pega pedidos en un shell. Pausar o retirar un registro no cierra el CLI. Si cambias su ficha, vuelve a conectar el cliente.
+
+## Memoria y privacidad
+
+La memoria es privada por identidad y proyecto. `remember` guarda un hecho breve, `recall` recupera coincidencias por palabras. Para una pregunta puntual pide `limit: 1`. No se incorporan transcripciones completas a la memoria. Las consultas entre agentes sí se guardan localmente mientras esperan, y las respuestas se retienen hasta 24 horas con limpieza al volver a utilizar el servicio. No introduzcas secretos.
+
+Para las sesiones registradas el proyecto es `sessions`. Puedes compartir una revisión concreta con otro ID desde tu shell. Sustituye los identificadores, la clave y la revisión del ejemplo.
+
+```sh
+telar inspect sessions ID_ORIGEN clave
+telar share sessions ID_ORIGEN 17 ID_DESTINO
+telar revoke sessions ID_ORIGEN 17 ID_DESTINO
+telar forget sessions ID_ORIGEN 17
+```
+
+El almacenamiento se encuentra en `~/Library/Application Support/Telarmux`. La separación protege operaciones dentro del protocolo. Otro proceso con acceso sin restricciones a tu cuenta puede leer o alterar esos archivos. La base no incorpora cifrado propio. Las identidades dependen del servidor y del panel vivo y pueden cambiar después de un reinicio.
+
+## Compilación y pruebas locales
+
+Desde la raíz del fork se requiere el GhosttyKit ya compilado, Xcode, Rust 1.88, Python 3 y las versiones de tmux y bibliotecas indicadas por el script de compilación.
+
+```sh
+OUT="$(mktemp -d)"
+export CMUX_DEV_BACKEND_MODE=local CARGO_TARGET_DIR="$OUT/target"
+CMUX_TAG=telarcheck CHECK=1 Native/Telarmux/build.sh "$OUT"
+python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app"
+CMUX_TAG=local Native/Telarmux/build.sh "$OUT"
+python3 Native/Telarmux/peers.py "$OUT/local/Telarmux.app/Contents/MacOS"
+cargo +1.88.0 test --manifest-path Native/AgentMemory/Cargo.toml --locked --release
+CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/entrega"
+```
+
+La prueba de agentes usa un proveedor sintético local y un directorio temporal. Para contar tokens añade `--tokens` en un entorno de Python que tenga tiktoken. Las pruebas de consumo requieren una sesión gráfica de macOS.

@@ -1,0 +1,20 @@
+[package]
+name = "cmux-memory"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+publish = false
+
+[dependencies]
+libc = "0.2"
+# Use macOS libsqlite3, including the system FTS5 implementation.
+rusqlite = { version = "=0.39.0", default-features = false }
+serde_json = "1.0"
+tungstenite = { version = "=0.28.0", default-features = false, features = ["handshake"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

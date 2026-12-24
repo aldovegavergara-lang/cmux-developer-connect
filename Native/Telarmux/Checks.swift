@@ -38,16 +38,17 @@
       await delay(300)
       let txt = tm(["capture-pane", "-p", "-t", first + ":"]) ?? ""
       require(txt.contains("telar_prueba"), "keyboard " + String(txt.suffix(120)))
-      w.finding=true
+      w.finding = true
       await delay(250)
       type("telar_prueba")
       await delay(250)
-      require(tm(["capture-pane","-p","-t",first+":"])==txt,"search never types in shell")
-      require(w.terminal.window?.firstResponder is NSTextView,"search field focus")
+      require(tm(["capture-pane", "-p", "-t", first + ":"]) == txt, "search never types in shell")
+      require(w.terminal.window?.firstResponder is NSTextView, "search field focus")
       type("\r")
       await delay(300)
-      require(!w.finding && tm(["display-message","-p","#{pane_in_mode}"])=="1","search submission")
-      tm(["send-keys","-X","cancel"])
+      require(
+        !w.finding && tm(["display-message", "-p", "#{pane_in_mode}"]) == "1", "search submission")
+      tm(["send-keys", "-X", "cancel"])
       let counts = [1, 10, 30]
       for n in counts {
         while w.layout.tabs.count < n {

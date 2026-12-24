@@ -1,0 +1,384 @@
+import AppKit
+import GhosttyKit
+
+let resources = Bundle.main.resourceURL!
+let bin = Bundle.main.executableURL!.deletingLastPathComponent()
+let home = URL(fileURLWithPath: ProcessInfo.processInfo.environment["HOME"]!)
+let root = home.appendingPathComponent("Library/Application Support/Telarmux")
+let config = root.appendingPathComponent("terminal.conf")
+let socketName =
+  "telarmux-" + (Bundle.main.object(forInfoDictionaryKey: "Profile") as? String ?? "local")
+let mux = bin.appendingPathComponent("tmux").path
+let helper = bin.appendingPathComponent("telar").path
+func quote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+
+@discardableResult func run(_ exe: String, _ args: [String]) -> String? {
+  let p = Process()
+  let pipe = Pipe()
+  let done = DispatchSemaphore(value: 0)
+  p.executableURL = URL(fileURLWithPath: exe)
+  p.arguments = args
+  p.currentDirectoryURL = home
+  p.standardInput = FileHandle.nullDevice
+  p.standardError = FileHandle.nullDevice
+  p.standardOutput = pipe
+  p.terminationHandler = { _ in done.signal() }
+  do {
+    try p.run()
+    let data = pipe.fileHandleForReading.readDataToEndOfFile()
+    done.wait()
+    guard p.terminationStatus == 0 else { return nil }
+    return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .newlines)
+  } catch { return nil }
+}
+@discardableResult func tm(_ args: [String]) -> String? {
+  run(mux, ["-L", socketName, "-f", resources.appendingPathComponent("tmux.conf").path] + args)
+}
+func uid() -> String { "t" + UUID().uuidString.lowercased() }
+struct Tab: Codable, Identifiable, Equatable {
+  var id = uid()
+  var name: String
+}
+struct Space: Codable, Identifiable {
+  var id = uid()
+  var name: String
+  var tabs = [Tab(name: "Terminal")]
+}
+struct Group: Codable, Identifiable {
+  var id = uid()
+  var name: String
+  var folded = false
+  var spaces = [Space(name: "Terminal")]
+}
+struct Layout: Codable {
+  var groups = [Group(name: L("Local"))]
+  var current = ""
+  var size = 14
+  var light = false
+  var cursor = "bar"
+  var tabs: [Tab] { groups.flatMap(\.spaces).flatMap(\.tabs) }
+  var location: (Int, Int, Int)? {
+    for (i, g) in groups.enumerated() {
+      for (j, s) in g.spaces.enumerated() {
+        if let k = s.tabs.firstIndex(where: { $0.id == current }) { return (i, j, k) }
+      }
+    }
+    return nil
+  }
+}
+struct Hit: Identifiable, Sendable {
+  var id: String { tab + pane + String(line) }
+  let tab: String, name: String, pane: String, text: String, line: Int
+}
+struct Pane: Sendable, Equatable {
+  let tab: String, id: String, command: String, active: Bool, identity: String
+  static func list() -> [Pane] {
+    let fmt =
+      "#{session_name}\t#{pane_id}\t#{pane_current_command}\t#{window_active}#{pane_active}\t#{pid}-#{pane_pid}"
+    return (tm(["list-panes", "-a", "-F", fmt]) ?? "").split(separator: "\n").compactMap { row in
+      let f = row.components(separatedBy: "\t")
+      guard f.count == 5 else { return nil }
+      return Pane(
+        tab: f[0], id: f[1], command: f[2], active: f[3] == "11",
+        identity: f[4] + "-" + f[1].dropFirst())
+    }
+  }
+}
+func search(_ layout: Layout, _ query: String) -> [Hit] {
+  var titles = [String: String]()
+  var hits = [Hit]()
+  for group in layout.groups {
+    for s in group.spaces {
+      for tab in s.tabs {
+        let name = [group.name, s.name, tab.name].joined(separator: "  ›  ")
+        titles[tab.id] = name
+        if query.isEmpty || name.localizedCaseInsensitiveContains(query) {
+          hits.append(Hit(tab: tab.id, name: name, pane: "", text: "", line: 0))
+        }
+      }
+    }
+  }
+  if query.isEmpty || Task.isCancelled { return hits }
+  let panels = Pane.list().filter { titles[$0.tab] != nil }
+  // One subprocess per small batch. A fresh delimiter separates untrusted terminal output.
+  for start in stride(from: 0, to: panels.count, by: 16) {
+    if Task.isCancelled || hits.count >= 120 { break }
+    let mark = uid()
+    var args = [String]()
+    let batch = panels[start..<min(start + 16, panels.count)]
+    for p in batch {
+      args += [
+        "capture-pane", "-p", "-S", "-5000", "-t", p.id, ";", "display-message", "-p", mark, ";",
+      ]
+    }
+    guard let all = tm(Array(args.dropLast())) else { continue }
+    let parts = all.components(separatedBy: mark)
+    guard parts.count == batch.count + 1 else { continue }
+    for (p, txt) in zip(batch, parts) {
+      // Search each buffer in one pass, materializing only matching rows.
+      let buffer = txt as NSString
+      var end = buffer.length
+      var offset = 0
+      while end > 0 && hits.count < 120 && !Task.isCancelled {
+        let found = buffer.range(
+          of: query, options: [.backwards, .caseInsensitive],
+          range: NSRange(location: 0, length: end))
+        if found.location == NSNotFound { break }
+        var begin = 0
+        var finish = 0
+        buffer.getLineStart(&begin, end: nil, contentsEnd: &finish, for: found)
+        let suffix = buffer.substring(with: NSRange(location: begin, length: end - begin))
+        offset += suffix.utf8.reduce(0) { $0 + ($1 == 10 ? 1 : 0) }
+        let line = buffer.substring(with: NSRange(location: begin, length: finish - begin))
+        hits.append(
+          Hit(
+            tab: p.tab, name: titles[p.tab]!, pane: p.id, text: String(line.prefix(320)),
+            line: offset))
+        end = begin
+      }
+    }
+  }
+  return hits
+}
+struct Agent: Decodable, Identifiable, Equatable {
+  let id: String, name: String, cap: String, limits: String, state: String, last: String
+}
+@MainActor final class Workspace: ObservableObject {
+  static let shared = Workspace()
+  @Published var layout = Layout()
+  @Published var finding = false
+  @Published var drawer = false
+  @Published var side = true
+  @Published var settings = false
+  @Published var agents = [Agent]()
+  @Published var panes = [Pane]()
+  var pane: Pane? { panes.first { $0.tab == active && $0.active } }
+  func reveal(_ p: Pane) {
+    guard layout.tabs.contains(where: { $0.id == p.tab }) else { return }
+    select(p.tab)
+    if active == p.tab,
+      Pane.list().contains(where: { $0.identity == p.identity && $0.tab == p.tab })
+    {
+      tm(["select-window", "-t", p.id, ";", "select-pane", "-t", p.id])
+      refresh()
+    }
+  }
+  func label(_ p: Pane) -> String {
+    for g in layout.groups {
+      for s in g.spaces {
+        if let t = s.tabs.first(where: { $0.id == p.tab }) {
+          return s.name + " · " + t.name + " " + p.id
+        }
+      }
+    }
+    return p.command
+  }
+  @Published var error = ""
+  let file = root.appendingPathComponent("layout.json")
+  let terminal = Terminal.shared
+  var client: String?
+  var active: String { layout.current }
+  var currentSpace: Space? {
+    guard let (g, s, _) = layout.location else { return nil }
+    return layout.groups[g].spaces[s]
+  }
+  func store() {
+    do { try JSONEncoder().encode(layout).write(to: file, options: .atomic) } catch {
+      self.error = error.localizedDescription
+    }
+  }
+  func appearance() {
+    layout.size = max(9, min(34, layout.size))
+    if !["bar", "block", "underline"].contains(layout.cursor) { layout.cursor = "bar" }
+    let cfg = """
+      term = xterm-256color
+      shell-integration = none
+      background = \(layout.light ? "fafafa":"101113")
+      foreground = \(layout.light ? "24252a":"e1e3e8")
+      cursor-color = ff925f
+      cursor-style = \(layout.cursor)
+      cursor-style-blink = false
+      font-size = \(layout.size)
+      window-padding-x = 12
+      window-padding-y = 10
+      scrollback-limit = 1048576
+      clipboard-read = deny
+      clipboard-write = deny
+      copy-on-select = false
+      """
+    do { try cfg.write(to: config, atomically: true, encoding: .utf8) } catch {
+      self.error = error.localizedDescription
+      return
+    }
+    terminal.update(config)
+    NSApp.appearance = NSAppearance(named: layout.light ? .aqua : .darkAqua)
+    store()
+  }
+  func load() throws {
+    try FileManager.default.createDirectory(
+      at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    if FileManager.default.fileExists(atPath: file.path) {
+      layout = try JSONDecoder().decode(Layout.self, from: Data(contentsOf: file))
+    }
+    if layout.tabs.isEmpty { layout.groups.append(Group(name: L("Local"))) }
+    if layout.location == nil { layout.current = layout.tabs[0].id }
+    appearance()
+  }
+  func ensure(_ id: String) -> Bool {
+    guard id.first == "t", UUID(uuidString: String(id.dropFirst())) != nil else { return false }
+    return tm(["has-session", "-t", "=" + id]) != nil
+      || tm(["new-session", "-d", "-s", id, "-c", home.path]) != nil
+  }
+  func attach() {
+    guard ensure(active) else {
+      error = L("Unavailable")
+      return
+    }
+    terminal.closed = { [weak self] in
+      guard let self, terminal.surface != nil else { return }
+      terminal.stop()
+      client = nil
+      if tm(["has-session", "-t", "=" + active]) == nil { removeTab(active) } else { attach() }
+    }
+    terminal.changed = { [weak self] in if self?.drawer == true { self?.refresh() } }
+    terminal.start(
+      "/usr/bin/env TERM=xterm-256color " + quote(mux) + " -L " + quote(socketName)
+        + " attach-session -t " + quote("=" + active), config: config)
+    focus()
+    refresh()
+  }
+  func focus() {
+    finding = false
+    terminal.window?.makeFirstResponder(terminal)
+  }
+  func select(_ id: String) {
+    guard layout.tabs.contains(where: { $0.id == id }), ensure(id) else {
+      error = L("Unavailable")
+      return
+    }
+    if terminal.surface != nil {
+      if client == nil {
+        client = tm(["list-clients", "-F", "#{client_tty}"])?.components(separatedBy: "\n").first
+      }
+      guard let client, !client.isEmpty, tm(["switch-client", "-c", client, "-t", "=" + id]) != nil
+      else {
+        error = L("Unavailable")
+        return
+      }
+    }
+    layout.current = id
+    if let (g, _, _) = layout.location { layout.groups[g].folded = false }
+    store()
+    if terminal.surface == nil {
+      attach()
+    } else {
+      focus()
+      refresh()
+    }
+  }
+  func addGroup(_ name: String) {
+    let group = Group(name: name)
+    layout.groups.append(group)
+    select(group.spaces[0].tabs[0].id)
+  }
+  func addSpace(_ i: Int, _ name: String) {
+    let space = Space(name: name)
+    layout.groups[i].spaces.append(space)
+    select(space.tabs[0].id)
+  }
+  func addTab() {
+    guard let (g, s, _) = layout.location else { return }
+    let t = Tab(name: "Terminal \(layout.groups[g].spaces[s].tabs.count+1)")
+    layout.groups[g].spaces[s].tabs.append(t)
+    select(t.id)
+  }
+  func removeTab(_ id: String) {
+    if layout.tabs.count == 1 { addTab() }
+    if active == id, let adjacent = layout.tabs.first(where: { $0.id != id }) {
+      select(adjacent.id)
+    }
+    guard active != id else { return }
+    for g in layout.groups.indices {
+      for s in layout.groups[g].spaces.indices {
+        layout.groups[g].spaces[s].tabs.removeAll { $0.id == id }
+      }
+      layout.groups[g].spaces.removeAll { $0.tabs.isEmpty }
+    }
+    store()
+    tm(["kill-session", "-t", "=" + id])
+    refresh()
+  }
+  func moveSpace(_ id: String, _ target: Int, _ before: String? = nil) {
+    guard id != before else { return }
+    for i in layout.groups.indices {
+      if let j = layout.groups[i].spaces.firstIndex(where: { $0.id == id }) {
+        let value = layout.groups[i].spaces.remove(at: j)
+        let pos =
+          layout.groups[target].spaces.firstIndex { $0.id == before }
+          ?? layout.groups[target].spaces.count
+        layout.groups[target].spaces.insert(value, at: pos)
+        layout.groups[target].folded = false
+        store()
+        return
+      }
+    }
+  }
+  func resize(_ dir: String) {
+    if tm(["resize-pane", "-t", active + ":", dir, "4"]) == nil { error = L("Unavailable") }
+    focus()
+  }
+  func command(_ args: [String]) {
+    if tm([args[0], "-t", active + ":"] + args.dropFirst()) == nil { error = L("Unavailable") }
+    focus()
+    refresh()
+  }
+  func jump(_ hit: Hit) {
+    select(hit.tab)
+    guard active == hit.tab, !hit.pane.isEmpty,
+      Pane.list().contains(where: { $0.id == hit.pane && $0.tab == active })
+    else { return }
+    let p = hit.pane
+    guard
+      let raw = tm([
+        "capture-pane", "-p", "-S", "-5000", "-t", p, ";", "display-message", "-p", "END",
+      ])
+    else { return }
+    let content = raw.dropLast(4)
+    let lines = content.split(separator: "\n", omittingEmptySubsequences: false)
+    let matches = lines.indices.filter { lines[$0].prefix(320) == hit.text[...] }
+    guard
+      let index = matches.min(by: {
+        abs(lines.count - $0 - hit.line) < abs(lines.count - $1 - hit.line)
+      })
+    else {
+      error = L("Changed")
+      return
+    }
+    tm([
+      "select-window", "-t", p, ";", "select-pane", "-t", p, ";", "copy-mode", "-t", p, ";",
+      "send-keys", "-X", "-t", p, "history-bottom",
+    ])
+    if index + 1 < lines.count {
+      tm(["send-keys", "-X", "-N", String(lines.count - 1 - index), "-t", p, "cursor-up"])
+    }
+    tm(["send-keys", "-X", "-t", p, "select-line"])
+  }
+  func refresh() {
+    let id = active
+    Task {
+      let (list, front) = await Task.detached {
+        let panes = Pane.list()
+        let data = Data((run(helper, ["board", "list"]) ?? "[]").utf8)
+        return ((try? JSONDecoder().decode([Agent].self, from: data)) ?? [], panes)
+      }.value
+      if active == id {
+        if list != agents { agents = list }
+        if panes != front { panes = front }
+      }
+    }
+  }
+  func manage(_ args: [String]) {
+    if run(helper, ["board"] + args) == nil { error = L("Invalid") }
+    refresh()
+  }
+}

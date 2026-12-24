@@ -1,0 +1,282 @@
+import AppKit
+import GhosttyKit
+
+@MainActor final class Terminal: NSView, @preconcurrency NSTextInputClient {
+  static let shared = Terminal(frame: .zero)
+  // A single coalesced byte-arrival signal, never a transcript. Suspend the
+  // display link when static, wake it before interaction or fresh output.
+  private final class Pulse: @unchecked Sendable {
+    let signal = DispatchSource.makeUserDataAddSource(queue: .main)
+    init() {
+      signal.setEventHandler { DispatchQueue.main.async { Terminal.shared.wake() } }
+      signal.resume()
+    }
+  }
+  private nonisolated static let pulse = Pulse()
+  private var running = false
+  private lazy var idle: DispatchSourceTimer = {
+    let timer = DispatchSource.makeTimerSource(queue: .main)
+    timer.setEventHandler { [weak self] in self?.rest() }
+    timer.resume()
+    return timer
+  }()
+  func wake() {
+    guard let surface, window?.occlusionState.contains(.visible) == true else { return }
+    if !running {
+      running = true
+      ghostty_surface_set_occlusion(surface, true)
+      ghostty_surface_refresh(surface)
+    }
+    idle.schedule(deadline: .now() + 0.45, leeway: .milliseconds(100))
+  }
+  func rest() {
+    running = false
+    if let surface { ghostty_surface_set_occlusion(surface, false) }
+  }
+  var app: ghostty_app_t?
+  var surface: ghostty_surface_t?
+  var closed: (() -> Void)?
+  var changed: (() -> Void)?
+  private var marked = ""
+  private var inserted: String?
+  private var translating = false
+  override var acceptsFirstResponder: Bool { true }
+
+  func start(_ command: String, config: URL) {
+    if app == nil {
+      _ = ghostty_init(UInt(CommandLine.argc), CommandLine.unsafeArgv)
+      var runtime = ghostty_runtime_config_s()
+      runtime.wakeup_cb = { _ in
+        DispatchQueue.main.async { if let app = Terminal.shared.app { ghostty_app_tick(app) } }
+      }
+      runtime.action_cb = { _, _, action in
+        if action.tag == GHOSTTY_ACTION_OPEN_URL, let p = action.action.open_url.url,
+          let s = String(
+            data: Data(bytes: p, count: Int(action.action.open_url.len)), encoding: .utf8),
+          let url = URL(string: s), ["https", "http"].contains(url.scheme)
+        {
+          DispatchQueue.main.async { NSWorkspace.shared.open(url) }
+          return true
+        }
+        return false
+      }
+      runtime.read_clipboard_cb = { _, kind, request in
+        MainActor.assumeIsolated {
+          guard kind == GHOSTTY_CLIPBOARD_STANDARD, let s = Terminal.shared.surface,
+            let text = NSPasteboard.general.string(forType: .string)
+          else { return false }
+          ghostty_surface_complete_clipboard_request(s, text, request, false)
+          return true
+        }
+      }
+      runtime.confirm_read_clipboard_cb = { _, p, request, kind in
+        MainActor.assumeIsolated {
+          guard let s = Terminal.shared.surface else { return }
+          let alert = NSAlert()
+          alert.messageText = L("Multiline")
+          alert.addButton(withTitle: L("Paste"))
+          alert.addButton(withTitle: L("Cancel"))
+          if kind == GHOSTTY_CLIPBOARD_REQUEST_PASTE && alert.runModal() == .alertFirstButtonReturn
+          {
+            ghostty_surface_complete_clipboard_request(s, p, request, true)
+          } else {
+            ghostty_surface_complete_clipboard_request(s, "", request, true)
+          }
+        }
+      }
+      runtime.write_clipboard_cb = { _, kind, items, count, confirm in
+        guard !confirm, kind == GHOSTTY_CLIPBOARD_STANDARD, count > 0, let raw = items?.pointee.data
+        else { return }
+        let value = String(cString: raw)
+        DispatchQueue.main.async {
+          NSPasteboard.general.clearContents()
+          NSPasteboard.general.setString(value, forType: .string)
+        }
+      }
+      runtime.close_surface_cb = { _, _ in DispatchQueue.main.async { Terminal.shared.closed?() } }
+      let cfg = ghostty_config_new()!
+      ghostty_config_load_file(cfg, config.path)
+      ghostty_config_finalize(cfg)
+      app = ghostty_app_new(&runtime, cfg)
+      ghostty_config_free(cfg)
+      ghostty_app_set_focus(app, NSApp.isActive)
+    }
+    wantsLayer = true
+    var opt = ghostty_surface_config_new()
+    let ptr = Unmanaged.passUnretained(self).toOpaque()
+    opt.platform_tag = GHOSTTY_PLATFORM_MACOS
+    opt.platform.macos.nsview = ptr
+    opt.userdata = ptr
+    _ = Self.pulse
+    opt.pty_tee_cb = { _, _, _ in Terminal.pulse.signal.add(data: 1) }
+    opt.scale_factor = Double(window?.backingScaleFactor ?? 2)
+    surface = command.withCString {
+      opt.command = $0
+      return ghostty_surface_new(app, &opt)
+    }
+    resize()
+    window?.makeFirstResponder(self)
+  }
+  func update(_ file: URL) {
+    wake()
+    guard let surface, let c = ghostty_config_new() else { return }
+    ghostty_config_load_file(c, file.path)
+    ghostty_config_finalize(c)
+    ghostty_surface_update_config(surface, c)
+    ghostty_config_free(c)
+  }
+  func stop() {
+    rest()
+    if let surface {
+      self.surface = nil
+      ghostty_surface_free(surface)
+    }
+  }
+  func resize() {
+    wake()
+    guard let surface, let window, bounds.width > 0, bounds.height > 0 else { return }
+    let scale = window.backingScaleFactor
+    ghostty_surface_set_content_scale(surface, scale, scale)
+    ghostty_surface_set_size(surface, UInt32(bounds.width * scale), UInt32(bounds.height * scale))
+    ghostty_surface_refresh(surface)
+  }
+  override func viewDidChangeBackingProperties() {
+    super.viewDidChangeBackingProperties()
+    resize()
+  }
+  override func setFrameSize(_ newSize: NSSize) {
+    super.setFrameSize(newSize)
+    resize()
+  }
+  override func becomeFirstResponder() -> Bool {
+    wake()
+    if let surface { ghostty_surface_set_focus(surface, true) }
+    return true
+  }
+  override func resignFirstResponder() -> Bool {
+    if let surface { ghostty_surface_set_focus(surface, false) }
+    return true
+  }
+  func bind(_ name: String) {
+    wake()
+    if let surface { _ = ghostty_surface_binding_action(surface, name, UInt(name.utf8.count)) }
+  }
+  @objc func copy(_ sender: Any?) { bind("copy_to_clipboard") }
+  @objc func paste(_ sender: Any?) { bind("paste_from_clipboard") }
+  @objc override func selectAll(_ sender: Any?) { bind("select_all") }
+  func mods(_ e: NSEvent) -> ghostty_input_mods_e {
+    var v: UInt32 = 0
+    for (flag, m) in [
+      (NSEvent.ModifierFlags.shift, GHOSTTY_MODS_SHIFT), (.control, GHOSTTY_MODS_CTRL),
+      (.option, GHOSTTY_MODS_ALT), (.command, GHOSTTY_MODS_SUPER), (.capsLock, GHOSTTY_MODS_CAPS),
+    ] where e.modifierFlags.contains(flag) { v |= m.rawValue }
+    return ghostty_input_mods_e(rawValue: v)
+  }
+  override func keyDown(with event: NSEvent) { key(event, false) }
+  override func keyUp(with event: NSEvent) { key(event, true) }
+  private func key(_ event: NSEvent, _ up: Bool) {
+    guard !Workspace.shared.finding else { return }
+    wake()
+    guard let surface else { return }
+    var k = ghostty_input_key_s()
+    k.action =
+      up ? GHOSTTY_ACTION_RELEASE : event.isARepeat ? GHOSTTY_ACTION_REPEAT : GHOSTTY_ACTION_PRESS
+    k.mods = mods(event)
+    k.keycode = UInt32(event.keyCode)
+    k.unshifted_codepoint =
+      event.characters(byApplyingModifiers: [])?.unicodeScalars.first?.value ?? 0
+    if !up && event.modifierFlags.intersection([.control, .command]).isEmpty {
+      translating = true
+      inserted = nil
+      interpretKeyEvents([event])
+      translating = false
+      if hasMarkedText() { return }
+      if let text = inserted, let c = text.unicodeScalars.first, c.value >= 32, c.value != 127,
+        !(0xf700...0xf8ff).contains(c.value)
+      {
+        k.consumed_mods = ghostty_input_mods_e(rawValue: k.mods.rawValue & 5)
+        text.withCString {
+          k.text = $0
+          _ = ghostty_surface_key(surface, k)
+        }
+        return
+      }
+    }
+    _ = ghostty_surface_key(surface, k)
+  }
+  override func doCommand(by selector: Selector) {}
+  func plain(_ x: Any) -> String { (x as? NSAttributedString)?.string ?? x as? String ?? "" }
+  func insertText(_ string: Any, replacementRange: NSRange) {
+    let s = plain(string)
+    unmarkText()
+    if translating {
+      inserted = (inserted ?? "") + s
+    } else if let surface {
+      ghostty_surface_text_input(surface, s, UInt(s.utf8.count))
+    }
+  }
+  func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+    marked = plain(string)
+    if let surface { ghostty_surface_preedit(surface, marked, UInt(marked.utf8.count)) }
+  }
+  func unmarkText() {
+    if !marked.isEmpty {
+      marked = ""
+      if let surface { ghostty_surface_preedit(surface, nil, 0) }
+    }
+  }
+  func hasMarkedText() -> Bool { !marked.isEmpty }
+  func markedRange() -> NSRange {
+    NSRange(location: marked.isEmpty ? NSNotFound : 0, length: marked.utf16.count)
+  }
+  func selectedRange() -> NSRange { NSRange(location: NSNotFound, length: 0) }
+  func validAttributesForMarkedText() -> [NSAttributedString.Key] { [] }
+  func attributedSubstring(forProposedRange: NSRange, actualRange: NSRangePointer?)
+    -> NSAttributedString?
+  { nil }
+  func characterIndex(for: NSPoint) -> Int { NSNotFound }
+  func firstRect(forCharacterRange: NSRange, actualRange: NSRangePointer?) -> NSRect {
+    var x = 0.0
+    var y = 0.0
+    var w = 0.0
+    var h = 0.0
+    if let surface { ghostty_surface_ime_point(surface, &x, &y, &w, &h) }
+    return window?.convertToScreen(
+      convert(NSRect(x: x, y: bounds.height - y, width: w, height: h), to: nil)) ?? .zero
+  }
+  override func updateTrackingAreas() {
+    super.updateTrackingAreas()
+    trackingAreas.forEach { removeTrackingArea($0) }
+    addTrackingArea(
+      NSTrackingArea(
+        rect: .zero, options: [.mouseMoved, .inVisibleRect, .activeInKeyWindow], owner: self,
+        userInfo: nil))
+  }
+  override func mouseMoved(with e: NSEvent) {
+    wake()
+    let p = convert(e.locationInWindow, from: nil)
+    if let surface { ghostty_surface_mouse_pos(surface, p.x, bounds.height - p.y, mods(e)) }
+  }
+  override func mouseDown(with e: NSEvent) {
+    window?.makeFirstResponder(self)
+    mouseMoved(with: e)
+    if let surface {
+      _ = ghostty_surface_mouse_button(surface, GHOSTTY_MOUSE_PRESS, GHOSTTY_MOUSE_LEFT, mods(e))
+    }
+  }
+  override func mouseDragged(with e: NSEvent) { mouseMoved(with: e) }
+  override func mouseUp(with e: NSEvent) {
+    mouseMoved(with: e)
+    if let surface {
+      _ = ghostty_surface_mouse_button(surface, GHOSTTY_MOUSE_RELEASE, GHOSTTY_MOUSE_LEFT, mods(e))
+    }
+    changed?()
+  }
+  override func scrollWheel(with e: NSEvent) {
+    mouseMoved(with: e)
+    if let surface {
+      ghostty_surface_mouse_scroll(
+        surface, e.scrollingDeltaX, e.scrollingDeltaY, e.hasPreciseScrollingDeltas ? 1 : 0)
+    }
+  }
+}

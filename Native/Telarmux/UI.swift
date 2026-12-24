@@ -1,0 +1,438 @@
+import AppKit
+import SwiftUI
+
+@MainActor func prompt(_ title: String, _ value: String = "", _ change: (String) -> Void) {
+  let a = NSAlert()
+  a.messageText = title
+  let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 305, height: 26))
+  field.stringValue = value
+  a.accessoryView = field
+  a.window.initialFirstResponder = field
+  a.addButton(withTitle: L("Save"))
+  a.addButton(withTitle: L("Cancel"))
+  if a.runModal() == .alertFirstButtonReturn {
+    let v = String(field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64))
+    if !v.isEmpty { change(v) }
+  }
+}
+@MainActor func confirm(_ title: String, _ action: () -> Void) {
+  let a = NSAlert()
+  a.messageText = title
+  a.informativeText = L("Stop")
+  a.addButton(withTitle: L("Close"))
+  a.addButton(withTitle: L("Cancel"))
+  if a.runModal() == .alertFirstButtonReturn { action() }
+}
+struct Host: NSViewRepresentable {
+  func makeNSView(context: Context) -> Terminal { .shared }
+  func updateNSView(_ view: Terminal, context: Context) {}
+}
+struct Glyph: View {
+  let icon: String, title: String, action: () -> Void
+  @State var hover = false
+  init(_ icon: String, _ title: String, _ action: @escaping () -> Void) {
+    self.icon = icon
+    self.title = title
+    self.action = action
+  }
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: icon).frame(width: 26, height: 25).background(
+        hover ? Color.primary.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 6))
+    }
+    .buttonStyle(.plain).onHover { hover = $0 }.help(title).accessibilityLabel(title)
+  }
+}
+let accent = Color(red: 1, green: 0.57, blue: 0.36)
+struct Sidebar: View {
+  @ObservedObject var w: Workspace
+  var body: some View {
+    VStack(spacing: 0) {
+      HStack {
+        Image(systemName: "terminal.fill").foregroundStyle(accent)
+        Text("Telarmux").font(.system(size: 14, weight: .semibold))
+        Spacer()
+        Glyph("folder.badge.plus", L("New group")) { prompt(L("New group")) { w.addGroup($0) } }
+      }.padding(.horizontal, 14).frame(height: 42)
+      ScrollView {
+        VStack(spacing: 5) {
+          ForEach(Array(w.layout.groups.enumerated()), id: \.element.id) { i, g in
+            group(g, i)
+            if !g.folded {
+              ForEach(g.spaces) { s in row(s, i) }
+            }
+          }
+        }.padding(.horizontal, 8)
+      }
+      Spacer(minLength: 0)
+      Divider()
+      Button {
+        if let (g, _, _) = w.layout.location { prompt(L("New session")) { w.addSpace(g, $0) } }
+      } label: {
+        HStack {
+          Image(systemName: "plus")
+          Text(L("New session"))
+          Spacer()
+          Text("⌘N").foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 16).frame(height: 42).contentShape(Rectangle())
+      }.buttonStyle(.plain)
+    }.frame(width: 218)
+  }
+  func group(_ g: Group, _ i: Int) -> some View {
+    HStack(spacing: 6) {
+      Button {
+        w.layout.groups[i].folded.toggle()
+        w.store()
+      } label: {
+        HStack {
+          Image(systemName: g.folded ? "chevron.right" : "chevron.down").font(.system(size: 10))
+            .frame(width: 12)
+          Text(g.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+          Text("\(g.spaces.count)").font(.caption).foregroundStyle(.tertiary)
+          Spacer()
+        }.contentShape(Rectangle())
+      }.buttonStyle(.plain)
+      Glyph("plus", L("New session")) { prompt(L("New session")) { w.addSpace(i, $0) } }
+    }.foregroundStyle(.secondary).padding(.leading, 7).padding(.top, 7)
+      .dropDestination(for: String.self) { values, _ in
+        guard let id = values.first else { return false }
+        w.moveSpace(id, i)
+        return true
+      }
+      .contextMenu {
+        Button(L("Rename")) {
+          prompt(L("Rename"), g.name) {
+            w.layout.groups[i].name = $0
+            w.store()
+          }
+        }
+        Button(L("Up")) {
+          w.layout.groups.swapAt(i, i - 1)
+          w.store()
+        }.disabled(i == 0)
+        Button(L("Down")) {
+          w.layout.groups.swapAt(i, i + 1)
+          w.store()
+        }.disabled(i + 1 == w.layout.groups.count)
+        if g.spaces.isEmpty {
+          Button(L("Remove")) {
+            w.layout.groups.remove(at: i)
+            w.store()
+          }
+        }
+      }
+  }
+  func row(_ s: Space, _ i: Int) -> some View {
+    let selected = w.currentSpace?.id == s.id
+    return Button {
+      if !selected, let first = s.tabs.first { w.select(first.id) } else { w.focus() }
+    } label: {
+      HStack(spacing: 9) {
+        Image(systemName: "terminal").foregroundStyle(selected ? accent : Color.secondary)
+        Text(s.name).lineLimit(1)
+        Spacer()
+        if s.tabs.count > 1 { Text("\(s.tabs.count)").font(.caption).foregroundStyle(.secondary) }
+        if selected { Circle().fill(accent).frame(width: 6, height: 6) }
+      }.padding(.horizontal, 12).frame(height: 33).background(
+        selected ? accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 7)
+      ).contentShape(Rectangle())
+    }.buttonStyle(.plain)
+      .draggable(s.id)
+      .dropDestination(for: String.self) { values, _ in
+        guard let id = values.first else { return false }
+        w.moveSpace(id, i, s.id)
+        return true
+      }
+      .contextMenu {
+        Button(L("Rename")) {
+          prompt(L("Rename"), s.name) { name in
+            if let j = w.layout.groups[i].spaces.firstIndex(where: { $0.id == s.id }) {
+              w.layout.groups[i].spaces[j].name = name
+              w.store()
+            }
+          }
+        }
+        Menu(L("Move")) {
+          ForEach(Array(w.layout.groups.enumerated()), id: \.element.id) { j, g in
+            Button(g.name) { w.moveSpace(s.id, j) }
+          }
+        }
+        Button(L("Close")) { confirm(s.name) { for t in s.tabs { w.removeTab(t.id) } } }
+      }
+  }
+}
+struct FinderView: View {
+  @ObservedObject var w: Workspace
+  @State var q = ""
+  @State var index = 0
+  @State var hits = [Hit]()
+  func step(_ n: Int) { if !hits.isEmpty { index = (index + n + hits.count) % hits.count } }
+  var body: some View {
+    VStack(spacing: 0) {
+      HStack {
+        Image(systemName: "magnifyingglass")
+        SearchInput(query: $q, move: step) {
+          if hits.indices.contains(index) { w.jump(hits[index]) }
+        }
+        .frame(height: 21)
+        Glyph("xmark", L("Close")) { w.focus() }
+      }.padding(12)
+      Divider()
+      ScrollViewReader { reader in
+        ScrollView {
+          VStack(spacing: 2) {
+            ForEach(Array(hits.enumerated()), id: \.element.id) { i, h in
+              Button {
+                w.jump(h)
+              } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                  Text(h.name).foregroundStyle(h.text.isEmpty ? .primary : .secondary).lineLimit(1)
+                  if !h.text.isEmpty {
+                    Text(h.text).font(.system(size: 12, design: .monospaced)).lineLimit(2)
+                  }
+                }.padding(9).frame(maxWidth: .infinity, alignment: .leading).background(
+                  index == i ? accent.opacity(0.19) : .clear, in: RoundedRectangle(cornerRadius: 6))
+              }.buttonStyle(.plain).id(h.id)
+            }
+            if hits.isEmpty { Text(L("Empty")).foregroundStyle(.secondary).padding() }
+          }.padding(5)
+        }.onChange(of: index) { _, i in if hits.indices.contains(i) { reader.scrollTo(hits[i].id) }
+        }
+      }.frame(height: 290)
+    }.frame(width: 530).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+      .overlay(RoundedRectangle(cornerRadius: 12).stroke(.primary.opacity(0.12))).shadow(
+        radius: 22, y: 12
+      )
+      .task(id: q) {
+        let text = q.trimmingCharacters(in: .whitespacesAndNewlines)
+        let layout = w.layout
+        hits = []
+        index = 0
+        if !text.isEmpty { try? await Task.sleep(for: .milliseconds(80)) }
+        guard !Task.isCancelled else { return }
+        let job = Task.detached { search(layout, text) }
+        let result = await withTaskCancellationHandler(
+          operation: { await job.value }, onCancel: { job.cancel() })
+        if !Task.isCancelled { hits = result }
+      }
+  }
+}
+struct Directory: View {
+  @ObservedObject var w: Workspace
+  @State var editing = false
+  @State var name = ""
+  @State var cap = ""
+  @State var limits = ""
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      HStack {
+        Image(systemName: "point.3.connected.trianglepath.dotted")
+        Text(L("Agents")).bold()
+        Spacer()
+        Glyph("xmark", L("Close")) { w.drawer = false }
+      }
+      Divider()
+      ScrollView {
+        VStack(alignment: .leading, spacing: 14) {
+          ForEach(w.agents) { a in
+            VStack(alignment: .leading, spacing: 6) {
+              HStack {
+                Circle().fill(a.state == "ready" ? .green : a.state == "busy" ? .orange : .gray)
+                  .frame(width: 7, height: 7)
+                Text(a.name).bold()
+                Spacer()
+                Text(L(a.state)).font(.caption).foregroundStyle(.secondary)
+              }
+              if let p = w.panes.first(where: { $0.identity == a.id }) {
+                Button(w.label(p)) { w.reveal(p) }.buttonStyle(.link).lineLimit(1)
+              }
+              Text(a.cap).foregroundStyle(accent)
+              Text(a.limits).foregroundStyle(.secondary)
+              Text(a.id + " · " + L(a.last)).font(.caption.monospaced()).foregroundStyle(.secondary)
+                .textSelection(.enabled)
+              HStack {
+                Button(a.state == "paused" ? L("Resume") : L("Pause")) {
+                  w.manage([a.state == "paused" ? "resume" : "pause", a.id])
+                }
+                Button(L("Remove")) { w.manage(["remove", a.id]) }
+              }.controlSize(.small)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            Divider()
+          }
+          if let p = w.pane {
+            Text(p.command + "  ·  " + p.id).font(.system(.caption, design: .monospaced))
+            if editing {
+              TextField(L("Name"), text: $name)
+              TextField(L("Capabilities"), text: $cap)
+              TextField(L("Limits"), text: $limits)
+              HStack {
+                Button(L("Save")) {
+                  w.manage(["register", p.identity, name, cap, limits])
+                  editing = false
+                }.disabled(name.isEmpty || cap.isEmpty || limits.isEmpty)
+                Button(L("Cancel")) { editing = false }
+              }
+            } else {
+              let existing = w.agents.first(where: { $0.id == p.identity })
+              Button(existing == nil ? L("Register") : L("Update")) {
+                name = existing?.name ?? p.command
+                cap = existing?.cap ?? ""
+                limits = existing?.limits ?? ""
+                editing = true
+              }
+            }
+            Text(L("Connect")).font(.callout).foregroundStyle(.secondary).fixedSize(
+              horizontal: false, vertical: true)
+            Text("telar mcp").font(.caption.monospaced()).textSelection(.enabled)
+            if w.agents.contains(where: { $0.id == p.identity }) {
+              Text("telar codex").font(.caption.monospaced()).foregroundStyle(accent).textSelection(
+                .enabled)
+            }
+          }
+        }
+      }
+    }.padding(15).frame(width: 267)
+      .task {
+        while !Task.isCancelled {
+          w.refresh()
+          try? await Task.sleep(for: .seconds(3))
+        }
+      }
+      .onChange(of: w.pane?.identity) { _, _ in editing = false }
+  }
+}
+struct MainView: View {
+  @ObservedObject var w: Workspace
+  var body: some View {
+    VStack(spacing: 0) {
+      HStack(spacing: 10) {
+        Glyph("sidebar.left", L("Sidebar")) { w.side.toggle() }.padding(.leading, 80)
+        Spacer()
+        Button {
+          w.finding = true
+        } label: {
+          HStack {
+            Image(systemName: "magnifyingglass")
+            Text(L("Search")).lineLimit(1)
+            Spacer()
+            Text("⌘K").font(.caption)
+          }
+          .padding(.horizontal, 11).frame(maxWidth: 420).frame(height: 28).foregroundStyle(
+            .secondary
+          )
+          .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 7))
+          .overlay(RoundedRectangle(cornerRadius: 7).stroke(.primary.opacity(0.12)))
+        }.buttonStyle(.plain)
+        Spacer()
+        Button {
+          w.drawer.toggle()
+        } label: {
+          HStack(spacing: 6) {
+            Image(systemName: "point.3.connected.trianglepath.dotted")
+            Text("MCP")
+            Text("\(w.agents.count)").foregroundStyle(accent)
+          }
+        }.buttonStyle(.plain).help(L("Agents"))
+        Glyph("gearshape", L("Settings")) { w.settings.toggle() }.popover(isPresented: $w.settings)
+        { settings }
+      }.padding(.trailing, 12).frame(height: 45)
+      Divider()
+      HStack(spacing: 0) {
+        if w.side {
+          Sidebar(w: w)
+          Divider()
+        }
+        VStack(spacing: 0) {
+          tabs
+          Divider()
+          Host().frame(maxWidth: .infinity, maxHeight: .infinity)
+        }.frame(minWidth: 320)
+        if w.drawer {
+          Divider()
+          Directory(w: w)
+        }
+      }
+    }.background(w.layout.light ? Color(white: 0.95) : Color(red: 0.085, green: 0.09, blue: 0.105))
+      .overlay(alignment: .top) {
+        if w.finding {
+          ZStack(alignment: .top) {
+            Color.black.opacity(0.17).onTapGesture { w.focus() }
+            FinderView(w: w).padding(.top, 12)
+          }
+        }
+      }.ignoresSafeArea().tint(accent)
+      .alert(
+        w.error, isPresented: Binding(get: { !w.error.isEmpty }, set: { if !$0 { w.error = "" } })
+      ) { Button("OK") {} }
+  }
+  var tabs: some View {
+    HStack(spacing: 4) {
+      ScrollViewReader { reader in
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 0) {
+            ForEach(w.currentSpace?.tabs ?? []) { t in
+              HStack(spacing: 6) {
+                Button {
+                  w.select(t.id)
+                } label: {
+                  HStack {
+                    Image(systemName: "terminal")
+                    Text(t.name).lineLimit(1)
+                  }.padding(.leading, 12)
+                }.buttonStyle(.plain)
+                Glyph("xmark", L("Close")) { confirm(t.name) { w.removeTab(t.id) } }.font(
+                  .system(size: 10))
+              }.frame(height: 36).background(
+                t.id == w.active ? Color.primary.opacity(0.045) : .clear
+              )
+              .overlay(alignment: .bottom) { if t.id == w.active { accent.frame(height: 2) } }.id(
+                t.id
+              )
+              .contextMenu {
+                Button(L("Rename")) {
+                  prompt(L("Rename"), t.name) { name in
+                    if let (g, s, _) = w.layout.location,
+                      let k = w.layout.groups[g].spaces[s].tabs.firstIndex(of: t)
+                    {
+                      w.layout.groups[g].spaces[s].tabs[k].name = name
+                      w.store()
+                    }
+                  }
+                }
+              }.draggable(t.id)
+              .dropDestination(for: String.self) { values, _ in
+                guard let id = values.first, let (g, s, _) = w.layout.location,
+                  let tabs = w.currentSpace?.tabs, let a = tabs.firstIndex(where: { $0.id == id }),
+                  let b = tabs.firstIndex(of: t)
+                else { return false }
+                w.layout.groups[g].spaces[s].tabs.swapAt(a, b)
+                w.store()
+                return true
+              }
+            }
+            Glyph("plus", L("Tab")) { w.addTab() }
+          }
+        }.onChange(of: w.active) { _, id in reader.scrollTo(id) }
+      }
+      Glyph("rectangle.split.2x1", L("Split")) {
+        w.command(["split-window", "-h", "-c", "#{pane_current_path}"])
+      }
+      Glyph("rectangle.split.1x2", L("Below")) {
+        w.command(["split-window", "-v", "-c", "#{pane_current_path}"])
+      }
+    }.padding(.trailing, 8).frame(height: 36)
+  }
+  var settings: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      Text(L("Settings")).font(.headline)
+      Toggle(L("Light"), isOn: $w.layout.light).onChange(of: w.layout.light) { w.appearance() }
+      Stepper(L("Font") + "  \(w.layout.size)", value: $w.layout.size, in: 9...34).onChange(
+        of: w.layout.size
+      ) { w.appearance() }
+      Picker(L("Cursor"), selection: $w.layout.cursor) {
+        ForEach(["bar", "block", "underline"], id: \.self) { Text(L($0)) }
+      }.onChange(of: w.layout.cursor) { w.appearance() }
+    }.padding(20).frame(width: 245)
+  }
+}

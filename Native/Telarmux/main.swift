@@ -1,0 +1,171 @@
+import GhosttyKit
+import SwiftUI
+
+func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+
+@MainActor final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+  let w = Workspace.shared
+  var window: NSWindow!
+  var actions = [() -> Void]()
+  @objc func act(_ item: NSMenuItem) { actions[item.tag]() }
+  func menus() {
+    let bar = NSMenu()
+    NSApp.mainMenu = bar
+    func menu(_ name: String) -> NSMenu {
+      let root = NSMenuItem()
+      bar.addItem(root)
+      let m = NSMenu(title: name)
+      root.submenu = m
+      return m
+    }
+    func item(
+      _ m: NSMenu, _ name: String, _ key: String, _ mods: NSEvent.ModifierFlags = .command,
+      _ action: @escaping () -> Void
+    ) {
+      let i = m.addItem(withTitle: L(name), action: #selector(act), keyEquivalent: key)
+      i.keyEquivalentModifierMask = mods
+      i.target = self
+      i.tag = actions.count
+      actions.append(action)
+    }
+    let a = menu("Telarmux")
+    item(a, "Settings", ",") { self.w.settings.toggle() }
+    item(a, "Hide", "h") { NSApp.hide(nil) }
+    item(a, "Quit", "q") { NSApp.terminate(nil) }
+    let t = menu("Terminal")
+    item(t, "New session", "n") {
+      if let (i, _, _) = self.w.layout.location {
+        prompt(L("New session")) { self.w.addSpace(i, $0) }
+      }
+    }
+    item(t, "Tab", "t") { self.w.addTab() }
+    item(t, "Split", "d") { self.w.command(["split-window", "-h", "-c", "#{pane_current_path}"]) }
+    item(t, "Below", "d", [.command, .shift]) {
+      self.w.command(["split-window", "-v", "-c", "#{pane_current_path}"])
+    }
+    item(t, "Next pane", "]") {
+      tm(["select-pane", "-t", self.w.active + ":.+1"])
+      self.w.focus()
+      self.w.refresh()
+    }
+    for (key, flag, arrow) in [
+      ("←", "-L", NSLeftArrowFunctionKey), ("→", "-R", NSRightArrowFunctionKey),
+      ("↑", "-U", NSUpArrowFunctionKey), ("↓", "-D", NSDownArrowFunctionKey),
+    ] {
+      item(t, L("Resize") + " " + key, String(UnicodeScalar(arrow)!), [.command, .option]) {
+        self.w.resize(flag)
+      }
+    }
+    item(t, "Swap", "s", [.command, .shift]) { self.w.command(["swap-pane", "-D"]) }
+    item(t, "Close", "w") {
+      let id = self.w.active
+      confirm(self.w.currentSpace?.name ?? "Terminal") {
+        if Pane.list().filter({ $0.tab == id }).count > 1 {
+          self.w.command(["kill-pane"])
+        } else {
+          self.w.removeTab(id)
+        }
+      }
+    }
+    let edit = menu(L("Edit"))
+    for (label, sel, key) in [
+      ("Copy", "copy:", "c"), ("Paste", "paste:", "v"), ("Cut", "cut:", "x"),
+      ("All", "selectAll:", "a"), ("Undo", "undo:", "z"),
+    ] {
+      edit.addItem(withTitle: L(label), action: NSSelectorFromString(sel), keyEquivalent: key)
+    }
+    item(edit, "Search", "k") { self.w.finding = true }
+    item(edit, "Sidebar", "b") { self.w.side.toggle() }
+    item(edit, "Agents", "m", [.command, .shift]) { self.w.drawer.toggle() }
+    for i in 1...9 {
+      item(t, "Terminal \(i)", String(i)) {
+        if let tabs = self.w.currentSpace?.tabs, tabs.count >= i { self.w.select(tabs[i - 1].id) }
+      }
+    }
+    let windows = menu(L("Window"))
+    NSApp.windowsMenu = windows
+    windows.addItem(
+      withTitle: L("Minimize"), action: #selector(NSWindow.performMiniaturize(_:)),
+      keyEquivalent: "m")
+    windows.addItem(
+      withTitle: L("Zoom"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+  }
+  func applicationDidFinishLaunching(_ note: Notification) {
+    do { try w.load() } catch {
+      NSAlert(error: error).runModal()
+      NSApp.terminate(nil)
+      return
+    }
+    CFNotificationCenterAddObserver(
+      CFNotificationCenterGetDarwinNotifyCenter(), nil,
+      { _, _, _, _, _ in
+        DispatchQueue.main.async { Workspace.shared.refresh() }
+      }, "cl.telarmux.members" as CFString, nil, .deliverImmediately)
+    menus()
+    let win = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 1140, height: 720),
+      styleMask: [.titled, .resizable, .closable, .miniaturizable, .fullSizeContentView],
+      backing: .buffered, defer: false)
+    window = win
+    win.title = "Telarmux"
+    win.titlebarAppearsTransparent = true
+    win.titleVisibility = .hidden
+    win.isMovableByWindowBackground = true
+    win.minSize = NSSize(width: 840, height: 465)
+    win.delegate = self
+    let host = NSHostingView(rootView: MainView(w: w))
+    host.sizingOptions = []
+    win.contentView = host
+    win.setContentSize(NSSize(width: 1140, height: 720))
+    win.center()
+    win.setFrameAutosaveName("Telarmux")
+    win.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+    NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+      if let self, w.finding, event.keyCode == 53 {
+        w.focus()
+        return nil
+      }
+      return event
+    }
+    DispatchQueue.main.async {
+      self.w.attach()
+      #if CHECK
+        check(self.w)
+      #endif
+    }
+  }
+  func applicationDidBecomeActive(_ notification: Notification) {
+    if let a = w.terminal.app { ghostty_app_set_focus(a, true) }
+  }
+  func applicationDidResignActive(_ notification: Notification) {
+    if let a = w.terminal.app { ghostty_app_set_focus(a, false) }
+  }
+  func windowDidChangeOcclusionState(_ notification: Notification) {
+    if window.occlusionState.contains(.visible) { w.terminal.wake() } else { w.terminal.rest() }
+  }
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+  func applicationWillTerminate(_ note: Notification) {
+    w.terminal.closed = nil
+    w.terminal.stop()
+  }
+}
+umask(0o077)
+for key in ProcessInfo.processInfo.environment.keys
+where key.hasPrefix("CMUX_") || key.hasPrefix("TMUX") || key.hasPrefix("GHOSTTY_")
+  || key.hasPrefix("CODEX_")
+{ unsetenv(key) }
+setenv(
+  "PATH",
+  bin.path + ":/opt/homebrew/bin:/usr/local/bin:" + home.path + "/.local/bin:" + home.path
+    + "/.opencode/bin:/usr/bin:/bin:/usr/sbin:/sbin", 1)
+setenv(
+  "TERMINFO_DIRS", resources.appendingPathComponent("terminfo").path + ":/usr/share/terminfo", 1)
+setenv("TELARMUX_PROFILE", socketName, 1)
+setenv("TELARMUX_BIN", helper, 1)
+setenv("LC_CTYPE", "UTF-8", 1)
+let app = NSApplication.shared
+let delegate = Delegate()
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+app.run()

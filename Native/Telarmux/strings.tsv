@@ -1,0 +1,63 @@
+key|en|es|de|fr|ja|ko|zh-Hans|zh-Hant|ar
+Agents|MCP agents|Agentes MCP|MCP-Agenten|Agents MCP|MCP エージェント|MCP 에이전트|MCP 智能体|MCP 代理程式|وكلاء MCP
+Search|Search sessions and transcripts|Buscar sesiones y transcripciones|Sitzungen und Protokolle suchen|Chercher dans les sessions et les transcriptions|セッションと履歴を検索|세션 및 기록 검색|搜索会话和记录|搜尋工作階段與記錄|بحث في الجلسات والسجلات
+Local|Local|Local|Lokal|Local|ローカル|로컬|本地|本機|محلي
+New group|New group|Nuevo grupo|Neue Gruppe|Nouveau groupe|新規グループ|새 그룹|新建组|新增群組|مجموعة جديدة
+New session|New session|Nueva sesión|Neue Sitzung|Nouvelle session|新規セッション|새 세션|新建会话|新增工作階段|جلسة جديدة
+Rename|Rename|Renombrar|Umbenennen|Renommer|名前を変更|이름 변경|重命名|重新命名|إعادة تسمية
+Move|Move to group|Mover a grupo|In Gruppe verschieben|Déplacer vers le groupe|グループに移動|그룹으로 이동|移至组|移至群組|نقل إلى مجموعة
+Up|Move up|Subir|Nach oben|Monter|上へ|위로|上移|上移|لأعلى
+Down|Move down|Bajar|Nach unten|Descendre|下へ|아래로|下移|下移|لأسفل
+Close|Close|Cerrar|Schließen|Fermer|閉じる|닫기|关闭|關閉|إغلاق
+Remove|Remove|Retirar|Entfernen|Retirer|削除|제거|移除|移除|إزالة
+Stop|Closing will stop the processes in this terminal.|Al cerrar se detendrán los procesos de esta terminal.|Schließen beendet die Prozesse im Terminal.|La fermeture arrêtera les processus du terminal.|閉じると端末のプロセスが終了します。|닫으면 터미널 프로세스가 중지됩니다.|关闭将停止终端中的进程。|關閉將停止終端機的程序。|سيؤدي الإغلاق إلى إيقاف عمليات الطرفية.
+Settings|Settings|Ajustes|Einstellungen|Réglages|設定|설정|设置|設定|الإعدادات
+Sidebar|Sidebar|Barra lateral|Seitenleiste|Barre latérale|サイドバー|사이드바|侧边栏|側邊欄|الشريط الجانبي
+Split|Split right|Dividir a la derecha|Rechts teilen|Scinder à droite|右に分割|오른쪽 분할|向右拆分|向右分割|تقسيم لليمين
+Below|Split below|Dividir abajo|Unten teilen|Scinder en bas|下に分割|아래로 분할|向下拆分|向下分割|تقسيم للأسفل
+Tab|New tab|Nueva pestaña|Neuer Tab|Nouvel onglet|新規タブ|새 탭|新标签页|新增標籤頁|علامة تبويب جديدة
+Next pane|Next pane|Siguiente panel|Nächster Bereich|Volet suivant|次のペイン|다음 창|下一窗格|下一個窗格|اللوحة التالية
+Swap|Swap panes|Intercambiar paneles|Bereiche tauschen|Échanger les volets|ペインを交換|창 바꾸기|交换窗格|交換窗格|تبديل اللوحات
+Light|Light theme|Tema claro|Helles Design|Thème clair|ライトテーマ|밝은 테마|浅色主题|淺色主題|مظهر فاتح
+Font|Text size|Tamaño del texto|Schriftgröße|Taille du texte|文字サイズ|텍스트 크기|文字大小|文字大小|حجم النص
+Cursor|Cursor|Cursor|Cursor|Curseur|カーソル|커서|光标|游標|المؤشر
+bar|Bar|Barra|Strich|Barre|バー|막대|竖线|直線|شريط
+block|Block|Bloque|Block|Bloc|ブロック|블록|方块|方塊|كتلة
+underline|Underline|Subrayado|Unterstrich|Souligné|下線|밑줄|下划线|底線|تسطير
+Empty|No results|Sin resultados|Keine Ergebnisse|Aucun résultat|結果なし|결과 없음|无结果|沒有結果|لا نتائج
+Name|Agent name|Nombre del agente|Agentenname|Nom de l’agent|エージェント名|에이전트 이름|智能体名称|代理程式名稱|اسم الوكيل
+Capabilities|Capabilities, e.g. api,review|Capacidades, p. ej. api,revision|Fähigkeiten, z. B. api,review|Capacités, ex. api,revue|機能（例 api,review）|기능 예: api,review|能力，如 api,review|功能，例如 api,review|القدرات مثل api,review
+Limits|Limits, e.g. text only|Límites, p. ej. solo texto|Grenzen, z. B. nur Text|Limites, ex. texte seul|制限（例 テキストのみ）|제한 예: 텍스트만|限制，如仅文本|限制，例如僅限文字|القيود مثل النص فقط
+Pause|Pause|Pausar|Pausieren|Suspendre|一時停止|일시 정지|暂停|暫停|إيقاف مؤقت
+Resume|Resume|Reanudar|Fortsetzen|Reprendre|再開|다시 시작|继续|繼續|استئناف
+Register|Register this pane|Registrar este panel|Bereich registrieren|Inscrire ce volet|このペインを登録|이 창 등록|注册此窗格|註冊此窗格|تسجيل اللوحة
+Connect|After registration, run telar codex for automatic read-only replies. For other clients, set the MCP command to|Una vez registrado, usa telar codex para respuestas automáticas de solo lectura. Para otros clientes, configura el comando MCP|Für automatische Leseantworten telar codex starten. MCP-Befehl für andere Clients|Après inscription, lancer telar codex en lecture seule. Commande MCP pour les autres clients|登録後、読み取り専用の自動応答には telar codex を実行。他のクライアントの MCP コマンド|등록 후 읽기 전용 자동 응답은 telar codex 실행. 다른 클라이언트의 MCP 명령|注册后运行 telar codex 以自动只读回复。其他客户端的 MCP 命令|註冊後執行 telar codex 以自動唯讀回覆。其他用戶端的 MCP 指令|بعد التسجيل شغّل telar codex للرد التلقائي للقراءة فقط. أمر MCP للعملاء الآخرين
+Invalid|Check the name, limits and lowercase capability IDs.|Revisa el nombre, los límites y las capacidades en minúsculas sin espacios.|Name, Grenzen und kleingeschriebene IDs prüfen.|Vérifier le nom, les limites et les capacités en minuscules.|名前、制限、小文字の機能 ID を確認してください。|이름, 제한 및 소문자 기능 ID를 확인하세요.|检查名称、限制和小写能力标识。|檢查名稱、限制與小寫功能代碼。|تحقق من الاسم والقيود ومعرّفات القدرات بالأحرف الصغيرة.
+Unavailable|Terminal unavailable|Terminal no disponible|Terminal nicht verfügbar|Terminal indisponible|端末を使用できません|터미널을 사용할 수 없음|终端不可用|終端機無法使用|الطرفية غير متاحة
+Changed|The line changed. Search again.|Cambió la línea. Busca otra vez.|Zeile geändert. Erneut suchen.|Ligne modifiée. Relancer la recherche.|行が変更されました。再検索してください。|줄이 바뀌었습니다. 다시 검색하세요.|行已变化。请重新搜索。|該行已變更。請重新搜尋。|تغيّر السطر. ابحث مجدداً.
+idle|Not listening|Sin escucha|Inaktiv|En attente|待機中|대기 중|未监听|未接聽|غير نشط
+ready|Available|Disponible|Verfügbar|Disponible|利用可能|사용 가능|可用|可用|متاح
+paused|Paused|En pausa|Pausiert|En pause|一時停止中|일시 정지됨|已暂停|已暫停|متوقف مؤقتاً
+busy|Busy|Ocupado|Beschäftigt|Occupé|実行中|사용 중|忙碌|忙碌|مشغول
+done|Answered|Respondido|Beantwortet|Répondu|回答済み|응답 완료|已回复|已回覆|تم الرد
+queued|Queued|En cola|Wartend|En file|待機中|대기 중|排队中|排隊中|في الانتظار
+started|Received|Recibido|Empfangen|Reçu|受信済み|수신됨|已接收|已接收|تم الاستلام
+revoked|Revoked|Revocado|Widerrufen|Révoqué|失効|취소됨|已撤销|已撤銷|مسحوب
+expired|Expired|Vencido|Abgelaufen|Expiré|期限切れ|만료됨|已过期|已過期|منتهي
+cancelled|Cancelled|Cancelado|Abgebrochen|Annulé|キャンセル済み|취소됨|已取消|已取消|ملغى
+Save|Save|Guardar|Speichern|Enregistrer|保存|저장|保存|儲存|حفظ
+Cancel|Cancel|Cancelar|Abbrechen|Annuler|キャンセル|취소|取消|取消|إلغاء
+Multiline|Paste multiple lines?|¿Pegar varias líneas?|Mehrere Zeilen einfügen?|Coller plusieurs lignes ?|複数行を貼り付けますか？|여러 줄을 붙여넣을까요?|粘贴多行吗？|貼上多行嗎？|لصق أسطر متعددة؟
+Cut|Cut|Cortar|Ausschneiden|Couper|切り取り|잘라내기|剪切|剪下|قص
+Copy|Copy|Copiar|Kopieren|Copier|コピー|복사|复制|複製|نسخ
+Paste|Paste|Pegar|Einfügen|Coller|ペースト|붙여넣기|粘贴|貼上|لصق
+All|Select all|Seleccionar todo|Alles auswählen|Tout sélectionner|すべて選択|모두 선택|全选|全選|تحديد الكل
+Undo|Undo|Deshacer|Widerrufen|Annuler|取り消す|실행 취소|撤销|還原|تراجع
+Edit|Edit|Edición|Bearbeiten|Édition|編集|편집|编辑|編輯|تحرير
+Window|Window|Ventana|Fenster|Fenêtre|ウインドウ|윈도우|窗口|視窗|نافذة
+Minimize|Minimize|Minimizar|Minimieren|Réduire|しまう|최소화|最小化|最小化|تصغير
+Zoom|Zoom|Ampliar|Zoomen|Agrandir|拡大|확대|缩放|縮放|تكبير
+Quit|Quit Telarmux|Salir de Telarmux|Telarmux beenden|Quitter Telarmux|Telarmux を終了|Telarmux 종료|退出 Telarmux|結束 Telarmux|إنهاء Telarmux
+Hide|Hide Telarmux|Ocultar Telarmux|Telarmux ausblenden|Masquer Telarmux|Telarmux を隠す|Telarmux 가리기|隐藏 Telarmux|隱藏 Telarmux|إخفاء Telarmux
+Resize|Resize pane|Redimensionar panel|Bereich skalieren|Redimensionner le volet|ペインのサイズ変更|창 크기 조절|调整窗格大小|調整窗格大小|تغيير حجم اللوحة
+Update|Edit registration|Editar registro|Registrierung bearbeiten|Modifier l’inscription|登録を編集|등록 수정|编辑注册信息|編輯註冊資料|تعديل التسجيل

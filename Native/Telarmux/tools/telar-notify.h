@@ -18,8 +18,9 @@ telar_wake(__unused int fd, __unused short events, __unused void *data)
 static const char *
 telar_state(const char *s)
 {
-	char fields[256], *rest = fields, *part;
+	char fields[4097], *rest = fields, *part;
 	const char *state = NULL, *reason = NULL;
+	int child = 0, opencode = 0;
 	size_t len = strcspn(s, "\a\033");
 
 	if (len >= sizeof fields)
@@ -31,8 +32,14 @@ telar_state(const char *s)
 			state = part + 6;
 		else if (strncmp(part, "kind=", 5) == 0)
 			reason = part + 5;
+		else if (strcmp(part, "app=opencode") == 0)
+			opencode = 1;
+		else if (strncmp(part, "id=", 3) == 0 && part[3] != '\0')
+			child = 1;
 	}
-	if (state == NULL)
+	/* OpenCode emits a summary plus a record per child. A child's
+	 * clear must not erase a different session's outstanding prompt. */
+	if (state == NULL || (child && (opencode || strcmp(state, "clear") == 0)))
 		return (NULL);
 	if (strcmp(state, "working") == 0)
 		return ("working");

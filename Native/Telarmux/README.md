@@ -2,6 +2,14 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Claude Code y OpenCode en 1.0.8
+
+Telarmux responde a la consulta de compatibilidad de OSC 7501 en la terminal de origen. Probado con Claude Code 2.1.358 y OpenCode 2.3.2, usando respuestas locales simuladas. Ambos indican trabajo en curso, preguntas y permisos. La detección requiere iniciar el CLI en el servidor tmux de esta versión. No hace falta registrar el agente en MCP.
+
+Claude Code también comunica el fin del turno. OpenCode 2.3.2 comunica reposo tanto al terminar como al cancelar. Para distinguir esos casos, el complemento opcional [tools/opencode/tui.ts](tools/opencode/tui.ts) escucha la confirmación de éxito en la interfaz de OpenCode. Solo se activa en una terminal de Telarmux. No lee los mensajes, no ejecuta comandos y no concede permisos.
+
+Para activarlo, coloca el archivo en una carpeta nueva `telarmux` dentro de la carpeta de complementos de OpenCode (por defecto `~/.config/opencode/plugins/telarmux/tui.ts`) y vuelve a abrir OpenCode. Para desactivarlo, retira ese archivo. La versión distribuida incluye una copia junto a la guía. Sin el complemento el retorno al reposo quita el icono.
+
 ## Estado de las sesiones en 1.0.7
 
 La barra lateral muestra el estado junto al nombre de cada sesión. Al pasar el puntero aparece su significado. Pulsa el icono para ir al panel exacto, incluso si está en otra pestaña o en un grupo plegado. El clic solo cambia el foco.

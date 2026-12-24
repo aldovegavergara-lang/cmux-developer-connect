@@ -7,5 +7,11 @@
 +	if (len >= 10 && memcmp(buf, "tmux;\033]", 7) == 0 &&
 +	    (buf[len-1] == '\a' || (buf[len-2] == '\033' && buf[len-1] == '\\')))
 +		telar_notify(wp, (const char *)buf + 7);
-@@ -2709,0 +2715 @@
+@@ -2709,0 +2715,7 @@
++	/* Only answer the exact OSC 7501 query on this pane's own PTY. */
++	if (ictx->input_len == 6 && memcmp(p, "7501;?", 6) == 0) {
++		input_reply(ictx, 1, "\033]7501;?%s",
++		    ictx->input_end == INPUT_END_BEL ? "\007" : "\033\\");
++		return;
++	}
 +	telar_notify(wp, (const char *)p);

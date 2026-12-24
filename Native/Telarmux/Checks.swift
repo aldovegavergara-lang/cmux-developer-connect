@@ -33,6 +33,18 @@
       await delay(300)
       require(!Terminal.confirmPaste("echo café") && Terminal.confirmPaste("echo test\n")
         && Terminal.confirmPaste("a\rb") && Terminal.confirmPaste("\u{1b}[A"), "paste policy")
+      func cursor(_ text: String) -> String? {
+        text.components(separatedBy: .newlines).first { $0.hasPrefix("cursor-color = ") }
+      }
+      let dark = try! String(contentsOf: config, encoding: .utf8)
+      w.layout.light = true
+      w.appearance()
+      let daylight = try! String(contentsOf: config, encoding: .utf8)
+      require(cursor(dark) != cursor(daylight) && daylight.contains("selection-background = ")
+        && daylight.components(separatedBy: "palette = ").count == 17,
+        "appearance updates cursor, selection and ANSI palette")
+      w.layout.light = false
+      w.appearance()
       let first = w.active
       w.focus()
       require(w.terminal.window?.firstResponder === w.terminal, "keyboard focus")

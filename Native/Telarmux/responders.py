@@ -41,7 +41,7 @@ def test():
 import os, json, sys, time
 from pathlib import Path
 assert not any(k in os.environ for k in ('PRIVATE_TEST','TMUX','TMUX_PANE'))
-assert Path.cwd() == Path.home() and Path.home() != Path(sys.argv[0]).parent
+assert Path.cwd() == Path.home().resolve() and Path.home() != Path(sys.argv[0]).parent
 assert 'private' not in str(sys.argv)
 query=sys.stdin.read()
 assert 'Text only' in query and 'private' in query

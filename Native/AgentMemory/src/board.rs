@@ -208,6 +208,10 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
     let mut items = tail.to_vec();
     match first.as_str() {
         "subagent" if tail.is_empty() => return crate::activity::record(&mut s),
+        "answer" => {
+            s.session = Some(generation(&s)?);
+            return crate::answer::run(&mut s, tail);
+        }
         "codex" if tail.is_empty() => {
             s.session = Some(generation(&s)?);
             s.adapter = true;

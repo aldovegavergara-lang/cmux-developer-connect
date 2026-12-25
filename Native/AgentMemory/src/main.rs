@@ -1,4 +1,5 @@
 mod activity;
+mod answer;
 mod board;
 mod codex;
 mod kanban;
@@ -39,7 +40,7 @@ fn run() -> Result<()> {
     let root = home.join("Library/Application Support/Telarmux/Memory");
     if matches!(
         args.first().map(String::as_str),
-        Some("board" | "codex" | "mcp" | "join" | "notify" | "subagent")
+        Some("board" | "answer" | "codex" | "mcp" | "join" | "notify" | "subagent")
     ) {
         return board::cli(&root, &args);
     }

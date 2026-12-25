@@ -10,7 +10,7 @@
 
 ## Recuperación y avisos
 
-Terminar a la fuerza la aplicación aislada y volver a abrirla mantuvo el proceso de shell, su borrador y el orden de las sesiones. También se suspendió y reanudó el proceso de prueba y se ejecutó el manejador de reactivación. Tras terminar el servidor de tmux, el panel activo recuperó una consola nueva. En arranque en frío se conservó la organización y se descartó el borrador de la consola anterior. No se suspendió ni reinició físicamente el Mac.
+Terminar a la fuerza la aplicación aislada y volver a abrirla mantuvo el proceso de shell, su borrador y el orden de las sesiones. También se suspendió y reanudó el proceso de prueba y se ejecutó el manejador de reactivación. Tras terminar el servidor de tmux, el panel activo recuperó una consola nueva. En arranque en frío se conservó la organización y se descartó el borrador de la consola anterior. En la prueba prolongada el Mac hibernó realmente por batería baja durante 29 minutos y 13 segundos. Al volver la alimentación continuaron los mismos 63 procesos y se verificaron nuevas respuestas. No se reinició el Mac.
 
 La prueba de nueve combinaciones reprodujo las señales de permiso, pregunta y término de los tres clientes en terminales reales. Se verificaron las solicitudes de UserNotifications, el retorno al panel correcto y el rechazo de avisos ya superados. El perfil aislado evita enviar banners reales al usuario. El clic en el Centro de Notificaciones del perfil personal sigue pendiente de comprobación.
 

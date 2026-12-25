@@ -500,7 +500,13 @@ pub fn call(s: &mut Store, args: &Value) -> Result<String> {
                 if busy {
                     return Err("busy");
                 }
-                let next:Option<Value>=tx.query_row("UPDATE job SET state='started' WHERE id=(SELECT id FROM job WHERE dst=? AND state='queued' AND created>unixepoch()-300 ORDER BY id LIMIT 1)
+                let next:Option<Value>=tx.query_row("UPDATE job SET state='started',
+                  created=CASE WHEN state='waiting' THEN unixepoch() ELSE created END
+                WHERE id=(SELECT id FROM job WHERE dst=?1 AND (
+                  (state='queued' AND created>unixepoch()-300) OR
+                  (state='waiting' AND src='@kanban' AND created>unixepoch()-86400
+                    AND NOT EXISTS(SELECT 1 FROM job WHERE src=?1 AND state='queued')))
+                  ORDER BY id LIMIT 1)
                 RETURNING id,src,cap,body",[me],|r|Ok(json!({"id":r.get::<_,i64>(0)?,"from":r.get::<_,String>(1)?,"cap":r.get::<_,String>(2)?,"text":r.get::<_,String>(3)?}))).optional().map_err(|_|DB)?;
                 if first || next.is_some() || Instant::now() >= until {
                     let lease = if next.is_none() && Instant::now() < until {

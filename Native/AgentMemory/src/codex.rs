@@ -285,8 +285,9 @@ pub fn run(s: &mut Store) -> Result<()> {
         }
         let queued: bool =
             s.db.query_row(
-                "SELECT EXISTS(SELECT 1 FROM job WHERE dst=? AND state='queued')",
-                [&s.owner],
+                "SELECT EXISTS(SELECT 1 FROM job WHERE dst=?
+                   AND (state='queued' OR (? AND state='waiting' AND created>unixepoch()-86400)))",
+                rusqlite::params![s.owner, tick % 10 == 1],
                 |r| r.get(0),
             )
             .unwrap_or(false);
@@ -323,6 +324,9 @@ pub fn run(s: &mut Store) -> Result<()> {
                     "UPDATE job SET state=?,body='' WHERE id=? AND state='started'",
                     rusqlite::params![reason, id],
                 );
+                if job["from"] == "@kanban" {
+                    crate::wake::local(c"cl.telarmux.kanban");
+                }
             }
         }
     }

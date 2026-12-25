@@ -19,6 +19,17 @@ BEGIN
  '$.state',NEW.state, '$.result',NEW.result,
  '$.stage',CASE NEW.state WHEN 'started' THEN 1 WHEN 'done' THEN 2 ELSE 0 END)
  WHERE job_id=NEW.id;
+END;
+-- Even a pre-queue client can change a registration or run the daily purge.
+CREATE TRIGGER IF NOT EXISTS kanban_revoke AFTER UPDATE OF paused,generation ON peer
+WHEN NEW.paused<>0 OR NEW.generation<>OLD.generation
+BEGIN
+ UPDATE job SET state='revoked',body='' WHERE dst=NEW.id AND state='waiting';
+END;
+CREATE TRIGGER IF NOT EXISTS kanban_expire BEFORE DELETE ON job WHEN OLD.state='waiting'
+BEGIN
+ UPDATE kanban SET rev=rev+1, payload=json_set(payload,'$.state','expired','$.stage',0)
+ WHERE job_id=OLD.id;
 END;";
 
 fn valid_date(n: &Value) -> bool {
@@ -205,7 +216,7 @@ fn change(tx: &Transaction, req: &Value) -> Result<(Value, Option<String>)> {
                 .map_err(|_| DB)?;
             }
         }
-        "send" => {
+        "send" | "enqueue" => {
             let deny = "unavailable";
             let dst = c["pane"].as_str().ok_or(deny)?;
             let cap = identifier(req["cap"].as_str().ok_or(deny)?).map_err(|_| deny)?;
@@ -221,18 +232,35 @@ fn change(tx: &Transaction, req: &Value) -> Result<(Value, Option<String>)> {
             if dst.is_empty() || c["stage"] == 3 || c["state"] == "done" {
                 return Err(deny);
             }
-            let n=tx.execute("INSERT INTO job(src,dst,nonce,cap,body)
-              SELECT '@kanban',id,lower(hex(randomblob(16))),?2,?3 FROM peer
-              WHERE id=?1 AND generation=?4 AND paused=0 AND ready>unixepoch()
+            let wait = op == "enqueue";
+            if wait
+                && tx
+                    .query_row(
+                        "SELECT count(*)>=8 FROM job WHERE dst=? AND state='waiting'",
+                        [dst],
+                        |r| r.get::<_, bool>(0),
+                    )
+                    .map_err(|_| DB)?
+            {
+                return Err("full");
+            }
+            // Immediate sends must not jump an existing queue. A waiting
+            // job starts its normal five-minute lease only on receipt.
+            let n=tx.execute("INSERT INTO job(src,dst,nonce,cap,body,state)
+              SELECT '@kanban',id,lower(hex(randomblob(16))),?2,?3,
+                     CASE WHEN ?5 THEN 'waiting' ELSE 'queued' END FROM peer
+              WHERE id=?1 AND generation=?4 AND paused=0
               AND instr(','||cap||',',','||?2||',')>0
-              AND NOT EXISTS(SELECT 1 FROM job WHERE (dst=?1 OR src=?1) AND state IN ('queued','started'))
+              AND (?5 OR (ready>unixepoch() AND NOT EXISTS(
+                SELECT 1 FROM job WHERE (dst=?1 OR src=?1) AND state IN ('queued','started','waiting'))))
               AND (SELECT count(*) FROM job WHERE src='@kanban')<512",
-              params![dst,cap,body.trim(),generation]).map_err(|_|DB)?;
+              params![dst,cap,body.trim(),generation,wait]).map_err(|_|DB)?;
             if n != 1 {
                 return Err(deny);
             }
             wake = Some(dst.to_owned());
             c["state"] = json!("queued");
+            c["sequence"] = json!(tx.last_insert_rowid());
             tx.execute(
                 "UPDATE kanban SET payload=?,rev=rev+1,job_id=? WHERE id=?",
                 params![c.to_string(), tx.last_insert_rowid(), id],
@@ -240,7 +268,7 @@ fn change(tx: &Transaction, req: &Value) -> Result<(Value, Option<String>)> {
             .map_err(|_| DB)?;
         }
         "cancel" if active => {
-            tx.execute("UPDATE job SET state='cancelled',body='' WHERE id=(SELECT job_id FROM kanban WHERE id=?) AND src='@kanban' AND state IN ('queued','started')",[id]).map_err(|_|DB)?;
+            tx.execute("UPDATE job SET state='cancelled',body='' WHERE id=(SELECT job_id FROM kanban WHERE id=?) AND src='@kanban' AND state IN ('queued','started','waiting')",[id]).map_err(|_|DB)?;
             let raw: String = tx
                 .query_row("SELECT payload FROM kanban WHERE id=?", [id], |r| r.get(0))
                 .map_err(|_| DB)?;

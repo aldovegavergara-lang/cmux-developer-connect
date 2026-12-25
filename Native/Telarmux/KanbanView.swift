@@ -191,6 +191,7 @@ struct KanbanView: View {
         Label(L("Back to terminal"), systemImage: "terminal")
       }.buttonStyle(TaskButton())
       Spacer()
+      TaskQueue(w: w, board: board)
       if let undo = board.undo {
         Glyph("arrow.uturn.backward", L("Undo")) { board.commit(undo, reversing: true) }
       }
@@ -357,5 +358,51 @@ struct KanbanView: View {
           Button(laneTitles[i]) { board.move(row, to: i) }.disabled(i == row.stage || row.pending)
         }
       }
+  }
+}
+
+
+private struct TaskQueue: View {
+  @ObservedObject var w: Workspace
+  @ObservedObject var board: TaskBoard
+  @State private var expanded = false
+
+  var body: some View {
+    let items = board.queue
+    if !items.isEmpty {
+      Button {
+        expanded.toggle()
+      } label: {
+        Label(L("Queue") + " · " + String(items.count), systemImage: "list.number")
+          .lineLimit(1).fixedSize()
+      }.buttonStyle(TaskButton())
+        .popover(isPresented: $expanded) {
+          ScrollView {
+            LazyVStack(spacing: 0) {
+              ForEach(items) { item in
+                let pane = w.panes.first { $0.identity == item.pane && $0.tab == item.tab }
+                HStack {
+                  Button {
+                    expanded = false
+                    board.edit(item)
+                  } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                      Text(item.title).lineLimit(1)
+                      Text((pane.map(w.label) ?? L("Unavailable")) + " · " + L(item.state))
+                        .lineLimit(1).truncationMode(.middle).font(.caption).foregroundStyle(.secondary)
+                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                  }.buttonStyle(.plain).help(item.title)
+                  if item.state == "queued" {
+                    Glyph("xmark", L("Cancel request")) {
+                      board.commit(BoardRequest(op: "cancel", card: item))
+                    }
+                  }
+                }.frame(height: 46)
+              }
+            }
+          }.frame(width: 285, height: CGFloat(min(items.count, 7) * 46)).padding(12)
+        }
+        .onDisappear { expanded = false }
+    }
   }
 }

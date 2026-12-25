@@ -137,6 +137,32 @@
         require(!b.drop(savedLong.id,stage:0,before:-1) && b.cards == current,
           "stale drop cannot move an unrelated task")
         require(!b.drop(savedLong.id,stage:2) && !b.saving, "stationary drop does not write")
+        let target = Pane.list().first!
+        require(w.manage(["register", target.identity, "API", "api", "Read only"]),
+          "register isolated queue recipient")
+        for rank in [5.0, 4.0] {
+          let task = BoardTask(title: "FIFO \(rank)", tab: target.tab, pane: target.identity, rank: rank,
+            comments: ["private"])
+          b.commit(BoardRequest(op: "save", card: task))
+          await waitForBoard()
+          let stored = b.cards.first { $0.title == task.title }!
+          let request = BoardRequest(op: "enqueue", card: stored, cap: "api", generation: 1)
+          let reference = String(decoding: try! JSONEncoder().encode(request), as: UTF8.self)
+          require(!reference.contains("private") && !reference.contains("FIFO"), "queue uses only reference")
+          b.commit(request)
+          await waitForBoard()
+        }
+        require(b.queue.map(\.title) == ["FIFO 5.0", "FIFO 4.0"], "FIFO independent of Kanban order")
+        w.focus()
+        await delay(150)
+        w.openBoard()
+        await delay(300)
+        require(b.queue.count == 2, "queue survives closing board")
+        for queued in b.queue {
+          b.commit(BoardRequest(op: "cancel", card: queued))
+          await waitForBoard()
+        }
+        require(b.queue.isEmpty, "queue clears on cancellation")
         record("done")
         NSApp.terminate(nil)
         return

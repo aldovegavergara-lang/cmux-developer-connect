@@ -13,6 +13,7 @@ struct BoardTask: Identifiable, Codable, Sendable, Equatable {
   var steps = [Step]()
   var comments = [String]()
   var state = "", result = ""
+  var sequence: Int?
   var pending: Bool { state == "queued" || state == "started" }
   var number: String { "TM-\(id)" }
   var progress: String { "\(steps.filter(\.done).count)/\(steps.count)" }
@@ -61,7 +62,7 @@ struct BoardRequest: Encodable, Sendable {
           forKey: .card)
       }
     }
-    if op == "send" {
+    if op == "send" || op == "enqueue" {
       try fields.encode(cap, forKey: .cap)
       try fields.encodeIfPresent(generation, forKey: .generation)
     }
@@ -88,6 +89,12 @@ struct BoardRequest: Encodable, Sendable {
 
 @MainActor final class TaskBoard: ObservableObject {
   @Published private(set) var cards = [BoardTask]()
+  var queue: [BoardTask] {
+    cards.filter(\.pending).sorted {
+      ($0.pane, $0.state != "started" ? 1 : 0, $0.sequence ?? $0.id)
+        < ($1.pane, $1.state != "started" ? 1 : 0, $1.sequence ?? $1.id)
+    }
+  }
   @Published var draft: BoardTask?
   @Published var message = ""
   @Published private(set) var saving = false
@@ -185,6 +192,7 @@ struct BoardRequest: Encodable, Sendable {
         switch error {
         case "changed", "busy": message = L("Task changed")
         case "unavailable": message = L("Agent unavailable")
+        case "full": message = L("Queue full")
         case "length": message = L("Task length")
         case "invalid": message = L("Task invalid")
         default: message = L("Board error")

@@ -163,20 +163,25 @@ struct TaskEditor: View {
       Text(card.result).textSelection(.enabled)
     } else if let pane, let a = w.agents.first(where: { $0.id == pane.identity }), card.stage != 3 {
       VStack(alignment: .leading, spacing: 6) {
-        Text(a.name + " · " + L(a.state)).fontWeight(.medium)
+        HStack {
+          Text(a.name + " · " + L(a.state)).fontWeight(.medium)
+          Spacer()
+          Glyph("arrow.clockwise", L("Update")) { w.refresh() }
+        }
         Text(a.limits).font(.callout)
         Text(L("Task scope")).font(.caption).foregroundStyle(.secondary)
-        HStack {
-          Menu(L("Send to agent")) {
-            ForEach(a.cap.split(separator: ",").map(String.init), id: \.self) { cap in
-              Button(cap) {
-                board.commit(
-                  BoardRequest(op: "send", card: original, cap: cap, generation: a.generation))
+        VStack(spacing: 5) {
+          ForEach(["send", "enqueue"], id: \.self) { op in
+            Menu(op == "send" ? L("Send to agent") : L("Enqueue")) {
+              ForEach(a.cap.split(separator: ",").map(String.init), id: \.self) { cap in
+                Button(cap) {
+                  board.commit(
+                    BoardRequest(op: op, card: original, cap: cap, generation: a.generation))
+                }
               }
-            }
-          }.disabled(
-            !unchanged || card.id == 0 || !board.cards.contains(card) || a.state == "paused")
-          Glyph("arrow.clockwise", L("Update")) { w.refresh() }
+            }.disabled(
+              !unchanged || card.id == 0 || !board.cards.contains(card) || a.state == "paused")
+          }
         }
       }.padding(10).background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
     }

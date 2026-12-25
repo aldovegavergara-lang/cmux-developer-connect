@@ -322,6 +322,30 @@
         await delay(450)
         let original = w.layout
         w.terminal.window?.setContentSize(NSSize(width: 840, height: 465))
+        let win = w.terminal.window!
+        let toggle = NSApp.mainMenu?.items.flatMap { $0.submenu?.items ?? [] }
+          .first { $0.keyEquivalent == "b" && $0.keyEquivalentModifierMask == .command }
+        for board in [false, true] {
+          for keyboard in [true, false] {
+            if board { w.openBoard() } else { w.drawer = true }
+            await delay(280)
+            if keyboard, let item = toggle {
+              NSApp.sendAction(item.action!, to: item.target, from: item)
+            } else if !keyboard {
+              for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let event = NSEvent.mouseEvent(with: kind, location: NSPoint(x: 95, y: win.contentView!.bounds.height - 22),
+                  modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
+                  context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+                NSApp.sendEvent(event)
+                await delay(70)
+              }
+            }
+            await delay(230)
+            require(w.side && !w.drawer && !w.showingBoard && w.terminal.bounds.width > 550
+              && w.terminal.bounds.width < 650 && win.firstResponder === w.terminal,
+              "restore sidebar at minimum width, Kanban \\(board), keyboard \\(keyboard)")
+          }
+        }
         w.drawer = true
         await delay(450)
         require(w.terminal.bounds.height >= 410, "one title row at minimum size with collaboration open")

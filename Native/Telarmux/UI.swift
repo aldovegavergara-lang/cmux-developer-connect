@@ -93,6 +93,7 @@ struct Sidebar: View {
         Spacer()
         Glyph("folder.badge.plus", L("New group")) { w.beginName(.newGroup) }
       }.padding(.horizontal, 14).frame(height: 42)
+      InboxButton(w: w).padding(.horizontal, 8)
       BoardButton(w: w).padding(.horizontal, 8).padding(.bottom, 6)
       ScrollViewReader { reader in
         ScrollView {

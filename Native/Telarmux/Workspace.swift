@@ -79,6 +79,7 @@ struct Layout: Codable {
   var size = 14
   var light = false  // Keep the 1.0.0–1.0.2 appearance on upgrade and downgrade.
   var alertsEnabled: Bool?
+  var reviewed: [String: String]?
   var themeID: String?
   var theme: Theme {
     Theme.all.first { $0.id == themeID } ?? (light ? .daylight : .graphite)
@@ -245,6 +246,8 @@ enum NameTarget: Hashable {
   @Published var layout = Layout()
   @Published private(set) var naming: NameTarget?
   @Published var finding = false { didSet { if finding { naming = nil } } }
+  @Published var inboxOpen = false
+  var lastAttention: String?
   @Published var drawer = false { didSet { if drawer && showingBoard { focus() } } }
   @Published private(set) var showingBoard = false
   let board = TaskBoard()

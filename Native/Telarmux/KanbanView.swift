@@ -41,6 +41,7 @@ struct BoardRail: View {
   var body: some View {
     let activity = SidebarActivity(w.panes)
     VStack(spacing: 8) {
+      InboxButton(w: w, compact: true)
       BoardButton(w: w, compact: true)
       ScrollView(showsIndicators: false) {
         ForEach(w.layout.groups) { group in

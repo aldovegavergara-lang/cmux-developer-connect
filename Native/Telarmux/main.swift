@@ -87,6 +87,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       edit.addItem(withTitle: L(label), action: NSSelectorFromString(sel), keyEquivalent: key)
     }
     item(edit, "Search", "k") { self.w.finding = true }
+    item(edit, "Next attention", "j") { self.w.nextAttention() }
     item(edit, "Sidebar", "b") { self.w.side.toggle() }
     item(edit, "Agents", "m", [.command, .shift]) { self.w.drawer.toggle() }
     for i in 1...9 {

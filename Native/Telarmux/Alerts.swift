@@ -158,19 +158,26 @@ struct SidebarActivity {
     }
   }
 
-  @discardableResult func open(_ id: String) -> Bool {
+  @discardableResult func open(_ id: String, expectedEvent: String? = nil) -> Bool {
     guard w.terminal.surface != nil else {
+      guard expectedEvent == nil else { return false }
       deferredClick = id
       return false
     }
     guard let pane = Pane.list().first(where: { $0.tab + "." + $0.identity == id }),
+      expectedEvent == nil || pane.event == expectedEvent,
       w.layout.tabs.contains(where: { $0.id == pane.tab }) else { return false }
     w.settings = false
+    w.inboxOpen = false
+    w.drawer = false
     w.reveal(pane)
     w.terminal.window?.deminiaturize(nil)
     w.terminal.window?.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
     w.focus()
+    if w.active == pane.tab, let status = PaneActivity(pane), status.kind == .done {
+      w.markRead(status)
+    }
     return w.active == pane.tab
   }
 

@@ -32,10 +32,23 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_RESTART"] == "1" {
+        if w.layout.tabs.count == 1 { w.addSpace(0, "QA") }
+        await delay(350)
+        w.didWake()
+        record("restart ready")
+        return
+      }
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_RECOVERY"] == "1" {
         w.addSpace(0, "Recuperación")
         await delay(450)
         let original = w.layout
+        w.terminal.window?.setContentSize(NSSize(width: 840, height: 465))
+        w.drawer = true
+        await delay(450)
+        require(w.terminal.bounds.width >= 415, "room for the terminal at minimum window size")
+        w.drawer = false
+        await delay(200)
         let pane = Pane.list().first { $0.tab == w.active }!
         let alerts = Alerts.shared
         for client in ["codex", "claude", "opencode"] {

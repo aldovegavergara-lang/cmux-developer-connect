@@ -2,6 +2,8 @@
 
 [User guide](README.md) · [Configuration](REFERENCE.md) · [Spanish review history](SEGURIDAD.md)
 
+[Dependency inventory and advisory review](https://github.com/aldovegavergara-lang/telarmux/blob/main/docs/dependencies.md)
+
 ## Before connecting an agent
 
 - Use a separate receiver pane for each role. Check the executable, credentials, model and provider. A local installation can still make paid provider calls through the selected CLI.
@@ -15,6 +17,9 @@ Telarmux includes no product analytics or automated crash uploader. The terminal
 | Action | Data used | Scope |
 | --- | --- | --- |
 | Search with ⌘K | Session names, tab titles and available tmux history | Local search. The app does not insert results into prompts. |
+| Resume a conversation | Codex uses open rollout filenames from the foreground process and local thread metadata. Claude Code and OpenCode use local connectors. Records contain the tab, pane identity, CLI, conversation ID, profile and paths. Input text and transcript contents are excluded. | Selecting a tab does not launch an agent. Resume rechecks local history and passes the exact ID to the CLI without injecting terminal input. |
+| Inspect automations | Local Codex and OpenCode names, schedule metadata and status. Expanding a task reads recent records. Instructions and available summaries load only on explicit disclosure. | The app renders plain text locally and leaves the provider databases in place. No automation reader is exposed through MCP. |
+| Pause or resume a schedule | OpenCode task ID and desired state | The local OpenCode CLI controls scheduling. Future runs can incur provider charges. |
 | Create a card | Task fields, including notes and checklists | Local SQLite until you explicitly delegate. Linking alone sends nothing. |
 | Suggest an agent | Session name and CLI title for local rules | An optional on-device topic suggestion uses the session name only. |
 | Send a card | Title and description, topic and receiver instructions | The configured CLI may transmit these to its model provider. |

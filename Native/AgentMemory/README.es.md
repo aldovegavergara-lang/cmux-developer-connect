@@ -8,13 +8,13 @@ Desde este directorio, con Rust estable desde 1.89 y las herramientas de Xcode, 
 
 ```sh
 export MACOSX_DEPLOYMENT_TARGET=14.0
-cargo +stable build --release --locked
-cargo +stable test --release --locked --test stdio
-cargo +stable clippy --locked --all-targets -- -D warnings
+./cargo.sh build
+./cargo.sh test --test stdio
+./cargo.sh clippy --all-targets -- -D warnings
 python3 tests/measure.py target/release/cmux-memory
 ```
 
-El ejecutable incorpora SQLite 3.55.0 con FTS5. Las mediciones generan datos ficticios en un directorio temporal y excluyen el consumo del cliente. Para medir los tokens del texto devuelto, se puede ejecutar el último comando con `--tokens` en un entorno de desarrollo con `tiktoken` y la codificación `o200k_base`. Esta dependencia se usa solo para medir.
+El ejecutable incorpora una revisión fijada de SQLite con FTS5. Las mediciones generan datos ficticios en un directorio temporal y excluyen el consumo del cliente. Para medir los tokens del texto devuelto, se puede ejecutar el último comando con `--tokens` en un entorno de desarrollo con `tiktoken` y la codificación `o200k_base`. Esta dependencia se usa solo para medir.
 
 ## Probar la memoria sin un modelo
 

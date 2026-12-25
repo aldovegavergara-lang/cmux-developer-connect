@@ -113,6 +113,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     }
     let windows = menu(L("Window"))
     NSApp.windowsMenu = windows
+    item(windows, "Automations", "") { self.w.toggleAutomations() }
     let stripItem = windows.addItem(withTitle: L("Sessions only"), action: #selector(toggleStrip),
       keyEquivalent: "")
     stripItem.target = self
@@ -132,9 +133,8 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       return
     }
     w.settings = false
-    w.inboxOpen = false
     let area = screen.visibleFrame.insetBy(dx: 8, dy: 8)
-    let height = min(area.height, CGFloat(96 + 43 * w.layout.groups.reduce(0) { $0 + $1.spaces.count }))
+    let height = min(area.height, CGFloat(60 + 43 * w.layout.groups.reduce(0) { $0 + $1.spaces.count }))
     let size = NSSize(width: 54, height: height)
     let origin = stripTopLeft ?? NSPoint(x: area.minX, y: window.frame.maxY)
     let frame = NSRect(x: max(area.minX, min(origin.x, area.maxX - size.width)),
@@ -204,6 +204,11 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       }, "cl.telarmux.kanban" as CFString, nil, .deliverImmediately)
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
+    CFNotificationCenterAddObserver(
+      CFNotificationCenterGetDarwinNotifyCenter(), nil,
+      { _, _, _, _, _ in DispatchQueue.main.async { Workspace.shared.loadConversations() } },
+      "cl.telarmux.recovery" as CFString, nil, .deliverImmediately)
+    w.loadConversations()
     w.board.refreshReviews()
     menus()
     let win = MainWindow(

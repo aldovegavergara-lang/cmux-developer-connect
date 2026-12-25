@@ -1,0 +1,291 @@
+--- src/build/SharedDeps.zig
++++ src/build/SharedDeps.zig
+@@ -229,29 +229,5 @@
+     });
+
+-    // Freetype. We always include this even if our font backend doesn't
+-    // use it because Dear Imgui uses Freetype.
+-    _ = b.systemIntegrationOption("freetype", .{}); // Shows it in help
+-    if (b.lazyDependency("freetype", .{
+-        .target = target,
+-        .optimize = optimize,
+-        .@"enable-libpng" = true,
+-    })) |freetype_dep| {
+-        step.root_module.addImport(
+-            "freetype",
+-            freetype_dep.module("freetype"),
+-        );
+-
+-        if (b.systemIntegrationOption("freetype", .{})) {
+-            step.root_module.linkSystemLibrary("bzip2", dynamic_link_opts);
+-            step.root_module.linkSystemLibrary("freetype2", dynamic_link_opts);
+-        } else {
+-            step.root_module.linkLibrary(freetype_dep.artifact("freetype"));
+-            try static_libs.append(
+-                b.allocator,
+-                freetype_dep.artifact("freetype").getEmittedBin(),
+-            );
+-        }
+-    }
+-
++    // Telarmux uses CoreText and the built-in ImGui font backend.
+     // Harfbuzz
+     _ = b.systemIntegrationOption("harfbuzz", .{}); // Shows it in help
+@@ -303,35 +279,4 @@
+     }
+
+-    // Libpng - Ghostty doesn't actually use this directly, its only used
+-    // through dependencies, so we only need to add it to our static
+-    // libs list if we're not using system integration. The dependencies
+-    // will handle linking it.
+-    if (!b.systemIntegrationOption("libpng", .{})) {
+-        if (b.lazyDependency("libpng", .{
+-            .target = target,
+-            .optimize = optimize,
+-        })) |libpng_dep| {
+-            step.root_module.linkLibrary(libpng_dep.artifact("png"));
+-            try static_libs.append(
+-                b.allocator,
+-                libpng_dep.artifact("png").getEmittedBin(),
+-            );
+-        }
+-    }
+-
+-    // Zlib - same as libpng, only used through dependencies.
+-    if (!b.systemIntegrationOption("zlib", .{})) {
+-        if (b.lazyDependency("zlib", .{
+-            .target = target,
+-            .optimize = optimize,
+-        })) |zlib_dep| {
+-            step.root_module.linkLibrary(zlib_dep.artifact("z"));
+-            try static_libs.append(
+-                b.allocator,
+-                zlib_dep.artifact("z").getEmittedBin(),
+-            );
+-        }
+-    }
+-
+     // Oniguruma
+     if (b.lazyDependency("oniguruma", .{
+@@ -350,45 +295,4 @@
+                 b.allocator,
+                 oniguruma_dep.artifact("oniguruma").getEmittedBin(),
+-            );
+-        }
+-    }
+-
+-    // Glslang
+-    if (b.lazyDependency("glslang", .{
+-        .target = target,
+-        .optimize = optimize,
+-    })) |glslang_dep| {
+-        step.root_module.addImport("glslang", glslang_dep.module("glslang"));
+-        if (b.systemIntegrationOption("glslang", .{})) {
+-            step.root_module.linkSystemLibrary("glslang", dynamic_link_opts);
+-            step.root_module.linkSystemLibrary(
+-                "glslang-default-resource-limits",
+-                dynamic_link_opts,
+-            );
+-        } else {
+-            step.root_module.linkLibrary(glslang_dep.artifact("glslang"));
+-            try static_libs.append(
+-                b.allocator,
+-                glslang_dep.artifact("glslang").getEmittedBin(),
+-            );
+-        }
+-    }
+-
+-    // Spirv-cross
+-    if (b.lazyDependency("spirv_cross", .{
+-        .target = target,
+-        .optimize = optimize,
+-    })) |spirv_cross_dep| {
+-        step.root_module.addImport(
+-            "spirv_cross",
+-            spirv_cross_dep.module("spirv_cross"),
+-        );
+-        if (b.systemIntegrationOption("spirv-cross", .{})) {
+-            step.root_module.linkSystemLibrary("spirv-cross-c-shared", dynamic_link_opts);
+-        } else {
+-            step.root_module.linkLibrary(spirv_cross_dep.artifact("spirv_cross"));
+-            try static_libs.append(
+-                b.allocator,
+-                spirv_cross_dep.artifact("spirv_cross").getEmittedBin(),
+             );
+         }
+@@ -600,5 +504,5 @@
+         .target = target,
+         .optimize = optimize,
+-        .freetype = true,
++        .freetype = false,
+         .@"backend-metal" = target.result.os.tag.isDarwin(),
+         .@"backend-osx" = target.result.os.tag == .macos,
+--- src/global.zig
++++ src/global.zig
+@@ -6,5 +6,4 @@
+ const internal_os = @import("os/main.zig");
+ const fontconfig = @import("fontconfig");
+-const glslang = @import("glslang");
+ const harfbuzz = @import("harfbuzz");
+ const oni = @import("oniguruma");
+@@ -209,6 +208,4 @@
+     syncEnviron();
+
+-    // Initialize glslang for shader compilation
+-    try glslang.init();
+
+     // Initialize oniguruma for regex
+--- src/renderer/generic.zig
++++ src/renderer/generic.zig
+@@ -875,18 +875,6 @@
+
+         fn initShaders(self: *Self) !void {
+-            var arena = ArenaAllocator.init(self.alloc);
+-            defer arena.deinit();
+-            const arena_alloc = arena.allocator();
+-
+-            // Load our custom shaders
+-            const custom_shaders: []const [:0]const u8 = shadertoy.loadFromFiles(
+-                arena_alloc,
+-                self.config.custom_shaders,
+-                GraphicsAPI.custom_shader_target,
+-            ) catch |err| err: {
+-                log.warn("error loading custom shaders err={}", .{err});
+-                break :err &.{};
+-            };
+-
++            // Only the built-in Metal shaders ship with Telarmux.
++            const custom_shaders: []const [:0]const u8 = &.{};
+             const has_custom_shaders = custom_shaders.len > 0;
+
+--- pkg/oniguruma/build.zig.zon
++++ pkg/oniguruma/build.zig.zon
+@@ -1,5 +1,5 @@
+ .{
+     .name = .oniguruma,
+-    .version = "6.9.9",
++    .version = "6.9.10",
+     .fingerprint = 0xe3b537b18c5785a8,
+     .paths = .{""},
+@@ -7,6 +7,5 @@
+         // kkos/oniguruma
+         .oniguruma = .{
+-            .url = "https://deps.files.ghostty.org/oniguruma-1220c15e72eadd0d9085a8af134904d9a0f5dfcbed5f606ad60edc60ebeccd9706bb.tar.gz",
+-            .hash = "N-V-__8AAHjwMQDBXnLq3Q2QhaivE0kE2aD138vtX2Bq1g7c",
++            .path = "./source",
+             .lazy = true,
+         },
+--- src/config/Config.zig
++++ src/config/Config.zig
+@@ -4134,5 +4134,5 @@
+
+ /// Load config from the given Reader.
+-fn loadReader(self: *Config, alloc: Allocator, reader: *std.Io.Reader, path: []const u8) !void {
++pub fn loadReader(self: *Config, alloc: Allocator, reader: *std.Io.Reader, path: []const u8) !void {
+     bom: {
+         // If the file starts with a UTF-8 byte order mark, skip it.
+--- src/config/CApi.zig
++++ src/config/CApi.zig
+@@ -74,4 +74,10 @@
+         log.err("error loading config from file path={s} err={}", .{ path_slice, err });
+     };
++}
++
++export fn ghostty_config_load_string(self: *Config, ptr: [*]const u8, len: usize) bool {
++    var reader: std.Io.Reader = .fixed(ptr[0..len]);
++    self.loadReader(global.alloc(), &reader, "/telarmux.conf") catch return false;
++    return true;
+ }
+
+--- include/ghostty.h
++++ include/ghostty.h
+@@ -1147,4 +1147,11 @@
+ GHOSTTY_API ghostty_config_t ghostty_config_clone(ghostty_config_t);
+ GHOSTTY_API void ghostty_config_load_cli_args(ghostty_config_t);
++GHOSTTY_API bool ghostty_config_load_string(ghostty_config_t, const char*, uintptr_t);
++GHOSTTY_API bool ghostty_surface_commit_text(ghostty_surface_t, const char*, uintptr_t);
++typedef struct {
++  uint16_t columns, rows;
++  double cell_width, cell_height, padding_left, padding_top;
++} ghostty_surface_grid_metrics_s;
++GHOSTTY_API bool ghostty_surface_grid_metrics(ghostty_surface_t, ghostty_surface_grid_metrics_s*);
+ GHOSTTY_API void ghostty_config_load_file(ghostty_config_t, const char*);
+ GHOSTTY_API void ghostty_config_load_default_files(ghostty_config_t);
+--- src/Surface.zig
++++ src/Surface.zig
+@@ -3432,4 +3432,15 @@
+ }
+
++/// Commits from NSTextInputClient are keyboard input, separate from paste.
++pub fn commitText(self: *Surface, text: []const u8) !void {
++    if (text.len == 0 or self.child_exited) return;
++    self.queueIo(try termio.Message.writeReq(self.alloc, text), .unlocked);
++    self.renderer_state.mutex.lockUncancelable(global.io());
++    defer self.renderer_state.mutex.unlock(global.io());
++    if (self.config.selection_clear_on_typing) try self.setSelection(null);
++    if (self.config.scroll_to_bottom.keystroke) self.io.terminal.scrollViewport(.bottom);
++    try self.queueRender();
++}
++
+ /// Callback for when the surface is fully visible or not, regardless
+ /// of focus state. This is used to pause rendering when the surface
+--- src/apprt/embedded.zig
++++ src/apprt/embedded.zig
+@@ -1999,4 +1999,40 @@
+
+     /// Return the size information a surface has.
++    export fn ghostty_surface_commit_text(surface: *Surface, ptr: [*]const u8, len: usize) bool {
++        surface.core_surface.commitText(ptr[0..len]) catch return false;
++        return true;
++    }
++
++    const GridMetrics = extern struct {
++        columns: u16,
++        rows: u16,
++        cell_width: f64,
++        cell_height: f64,
++        padding_left: f64,
++        padding_top: f64,
++    };
++
++    export fn ghostty_surface_grid_metrics(surface: *Surface, out: *GridMetrics) bool {
++        const core = &surface.core_surface;
++        core.renderer_state.mutex.lockUncancelable(global.io());
++        defer core.renderer_state.mutex.unlock(global.io());
++        const size = core.size;
++        const grid = size.grid();
++        const screen = core.renderer_state.terminal.screens.active;
++        const scale = surface.content_scale;
++        if (grid.columns == 0 or grid.rows == 0 or grid.columns != screen.pages.cols or
++            grid.rows != screen.pages.rows or scale.x <= 0 or scale.y <= 0 or
++            !std.math.isFinite(scale.x) or !std.math.isFinite(scale.y)) return false;
++        out.* = .{
++            .columns = grid.columns,
++            .rows = grid.rows,
++            .cell_width = @as(f64, @floatFromInt(size.cell.width)) / scale.x,
++            .cell_height = @as(f64, @floatFromInt(size.cell.height)) / scale.y,
++            .padding_left = @as(f64, @floatFromInt(size.padding.left)) / scale.x,
++            .padding_top = @as(f64, @floatFromInt(size.padding.top)) / scale.y,
++        };
++        return true;
++    }
++
+     export fn ghostty_surface_size(surface: *Surface) SurfaceSize {
+         const grid_size = surface.core_surface.size.grid();
+--- src/termio/Termio.zig
++++ src/termio/Termio.zig
+@@ -700,4 +700,7 @@
+ }
+
++// Byte-free wake signal for the embedded Mac view.
++extern fn telarmux_output_ready() void;
++
+ /// Process output from the pty. This is the manual API that users can
+ /// call with pty data but it is also called by the read thread when using
+@@ -709,5 +712,6 @@
+     defer self.renderer_state.mutex.unlock(global.io());
+     self.processOutputLocked(buf);
++    if (buf.len != 0) telarmux_output_ready();
+ }
+
+ /// Process output from readdata but the lock is already held.

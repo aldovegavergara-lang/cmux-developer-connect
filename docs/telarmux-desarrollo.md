@@ -6,7 +6,7 @@ Para **instalar** una entrega ya compilada, sigue [Instalar y actualizar](../Nat
 
 ## Compilar desde cero
 
-Esta rama contiene solo Telarmux. La etiqueta `telarmux-v1.1.6` conserva el árbol anterior. Para generar una copia desde las fuentes actuales usa Apple Silicon, macOS 26, Xcode con Metal, Git, Python 3, Homebrew en `/opt/homebrew`, Rust estable desde 1.89 y [Zig 0.16.0](https://ziglang.org/download/) en PATH.
+Esta rama contiene solo Telarmux. La etiqueta `telarmux-v1.1.6` conserva el árbol anterior. Para generar una copia desde las fuentes actuales usa Apple Silicon, macOS 26, Xcode con Metal, Git, Python 3, Homebrew en `/opt/homebrew`, Rust estable desde 1.89 y [Zig 0.17.0](https://ziglang.org/download/) en PATH.
 
 ```sh
 git clone --depth 1 https://github.com/aldovegavergara-lang/telarmux.git telarmux
@@ -42,7 +42,7 @@ Desde la raíz del repositorio, con las variables del bloque anterior, elige el 
 | Cambio | Prueba inicial | Resultado esperado |
 | --- | --- | --- |
 | Manual o imágenes | `python3 Native/Telarmux/check_guide.py` | Enlaces y 11 capturas válidos. |
-| MCP y memoria | `cargo +stable test --manifest-path Native/AgentMemory/Cargo.toml --locked --release` | Casos de integración ejecutados en `stdio`. |
+| MCP y memoria | `Native/AgentMemory/cargo.sh test` | Casos de integración ejecutados en `stdio`. |
 | Kanban y cola | `python3 Native/AgentMemory/tests/kanban_queue.py "$BIN"` | Entregas en orden y cancelación comprobada. |
 | Agentes | `python3 Native/AgentMemory/tests/collaboration.py "$BIN" --mixed` | Dos agentes trabajan mientras los demás permanecen en espera. |
 | Eventos de terminal | `python3 Native/Telarmux/alerts.py "$APP/Contents/MacOS"` | Eventos de panel en segundo plano y compatibilidad OSC. |
@@ -97,7 +97,7 @@ flowchart LR
 ```sh
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/entrega"
 python3 Native/Telarmux/check_guide.py "$OUT/entrega"
-(cd "$OUT/entrega" && shasum -a 256 -c Telarmux-1.1.7-arm64.dmg.sha256)
+(cd "$OUT/entrega" && shasum -a 256 -c Telarmux-1.3.2-arm64.dmg.sha256)
 ```
 
 Monta la imagen en modo de solo lectura, verifica la firma y abre la galería sin conexión antes de distribuir. En la imagen, la guía en inglés se llama `README.md`. El manual técnico del repositorio y las herramientas de desarrollo quedan fuera del paquete. No incluyas perfiles personales, credenciales, bases de datos ni conversaciones en una entrega.

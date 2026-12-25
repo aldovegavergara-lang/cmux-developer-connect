@@ -16,6 +16,50 @@ with tempfile.TemporaryDirectory() as tmp:
     home=Path(tmp)
     (home/".zshrc").write_text("unset HISTFILE\nPROMPT='telarmux %~ ❯ '\n")
     env=dict(HOME=tmp,ZDOTDIR=tmp,SHELL="/bin/zsh",USER=os.environ["USER"],LANG="en_US.UTF-8",PATH="/usr/bin:/bin",TMPDIR=os.environ.get("TMPDIR","/tmp"))
+    if "--automations" in sys.argv:
+        import sqlite3
+        env.update(TELARMUX_CHECK_AUTOMATIONS="1",HOME=str(home.resolve()))
+        # Center the example daily schedule on the next local 09:00.
+        import datetime
+        now=datetime.datetime.now()
+        morning=now.replace(hour=9,minute=0,second=0,microsecond=0)
+        if morning<=now:
+            morning+=datetime.timedelta(days=1)
+        when=int(morning.timestamp()*1000)
+        def setup(file,table,columns,entries):
+            file.parent.mkdir(parents=True,exist_ok=True)
+            with sqlite3.connect(file) as db:
+                db.execute(f"CREATE TABLE {table} ({columns})")
+                db.executemany(f"INSERT INTO {table} VALUES (?,?,?,?,?,?,?,?)",entries)
+            db.close()
+        setup(home/".codex/sqlite/codex.db","automations",
+              "id,name,status,next_run_at,last_run_at,updated_at,kind,prompt",[
+            ("a","Follow up on release","ACTIVE",when-3600000,None,1,"heartbeat","private"),
+            ("b","Review pull requests","ACTIVE",when,when-86400000,2,"cron","secret"),
+            ("c","Weekly report","PAUSED",None,None,3,"cron","secret")])
+        setup(home/".local/share/opencode/opencode.db","automation",
+              "id,name,status,next_due_at,last_run_at,time_updated,trigger,action",[
+            ("aut_x","Check build progress","active",when+14400000,None,4,"","secret"),
+            ("aut_y","Review dependencies","paused",None,None,5,"","secret")])
+        with sqlite3.connect(home/".codex/sqlite/codex.db") as db:
+            db.execute("ALTER TABLE automations ADD COLUMN rrule TEXT DEFAULT 'RRULE:FREQ=DAILY;BYHOUR=9;BYMINUTE=0'")
+            db.execute("ALTER TABLE automations ADD COLUMN model TEXT")
+            db.execute("UPDATE automations SET prompt='Review the open pull requests and summarize blockers.' WHERE id='b'")
+            db.execute("CREATE TABLE automation_runs(automation_id,created_at,status,inbox_summary)")
+            db.executemany("INSERT INTO automation_runs VALUES ('b',?,?,?)",[
+                (when-(day+1)*86400000,"PENDING_REVIEW" if day==0 else "ARCHIVED",
+                 "Two changes are ready to review.") for day in range(12)])
+        db.close()
+        with sqlite3.connect(home/".local/share/opencode/opencode.db") as db:
+            db.execute("ALTER TABLE automation ADD COLUMN run_count INTEGER DEFAULT 0")
+            db.execute("ALTER TABLE automation ADD COLUMN last_outcome TEXT")
+            db.execute("ALTER TABLE automation ADD COLUMN tz TEXT")
+            db.execute("UPDATE automation SET trigger=?,action=?",
+                       (json.dumps({"type":"every","every":"2 hours"}),json.dumps({"type":"prompt","prompt":"Check progress."})))
+        db.close()
+        skill=home/".claude/scheduled-tasks/local-review/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("private")
     if "--experience" in sys.argv:
         env["TELARMUX_CHECK_EXPERIENCE"]="1"
     if "--strip" in sys.argv:
@@ -24,8 +68,8 @@ with tempfile.TemporaryDirectory() as tmp:
         env["TELARMUX_CHECK_RECOVERY"]="1"
     if "--activity" in sys.argv:
         env["TELARMUX_CHECK_ACTIVITY"]="1"
-    if "--inbox" in sys.argv:
-        env["TELARMUX_CHECK_INBOX"]="1"
+    if "--pending" in sys.argv or "--inbox" in sys.argv:
+        env["TELARMUX_CHECK_PENDING"]="1"
     if "--board" in sys.argv:
         env["TELARMUX_CHECK_BOARD"]="1"
     start=time.monotonic()

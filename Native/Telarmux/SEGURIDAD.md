@@ -37,7 +37,7 @@ Los conectores son optativos. El instalador se prueba sobre perfiles sintéticos
 
 ## Atención y cola en 1.0.15
 
-La bandeja descarta eventos inválidos, futuros fuera de tolerancia y paneles cerrados. Al saltar desde un aviso se vuelve a comprobar la identidad del panel y el evento. Marcarlo como leído guarda el identificador, el tipo de evento y su marca de tiempo en la configuración local. Esta acción carece de efectos sobre permisos, respuestas y entrada del terminal.
+La aplicación descarta eventos inválidos, futuros fuera de tolerancia y paneles cerrados. Al saltar desde un aviso se vuelve a comprobar la identidad del panel y el evento. Marcarlo como leído guarda el identificador, el tipo de evento y su marca de tiempo en la configuración local. Esta acción carece de efectos sobre permisos, respuestas y entrada del terminal.
 
 Solo el operador local puede poner una tarjeta guardada en cola. El ejecutable comprueba su revisión, la identidad y generación del registro, el tema y la pausa dentro de una transacción. La recepción vuelve a verificar la autorización. El trabajo queda reservado al agente elegido. Pausar o sustituir el registro revoca las esperas, incluso al hacerlo con un cliente anterior.
 

@@ -79,9 +79,9 @@ From this directory with Rust stable 1.89 or later, Xcode tools and a default Ca
 
 ```sh
 export MACOSX_DEPLOYMENT_TARGET=14.0
-cargo +stable build --release --locked
-cargo +stable test --release --locked --test stdio
-cargo +stable clippy --locked --all-targets -- -D warnings
+./cargo.sh build
+./cargo.sh test --test stdio
+./cargo.sh clippy --all-targets -- -D warnings
 python3 tests/measure.py target/release/cmux-memory
 ```
 

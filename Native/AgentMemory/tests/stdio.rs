@@ -339,3 +339,28 @@ fn active_index_upgrade_keeps_existing_tasks_and_retention() {
     h.admin(&["board", "pause", "demo"], true);
     assert_eq!(state(1), ("revoked".into(), String::new()));
 }
+
+#[test]
+fn sqlite_has_reviewed_fts5_fixes() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    let source: String = db
+        .query_row("SELECT sqlite_source_id()", [], |row| row.get(0))
+        .unwrap();
+    assert!(
+        source.ends_with("a2fd5c54594b009f857200e6fb41e4d5e4823df7efeceadcd56d1b50f25da8fe"),
+        "unexpected SQLite source {source}"
+    );
+    db.execute_batch(
+        "CREATE VIRTUAL TABLE docs USING fts5(body);
+                      INSERT INTO docs VALUES ('search test'), ('another search');",
+    )
+    .unwrap();
+    let results: Vec<i64> = db
+        .prepare("SELECT rowid FROM docs WHERE docs MATCH 'search' ORDER BY rank")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(results.len(), 2);
+}

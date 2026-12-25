@@ -26,7 +26,7 @@ footer{border-top:1px solid #303136;padding-top:14px;flex-wrap:wrap}dialog{paddi
 </style>
 </head>
 <body>
-<header><strong><span>›_</span>Telarmux</strong><small>Visual guide · 1.1.6</small></header>
+<header><strong><span>›_</span>Telarmux</strong><small>Visual guide · 1.3.2</small></header>
 <main>
 <nav aria-label="Screenshots"></nav>
 <section aria-live="polite" aria-atomic="true">
@@ -43,10 +43,11 @@ const slides=[
  ["terminal.png","Terminal","Keep the terminal in focus","Hover over an icon to reveal its action and shortcut. Use ⌘T for a tab or ⌘D for a side-by-side split."],
  ["session.png","New session","Name a session in place","Press ⌘N or click + at the bottom left. Right-click + to choose another project. Return creates the session at the top of its group. Esc cancels."],
  ["search.png","Search","Find a session or a line of output","⌘K finds Inventory and a matching line of terminal history. Use the arrow keys and Return. Press q to leave tmux copy mode."],
- ["compact.png","Compact sidebar","Make room for more output","⌘B turns names into initials. Status badges stay visible. Hover over an icon for the session name and state."],
+ ["compact.png","Compact sidebar","Make room for more output","⌘B turns names into initials. Status badges stay visible. Hover for the session name and state. Press ⌘J to jump to the next pending item."],
  ["strip.png","Session strip","Monitor work from another app","Choose Window → Show sessions only. Drag the handle to move the strip or click an initial to return to a session."],
- ["inbox.png","Attention","Answer a request in its original pane","⌘J prioritizes permission requests and questions. Opening a request leaves the decision to you."],
- ["agents.png","Collaboration","See who helped this pane","⇧⌘M shows the active terminal. In this example Catalog QA contacted Payments twice. Sample lifecycle events show two nested reviewers."],
+ ["agents.png","Collaboration","See who helped this pane","⇧⌘M shows the active terminal. In this example Pane 1 contacted API %1 twice. Sample lifecycle events show two nested reviewers."],
+ ["resume.png","Resume","Return to the exact conversation","An orange arrow marks a saved session. Select its tab to inspect the Resume button. Only the button starts the CLI. The shell keeps unsent text."],
+ ["automations.png","Automations","Inspect a local schedule","Window → Automations shows active and paused tasks. Open a task to see retained runs. Expand an available summary to read it locally."],
  ["kanban.png","Kanban","Keep personal and delegated work together","Create a standalone task or link a pane. Sending work to an agent requires a separate action. Check the result before moving it to Done."],
  ["task.png","New task","Start with a title","Save with ⌘S. No session is selected by default. Add dates, steps or a description whenever you need them."],
  ["small.png","Small window","Keep all four columns visible","At 840 × 465 the sidebar collapses to make room. ⌘B restores the full list and focuses the terminal."],

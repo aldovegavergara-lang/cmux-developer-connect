@@ -24,12 +24,13 @@ flags=${CARGO_ENCODED_RUSTFLAGS:-${flags// /$'\x1f'}}
 for prefix in "$HOME" "${CARGO_HOME:-$HOME/.cargo}" "$(cd ../AgentMemory && pwd -P)" "$out" "$(cd "$out" && pwd -P)"; do
   flags="${flags:+$flags$'\x1f'}--remap-path-prefix=$prefix=/build"
 done
-CARGO_ENCODED_RUSTFLAGS="$flags" cargo +stable build --manifest-path ../AgentMemory/Cargo.toml --release --locked
+CARGO_ENCODED_RUSTFLAGS="$flags" ../AgentMemory/cargo.sh build
 cp "$out/target/release/cmux-memory" "$B/telar"
 bash tools/tmux.sh "$out/deps" "$B/tmux" "$R/Notices"
 for p in libevent/LICENSE ncurses/COPYING;do
   cp "/opt/homebrew/opt/$p" "$R/Notices/${p%/*}.txt"
 done
+tar -xOf "$out/deps/onig-6.9.10.tar.gz" onig-6.9.10/COPYING > "$R/Notices/Oniguruma.txt"
 cp "$G/LICENSE" "$R/Notices/Ghostty.txt"
 cp ../../LICENSE "$R/Notices/cmux.txt"
 for term in xterm-256color tmux-256color screen-256color; do
@@ -58,8 +59,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleIconFile</key><string>Telarmux</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
-<key>CFBundleVersion</key><string>26</string>
-<key>CFBundleShortVersionString</key><string>1.1.7</string>
+<key>CFBundleVersion</key><string>32</string>
+<key>CFBundleShortVersionString</key><string>1.3.2</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>TelarmuxBuild</key><string>$kind</string>

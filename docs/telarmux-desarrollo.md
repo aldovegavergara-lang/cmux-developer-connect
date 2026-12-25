@@ -1,43 +1,24 @@
-# Telarmux 1.1.4 para desarrolladores
+# Telarmux para desarrolladores
 
-[Uso diario](../Native/Telarmux/README.es.md) · [Cambios de la barra en imágenes](../Native/Telarmux/Preview/barra.md) · [Memoria MCP](../Native/AgentMemory/README.es.md) · [Mediciones](../Native/Telarmux/MEDICIONES.md) · [Seguridad](../Native/Telarmux/SEGURIDAD.md)
+[Uso diario](../Native/Telarmux/README.es.md) · [Galería](../Native/Telarmux/guide/index.html) · [Memoria MCP](../Native/AgentMemory/README.es.md) · [Mediciones](../Native/Telarmux/MEDICIONES.md) · [Seguridad](../Native/Telarmux/SEGURIDAD.md)
 
 Para **instalar** una entrega ya compilada, sigue [Instalar y actualizar](../Native/Telarmux/REFERENCIA.md#instalar-y-actualizar). Esta página describe cómo obtener las fuentes, generar una copia local, probar cambios y preparar una imagen de disco.
 
-## Elegir el punto de partida
-
-| Objetivo | Referencia |
-| --- | --- |
-| Reproducir la entrega 1.1.6, compilación 25 | Etiqueta `telarmux-v1.1.6` |
-| Trabajar con las últimas instrucciones y el código integrado del fork | Rama `developer-connect` |
-| Probar solo el motor de memoria | [Compilar y comprobar Rust](../Native/AgentMemory/README.es.md#compilar-y-comprobar) |
-
-La etiqueta fija el código de la entrega. Las correcciones posteriores del manual se leen en la rama principal. La aplicación se construye con [build.sh](../Native/Telarmux/build.sh). El proyecto de Xcode y el instalador de Developer Connect tienen otro destino.
-
 ## Compilar desde cero
 
-Usa un Mac Apple Silicon con macOS 26, Xcode completo con Metal, Git, Python 3, Homebrew en `/opt/homebrew`, Zig compatible con el Ghostty del fork y Rust estable 1.89 o posterior gestionado por rustup. Revisa [los requisitos comunes](../CONTRIBUTING.md#getting-started) y [la comprobación de Zig](../scripts/ghostty-zig-version.sh). La preparación descarga dependencias. Trabaja en una copia de confianza.
+Esta rama contiene solo Telarmux. La etiqueta `telarmux-v1.1.6` conserva el árbol anterior. Para generar una copia desde las fuentes actuales usa Apple Silicon, macOS 26, Xcode con Metal, Git, Python 3, Homebrew en `/opt/homebrew`, Rust estable desde 1.89 y [Zig 0.16.0](https://ziglang.org/download/) en PATH.
 
 ```sh
-git clone --branch developer-connect https://github.com/aldovegavergara-lang/cmux-developer-connect.git
-cd cmux-developer-connect
-git switch --detach telarmux-v1.1.6
-git rev-parse --short=10 HEAD
+git clone --depth 1 https://github.com/aldovegavergara-lang/telarmux.git telarmux
+cd telarmux
+git rev-parse HEAD
 python3 scripts/verify-local.py
-```
-
-Para desarrollar, omite el cambio de etiqueta y crea tu rama desde `developer-connect`. El control general detectó diez fechas de revisión vencidas en `Sources/FeatureFlags.swift` al validar la entrega. Comprueba el informe y separa cualquier fallo nuevo antes de continuar. Este control por sí solo no ejecuta Telarmux.
-
-```sh
-export CMUX_DEV_BACKEND_MODE=local
 brew install libevent ncurses
 rustup toolchain install stable
-./scripts/setup.sh
-test -f GhosttyKit.xcframework/macos-arm64_x86_64/ghostty-internal.a
-test -f ghostty/LICENSE
+zig version
 ```
 
-[setup.sh](../scripts/setup.sh) inicializa los submódulos y prepara GhosttyKit. Si esos archivos faltan, corrige primero el paso que falló. La compilación de Telarmux usa las bibliotecas estáticas de Homebrew, descarga tmux 3.8a y utf8proc 2.11.3, comprueba sus sumas y aplica [el parche de eventos](../Native/Telarmux/tools/tmux.sh). Conserva la misma terminal para los siguientes comandos.
+[El compilador](../Native/Telarmux/build.sh) obtiene una revisión fija de [Ghostty](../Native/Telarmux/tools/ghostty.sh), verifica su SHA-256 y genera la biblioteca para Apple Silicon con los informes de fallos desactivados. Guarda el resultado en la carpeta de salida. También verifica las fuentes de [tmux y utf8proc](../Native/Telarmux/tools/tmux.sh). Conserva la misma terminal para los siguientes comandos.
 
 ```sh
 OUT="$(mktemp -d)"
@@ -109,14 +90,14 @@ flowchart LR
 
 ## Preparar una entrega local
 
-1. Revisa la versión y la compilación en `build.sh`, el nombre de imagen en [package.sh](../Native/Telarmux/package.sh) y la versión de la [galería](../Native/Telarmux/guia/index.html). Conserva las capturas con datos ficticios y documenta las mediciones junto a sus condiciones.
+1. Revisa la versión y la compilación en `build.sh`, el nombre de imagen en [package.sh](../Native/Telarmux/package.sh) y la versión de la [galería](../Native/Telarmux/guide/index.html). Conserva las capturas con datos ficticios y documenta las mediciones junto a sus condiciones.
 2. Compila con `CMUX_TAG=local` en una salida nueva, sin `CHECK`. Valida el binario a distribuir. El empaquetador rechaza perfiles de prueba.
 3. Genera la imagen y verifica también la copia de la guía de la entrega.
 
 ```sh
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/entrega"
 python3 Native/Telarmux/check_guide.py "$OUT/entrega"
-(cd "$OUT/entrega" && shasum -a 256 -c Telarmux-1.1.6-arm64.dmg.sha256)
+(cd "$OUT/entrega" && shasum -a 256 -c Telarmux-1.1.7-arm64.dmg.sha256)
 ```
 
 Monta la imagen en modo de solo lectura, verifica la firma y abre la galería sin conexión antes de distribuir. En la imagen, la guía en inglés se llama `README.md`. El manual técnico del repositorio y las herramientas de desarrollo quedan fuera del paquete. No incluyas perfiles personales, credenciales, bases de datos ni conversaciones en una entrega.

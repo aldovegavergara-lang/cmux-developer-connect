@@ -276,14 +276,13 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
         }
         _ => return Err("invalid_arguments"),
     }
-    if items
-        .first()
-        .is_some_and(|s| matches!(s.as_str(), "register" | "remove" | "pause"))
-    {
-        crate::wake::local(c"cl.telarmux.kanban");
-    }
-    if first == "join" {
-        crate::wake::local(c"cl.telarmux.members");
+    match items.first().map(String::as_str) {
+        Some("register" | "remove" | "pause") => {
+            crate::wake::local(c"cl.telarmux.kanban");
+            crate::wake::local(c"cl.telarmux.members");
+        }
+        Some("resume") => crate::wake::local(c"cl.telarmux.members"),
+        _ => {}
     }
     Ok(())
 }

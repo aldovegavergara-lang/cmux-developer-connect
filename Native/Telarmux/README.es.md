@@ -1,16 +1,18 @@
 # Telarmux para Mac
 
-[**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+La rama `main` genera **1.1.7** (compilación 26). El instalador publicado es **1.1.6**.
 
-[English · 1.1.6](README.md) · Estas capturas en español muestran la versión 1.1.4. En 1.1.5 la fila superior mide 40 puntos. Para elegir el idioma de Telarmux usa **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
+[**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+
+[English · 1.1.6](README.md) · La galería muestra la interfaz en inglés. Para elegir el idioma de Telarmux usa **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
 
 Trabaja en varias terminales, deja a tus agentes en segundo plano y vuelve al panel que pide tu atención. Telarmux usa Ghostty para mostrar la terminal y tmux para conservar las sesiones. Funciona en Mac con Apple Silicon y macOS 26.
 
 [Instalar o actualizar](REFERENCIA.md#instalar-y-actualizar) · [Atajos](#atajos-de-uso-diario) · [Buscar](#buscar-sin-perder-el-hilo) · [Atención](#trabajar-con-la-ventana-oculta) · [Kanban](#organizar-tareas) · [Agentes](#conectar-un-agente) · [Problemas frecuentes](#si-algo-no-funciona) · [Referencia técnica](REFERENCIA.md)
 
-![Telarmux con dos grupos de sesiones, dos pestañas y una terminal activa](guia/terminal.png)
+![Telarmux con dos grupos de sesiones, dos pestañas y una terminal activa](guide/terminal.png)
 
-Las capturas usan una tienda ficticia en un perfil aislado. El ejemplo ejecuta seis comprobaciones locales sobre un catálogo de productos. Los mensajes y estados de prueba sirven para mostrar los controles. Para recorrer las 11 capturas sin conexión, abre [guia/index.html](guia/index.html) desde la carpeta de la entrega o del repositorio. Usa las flechas para avanzar y haz clic para ampliar.
+Las capturas usan una tienda ficticia en un perfil aislado. El ejemplo ejecuta seis comprobaciones locales sobre un catálogo de productos. Los mensajes y estados de prueba sirven para mostrar los controles. Para recorrer las 11 capturas sin conexión, abre [guide/index.html](guide/index.html) desde la carpeta de la entrega o del repositorio. Usa las flechas para avanzar y haz clic para ampliar.
 
 ## Por dónde empezar
 
@@ -35,12 +37,12 @@ El **+** de abajo a la izquierda crea una sesión en el proyecto actual. Haz cli
 1. Abre **Telarmux**. Si es tu primera vez, sigue la [instalación desde la imagen de disco](REFERENCIA.md#instalar-y-actualizar) o [compila desde el código](REFERENCIA.md#compilación-y-pruebas-locales).
 2. Escribe en la primera terminal. Con **⌘N**, crea una sesión llamada **Inventario**. La sesión nueva aparece al principio de su proyecto. Puedes cambiar el orden arrastrando las sesiones. Confirma con **Enter** o cancela con **Esc**.
 3. Pulsa **⌘T** para añadir una pestaña a esa sesión, o **⌘D** si prefieres ver dos paneles al mismo tiempo. El menú contextual de un panel abre su carpeta en Finder.
-4. Usa **⌘,** para cambiar juntos los colores de la ventana y de la terminal. En la [vista clara](guia/claro.png) el azul identifica la selección.
+4. Usa **⌘,** para cambiar juntos los colores de la ventana y de la terminal. En la [vista clara](guide/light.png) el azul identifica la selección.
 
 <details>
 <summary>Ver la creación de una sesión en la barra lateral</summary>
 
-![Editor de nombre integrado en el grupo Tienda](guia/sesion.png)
+![Editor de nombre integrado en el proyecto Storefront](guide/session.png)
 
 </details>
 
@@ -64,9 +66,9 @@ En una ventana estrecha, Kanban y Colaboración pueden reducir la barra automát
 
 ## Buscar sin perder el hilo
 
-Pulsa **⌘K** y escribe una parte del nombre o de la salida de un comando. Puedes omitir las tildes. En el ejemplo, «inventario» encuentra una sesión y una línea de terminal.
+Pulsa **⌘K** y escribe una parte del nombre o de la salida de un comando. Puedes omitir las tildes. En el ejemplo, «inventory» encuentra una sesión y una línea de terminal.
 
-![El buscador separa la sesión Inventario de una coincidencia en el historial](guia/busqueda.png)
+![El buscador separa la sesión Inventory de una coincidencia en el historial](guide/search.png)
 
 - **↑ ↓** recorren los resultados. **Enter** abre la sesión o selecciona la línea del historial. Pulsa **q** para volver a escribir en la terminal.
 - **Esc** cierra el buscador. Si estabas en Kanban, conservas la vista y el borrador de la tarjeta.
@@ -74,15 +76,15 @@ Pulsa **⌘K** y escribe una parte del nombre o de la salida de un comando. Pued
 
 ## Trabajar con la ventana oculta
 
-**⌘B** reduce la barra a iniciales y mantiene la terminal a la vista. [Ver la barra compacta](guia/compacta.png).
+**⌘B** reduce la barra a iniciales y mantiene la terminal a la vista. [Ver la barra compacta](guide/compact.png).
 
 Para trabajar en otra aplicación, selecciona **Ventana → Mostrar solo sesiones** o pulsa el segundo botón de la parte superior izquierda. Arrastra la tira por el asa superior. Las flechas restauran la ventana y la campana abre el siguiente pendiente.
 
 | Tira flotante | Bandeja de atención |
 | --- | --- |
-| <img src="guia/tira.png" width="54" alt="Seis sesiones en una tira de 54 puntos"> | <img src="guia/atencion.png" width="352" alt="Permiso de Inventario, pregunta de Diseño web y tarea terminada en Catálogo"> |
+| <img src="guide/strip.png" width="54" alt="Seis sesiones en una tira de 54 puntos"> | <img src="guide/inbox.png" width="352" alt="Avisos de permisos y preguntas"> |
 
-En el ejemplo, pulsa **In** para volver al panel de Inventario. La mano indica que el agente espera permiso. Al abrir la sesión sigues teniendo que decidir si lo concedes.
+En el ejemplo, pulsa **In** para volver al panel de Inventory. La mano indica que el agente espera permiso. Al abrir la sesión sigues teniendo que decidir si lo concedes.
 
 | Señal | Significado |
 | --- | --- |
@@ -99,13 +101,13 @@ En el ejemplo, pulsa **In** para volver al panel de Inventario. La mano indica q
 
 Abre **Kanban → Nueva tarea**, escribe un título, elige la columna en **Estado** y guarda con **⌘S**. El mismo botón lateral de Kanban te lleva de vuelta a la terminal. La opción inicial es **Sin sesión**. Puedes agregar fechas, subtareas y notas sin usar agentes.
 
-![Kanban con tareas personales y tareas vinculadas a las sesiones de la tienda](guia/kanban.png)
+![Kanban con tareas personales y tareas vinculadas a las sesiones de la tienda](guide/kanban.png)
 
 - **Trabajo personal.** Arrastra una tarjeta entre columnas. La flecha de deshacer revierte el último cambio local mientras el tablero esté abierto.
 - **Trabajo delegado.** Vincula la tarea a un panel con un agente registrado, guarda y vuelve a abrir la tarjeta. Elige **Enviar al agente** o **Añadir a la cola**. Vincular o arrastrar una tarea por sí solo no la envía.
 - **Revisión.** La respuesta deja la tarjeta en **En revisión**. Comprueba el resultado y muévela a **Hecho** cuando corresponda.
 
-[Crear una tarea sin sesión](guia/nueva.png) · [Ver las cuatro columnas a 840 × 465](guia/estrecha.png) · [Límites y cancelación de la cola](REFERENCIA.md#atención-y-cola-de-tareas)
+[Crear una tarea sin sesión](guide/task.png) · [Ver las cuatro columnas a 840 × 465](guide/small.png) · [Límites y cancelación de la cola](REFERENCIA.md#atención-y-cola-de-tareas)
 
 ## Conectar un agente
 
@@ -121,9 +123,9 @@ Abre **Kanban → Nueva tarea**, escribe un título, elige la columna en **Estad
 
 El registro identifica al agente. El comando deja al receptor a la escucha y **Ctrl+C** lo detiene. Cada consulta inicia un turno independiente. Para que Codex atienda desde un hilo interactivo, usa `telar codex`. Ese hilo conserva su propio contexto. [Comparar requisitos y modos](REFERENCIA.md#encargos-automáticos).
 
-![Colaboración identifica Control de calidad, la consulta a Pagos y dos subagentes](guia/agentes.png)
+![Colaboración identifica Catalog QA, sus consultas a Payments y dos subagentes](guide/agents.png)
 
-**Agentes consultados** muestra a quién pidió ayuda la sesión. **Subagentes creados** muestra las tareas internas que el cliente comunica mediante sus conectores. Aquí, Pagos contestó una consulta por el MCP local y dos eventos simulados muestran la actividad de precios y filtros. [Activar o retirar conectores](REFERENCIA.md#actividad).
+**Agentes consultados** muestra a quién pidió ayuda la sesión. **Subagentes creados** muestra las tareas internas que el cliente comunica mediante sus conectores. En este ejemplo, Catalog QA consultó dos veces a Payments y aparecen dos subagentes simulados. [Activar o retirar conectores](REFERENCIA.md#actividad).
 
 ### Qué se comparte y qué consume tokens
 

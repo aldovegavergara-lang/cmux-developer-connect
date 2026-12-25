@@ -5,7 +5,6 @@ let resources = Bundle.main.resourceURL!
 let bin = Bundle.main.executableURL!.deletingLastPathComponent()
 let home = URL(fileURLWithPath: ProcessInfo.processInfo.environment["HOME"]!)
 let root = home.appendingPathComponent("Library/Application Support/Telarmux")
-let config = root.appendingPathComponent("terminal.conf")
 let socketName =
   "telarmux-" + (Bundle.main.object(forInfoDictionaryKey: "Profile") as? String ?? "local")
 let mux = bin.appendingPathComponent("tmux").path
@@ -374,7 +373,15 @@ enum NameTarget: Hashable {
   func appearance() {
     layout.size = max(9, min(34, layout.size))
     if !["bar", "block", "underline"].contains(layout.cursor) { layout.cursor = "bar" }
-    let cfg = """
+    guard terminal.update(terminalConfig, light: layout.theme.light) else {
+      error = L("Unavailable")
+      return
+    }
+    NSApp.appearance = NSAppearance(named: layout.theme.light ? .aqua : .darkAqua)
+    store()
+  }
+  var terminalConfig: String {
+    """
       term = xterm-256color
       shell-integration = none
       \(layout.theme.terminalColors)
@@ -388,13 +395,6 @@ enum NameTarget: Hashable {
       clipboard-write = deny
       copy-on-select = false
       """
-    do { try cfg.write(to: config, atomically: true, encoding: .utf8) } catch {
-      self.error = error.localizedDescription
-      return
-    }
-    NSApp.appearance = NSAppearance(named: layout.theme.light ? .aqua : .darkAqua)
-    terminal.update(config, light: layout.theme.light)
-    store()
   }
   func load() throws {
     try FileManager.default.createDirectory(
@@ -463,7 +463,7 @@ enum NameTarget: Hashable {
       recoverServer()
     } else {
       terminal.wake()
-      refresh()
+      refresh(members: true)
       board.refreshReviews()
       activity.changed()
     }
@@ -505,12 +505,16 @@ enum NameTarget: Hashable {
       }
     }
     terminal.changed = { [weak self] in if self?.drawer == true { self?.refresh() } }
-    terminal.start(
+    guard terminal.start(
       "/usr/bin/env TERM=xterm-256color " + quote(mux) + " -L " + quote(socketName)
-        + " attach-session -t " + quote("=" + active), config: config)
+        + " attach-session -t " + quote("=" + active), config: terminalConfig)
+    else {
+      error = L("Unavailable")
+      return
+    }
     terminal.setScheme(light: layout.theme.light)
     focus()
-    refresh()
+    refresh(members: true)
   }
   func newSession() {
     if let (g, _, _) = layout.location { beginName(.newSession(layout.groups[g].id)) }
@@ -693,6 +697,21 @@ enum NameTarget: Hashable {
     focus()
     refresh()
   }
+  // Most panes have not moved since the search. Check the expected row
+  // first, then expand outward, preferring the older row on a tie.
+  static func closestLine(_ lines: [Substring], _ hit: Hit) -> Int? {
+    guard !lines.isEmpty else { return nil }
+    let expected = max(0, min(lines.count - 1, lines.count - hit.line))
+    func matches(_ i: Int) -> Bool { lines[i].prefix(320) == hit.text[...] }
+    if matches(expected) { return expected }
+    for distance in 1..<lines.count {
+      let older = expected - distance
+      let newer = expected + distance
+      if older >= 0 && matches(older) { return older }
+      if newer < lines.count && matches(newer) { return newer }
+    }
+    return nil
+  }
   func jump(_ hit: Hit) {
     select(hit.tab)
     guard active == hit.tab, !hit.pane.isEmpty,
@@ -706,11 +725,7 @@ enum NameTarget: Hashable {
     else { return }
     let content = raw.dropLast(4)
     let lines = content.split(separator: "\n", omittingEmptySubsequences: false)
-    let matches = lines.indices.filter { lines[$0].prefix(320) == hit.text[...] }
-    guard
-      let index = matches.min(by: {
-        abs(lines.count - $0 - hit.line) < abs(lines.count - $1 - hit.line)
-      })
+    guard let index = Self.closestLine(lines, hit)
     else {
       error = L("Changed")
       return
@@ -733,21 +748,37 @@ enum NameTarget: Hashable {
   func publishPanes(_ snapshot: [Pane], revision: Int) {
     if revision == paneRevision && panes != snapshot { panes = snapshot }
   }
+  #if CHECK
+    private(set) var directoryReads = 0
+  #endif
   private var refreshID = 0
-  func refresh() {
+  // A later pane refresh can supersede a membership change. Carry the
+  // directory request forward until its snapshot actually reaches the UI.
+  private var needsMembers = false
+  func refresh(members: Bool = false) {
+    if members || drawer || showingBoard { needsMembers = true }
     let id = active
     refreshID &+= 1
     let request = refreshID
     let revision = titleRevision
     let snapshotID = nextPaneRevision()
     Task {
-      let (list, front) = await Task.detached {
+      guard request == refreshID else { return }
+      let readMembers = needsMembers
+      #if CHECK
+        if readMembers { directoryReads += 1 }
+      #endif
+      let (list, front) = await Task.detached { () -> ([Agent]?, [Pane]) in
         let panes = Pane.list()
+        guard readMembers else { return (nil, panes) }
         let data = runData(helper, ["board", "list"]) ?? Data()
         return ((try? JSONDecoder().decode([Agent].self, from: data)) ?? [], panes)
       }.value
       if active == id && request == refreshID {
-        if list != agents { agents = list }
+        if let list {
+          needsMembers = false
+          if list != agents { agents = list }
+        }
         publishPanes(front, revision: snapshotID)
         var titles = Pane.titles(in: front)
         if revision != titleRevision { titles[id] = cliTitles[id] }
@@ -756,7 +787,7 @@ enum NameTarget: Hashable {
     }
   }
   @discardableResult func manage(_ args: [String]) -> Bool {
-    defer { refresh(); activity.changed() }
+    defer { refresh(members: true); activity.changed() }
     guard run(helper, ["board"] + args) != nil else {
       error = L("Invalid")
       return false

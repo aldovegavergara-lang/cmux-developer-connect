@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import stat
 from pathlib import Path
 import tempfile
 
@@ -12,6 +13,25 @@ cli = argparse.ArgumentParser(description=__doc__)
 cli.add_argument("clients", choices=("codex", "claude", "opencode"), nargs="+")
 cli.add_argument("--remove", action="store_true")
 args = cli.parse_args()
+
+
+def read_settings(path):
+    if not path.is_absolute():
+        raise SystemExit("Client configuration directories must be absolute")
+    try:
+        # Do not follow the settings file or block on a named pipe.
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise SystemExit("Expected a regular configuration file")
+            with os.fdopen(fd, "rb", closefd=False) as file:
+                return file.read()
+        finally:
+            os.close(fd)
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        raise SystemExit("Cannot safely read client settings") from error
 
 
 def write(path, previous, content):
@@ -27,7 +47,7 @@ def write(path, previous, content):
         if previous is None:
             os.link(tmp, path)
         else:
-            if path.read_bytes() != previous:
+            if read_settings(path) != previous:
                 raise SystemExit(f"Cambió durante la instalación {path}")
             with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".telarmux-backup-", delete=False) as backup:
                 backup.write(previous)
@@ -49,9 +69,7 @@ for client in dict.fromkeys(args.clients):
         base = Path(os.environ.get("XDG_CONFIG_HOME", home/".config"))
         path = base/"opencode/plugins/telarmux/tui.ts"
         data = (here/"opencode/tui.ts").read_bytes()
-        if path.is_symlink():
-            raise SystemExit(f"Enlace simbólico, revisa manualmente {path}")
-        previous = path.read_bytes() if path.exists() else None
+        previous = read_settings(path)
         # Only upgrade a byte-for-byte match for the 1.0.16 connector.
         if previous is not None and previous != data and (
             args.remove or hashlib.sha256(previous).hexdigest() !=
@@ -67,7 +85,7 @@ for client in dict.fromkeys(args.clients):
             path = Path(os.environ.get("CODEX_HOME", home/".codex"))/"hooks.json"
         else:
             path = Path(os.environ.get("CLAUDE_CONFIG_DIR", home/".claude"))/"settings.json"
-        raw = path.read_bytes() if path.exists() else None
+        raw = read_settings(path)
         cfg = json.loads(raw, object_pairs_hook=pairs) if raw is not None else {}
         hooks = cfg.setdefault("hooks", {})
         changed = False

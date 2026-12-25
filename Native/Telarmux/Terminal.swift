@@ -55,9 +55,28 @@ import GhosttyKit
     alert.addButton(withTitle: L("Paste"))
     return alert.runModal() == .alertSecondButtonReturn
   }
-  func start(_ command: String, config: URL) {
+  static func checkedConfig(_ text: String) -> ghostty_config_t? {
+    guard let cfg = ghostty_config_new() else { return nil }
+    ghostty_config_load_string(cfg, text, UInt(text.utf8.count), "/telarmux.conf")
+    ghostty_config_finalize(cfg)
+    // Verify the effective policy, including failures that yield defaults.
+    guard ghostty_config_diagnostics_count(cfg) == 0,
+      ["clipboard-read", "clipboard-write"].allSatisfy({ key in
+        var value: UnsafePointer<CChar>?
+        guard ghostty_config_get(cfg, &value, key, UInt(key.utf8.count)), let value else { return false }
+        return String(cString: value) == "deny"
+      })
+    else {
+      ghostty_config_free(cfg)
+      return nil
+    }
+    return cfg
+  }
+  func start(_ command: String, config: String) -> Bool {
     if app == nil {
-      _ = ghostty_init(UInt(CommandLine.argc), CommandLine.unsafeArgv)
+      guard ghostty_init(UInt(CommandLine.argc), CommandLine.unsafeArgv) == GHOSTTY_SUCCESS,
+        let cfg = Self.checkedConfig(config) else { return false }
+      defer { ghostty_config_free(cfg) }
       var runtime = ghostty_runtime_config_s()
       runtime.wakeup_cb = { _ in
         DispatchQueue.main.async { if let app = Terminal.shared.app { ghostty_app_tick(app) } }
@@ -115,11 +134,8 @@ import GhosttyKit
         }
       }
       runtime.close_surface_cb = { _, _ in DispatchQueue.main.async { Terminal.shared.closed?() } }
-      let cfg = ghostty_config_new()!
-      ghostty_config_load_file(cfg, config.path)
-      ghostty_config_finalize(cfg)
-      app = ghostty_app_new(&runtime, cfg)
-      ghostty_config_free(cfg)
+      guard let instance = ghostty_app_new(&runtime, cfg) else { return false }
+      app = instance
       ghostty_app_set_focus(app, NSApp.isActive)
     }
     wantsLayer = true
@@ -135,27 +151,31 @@ import GhosttyKit
       opt.command = $0
       return ghostty_surface_new(app, &opt)
     }
+    guard surface != nil else { return false }
     resize()
     // Ghostty starts a display link even when the surface is born hidden.
     // In that case wake() skipped the idle timer and there is no hide event.
     idle.schedule(deadline: .now() + 0.45)
     window?.makeFirstResponder(self)
+    return true
   }
   func setScheme(light: Bool) {
     let scheme = light ? GHOSTTY_COLOR_SCHEME_LIGHT : GHOSTTY_COLOR_SCHEME_DARK
     if let app { ghostty_app_set_color_scheme(app, scheme) }
     if let surface { ghostty_surface_set_color_scheme(surface, scheme) }
   }
-  func update(_ file: URL, light: Bool) {
+  func update(_ text: String, light: Bool) -> Bool {
+    guard let app else { return true }  // First launch validates in start().
+    guard let cfg = Self.checkedConfig(text) else { return false }
+    defer { ghostty_config_free(cfg) }
     setScheme(light: light)
-    wake()
-    guard let surface, let c = ghostty_config_new() else { return }
-    ghostty_config_load_file(c, file.path)
-    ghostty_config_finalize(c)
-    if let app { ghostty_app_update_config_without_surface_propagation(app, c) }
-    ghostty_surface_update_config(surface, c)
-    ghostty_surface_refresh(surface)
-    ghostty_config_free(c)
+    ghostty_app_update_config_without_surface_propagation(app, cfg)
+    if let surface {
+      wake()
+      ghostty_surface_update_config(surface, cfg)
+      ghostty_surface_refresh(surface)
+    }
+    return true
   }
   func stop() {
     rest()

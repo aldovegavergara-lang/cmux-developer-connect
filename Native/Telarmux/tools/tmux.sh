@@ -5,14 +5,7 @@ set -euo pipefail
 tools=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$1"
 cd "$1"
-source_archive() {
-    local file=$1 url=$2 digest=$3
-    if [[ ! -f "$file" ]]; then
-        curl --proto '=https' --proto-redir '=https' --retry 2 -fsSL "$url" -o "$file.tmp"
-        mv "$file.tmp" "$file"
-    fi
-    echo "$digest  $file" | shasum -a 256 -c -
-}
+source "$tools/archive.sh"
 source_archive tmux-3.8a.tar.gz https://github.com/tmux/tmux/releases/download/3.8a/tmux-3.8a.tar.gz fabf29af2d69e2760f3d07aed912f281907290a25ec4459e31e4b8cff154d0c9
 source_archive utf8proc-2.11.3.tar.gz https://github.com/JuliaStrings/utf8proc/archive/refs/tags/v2.11.3.tar.gz abfed50b6d4da51345713661370290f4f4747263ee73dc90356299dfc7990c78
 work=$(mktemp -d "$PWD/build.XXXXXXXX")

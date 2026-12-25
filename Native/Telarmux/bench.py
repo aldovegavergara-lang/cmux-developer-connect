@@ -37,6 +37,7 @@ with tempfile.TemporaryDirectory() as tmp:
             if line.strip()=="CHECK done":done=True
             print(line.strip(),flush=True)
             if "CHECK attached" in line:
+                assert not (home/"Library/Application Support/Telarmux/terminal.conf").exists(), "unexpected terminal configuration file"
                 print("attached ms",round((time.monotonic()-start)*1000))
             if "CHECK a new shell keeps the default tab name" in line:
                 elapsed=time.monotonic()-start
@@ -132,8 +133,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     for c in clients:c.stdin.close()
                     for c in clients:c.wait(timeout=3)
         assert p.wait(timeout=3)==0
-        if "--strip" in sys.argv or "--experience" in sys.argv:
-            assert done,"app exited before the last check"
+        assert done,"app exited before the last check"
     finally:
         if p.poll() is None:p.terminate()
         sp.run(mux+["kill-server"],capture_output=True)

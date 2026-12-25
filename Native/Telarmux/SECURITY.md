@@ -10,6 +10,8 @@
 
 ## Where data goes
 
+Telarmux includes no product analytics or automated crash uploader. The terminal engine is compiled with crash reporting disabled. Local status badges and optional agent events support the interface. The operating system and tools you run in the terminal have their own privacy settings.
+
 | Action | Data used | Scope |
 | --- | --- | --- |
 | Search with ⌘K | Session names, tab titles and available tmux history | Local search. The app does not insert results into prompts. |
@@ -24,11 +26,15 @@
 
 **Storage.** SQLite databases under `~/Library/Application Support/Telarmux/Memory` have no application-level encryption. The protocol scopes facts by project and identity, but a process with unrestricted access to your macOS account can read files or invoke administrative commands. Deletion is logical. Keep backups private. A project group in the sidebar is an organizational label.
 
-**Retention.** Pending requests are stored locally. Replies and recent activity can remain for up to 24 hours, with cleanup when the service runs again. Memory facts have their own optional expiry. Revocation prevents future reads through the tool but cannot recall data already received.
+**Retention.** Pending requests are stored locally. Peer jobs are eligible for cleanup 24 hours after creation. Subagent events expire 24 hours after their last update. Cleanup runs when the service is used again. **A result saved on a Kanban card stays with that card** after the job is removed. Deleting a card is a logical operation and backups may retain copies. Memory facts have their own optional expiry. Revocation prevents future reads through the tool but cannot recall data already received.
 
 **Delegation.** The receiver checks live identity, registration and topic. While handling incoming work, the MCP layer blocks memory access and further delegation. The interactive Codex adapter keeps restrictions through cancellation until the thread becomes idle. Existing thread context can still influence replies. Prefer a fresh dedicated receiver for separate requests.
 
 **CLI execution.** Dedicated receivers use temporary profiles and restricted text turns. Codex uses a restricted profile, Claude Code uses bare mode with an empty tool list, and OpenCode runs a separate server with denied permissions. Authentication still comes from the configured client. A forced exit can leave temporary data. A compromised local executable retains the privileges of your user account. Recheck behavior when upgrading a CLI.
+
+**Terminal settings.** The standalone build passes generated settings directly to Ghostty. It rejects configuration errors and checks both clipboard permissions before starting a terminal or applying a change. The restrictions cover terminal control sequences. Explicit user copy and paste remain available. Older releases may have left a `terminal.conf` file. This build ignores it.
+
+**Connector settings.** The opt-in installer requires absolute configuration paths. It refuses to read a symbolic link or a nonregular file at the settings or plugin filename. Parent directories and the current macOS account must be trusted. Private backups can include settings from other tools.
 
 **Distribution.** The local build is ad hoc signed. A checksum verifies against the supplied digest and a valid local signature detects bundle changes. Neither establishes the publisher's identity. The package is not Apple-notarized.
 

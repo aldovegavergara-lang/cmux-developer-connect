@@ -6,7 +6,9 @@
 
 Apple Silicon · macOS 26 · Swift · Ghostty · tmux · Rust · SQLite FTS5
 
-[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+The `main` branch builds **1.1.7** (build 26). The published installer is **1.1.6**.
+
+[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
 [**Start here**](Native/Telarmux/README.md) · [Install](Native/Telarmux/REFERENCE.md#install-and-update) · [Build](docs/telarmux-development.md) · [MCP](Native/AgentMemory/README.md) · [Agent index](llms.txt) · [Español](README.es.md)
 
@@ -16,7 +18,17 @@ Apple Silicon · macOS 26 · Swift · Ghostty · tmux · Rust · SQLite FTS5
 
 Run Codex, Claude Code, OpenCode or a plain shell in real terminal panes. Group sessions by project, search their output, and return to the pane that needs a decision. Keep a private task board even if you never connect a model.
 
-**New in 1.1.6** — Transcript search decodes one pane at a time to reduce peak memory use. [See the measurements](Native/Telarmux/BENCHMARKS.md). The disk image is ad hoc signed and has not been notarized by Apple. [Verify it before installing](Native/Telarmux/REFERENCE.md#install-and-update). The Developer Connect preview installs a separate app.
+**New in 1.1.6** — Transcript search decodes one pane at a time to reduce peak memory use. [See the measurements](Native/Telarmux/BENCHMARKS.md). The disk image is ad hoc signed and has not been notarized by Apple. [Verify it before installing](Native/Telarmux/REFERENCE.md#install-and-update).
+
+## Our three pillars
+
+When trade-offs arise, we make decisions in this order.
+
+1. **Quality and reliability.** Keep typing responsive, preserve sessions across restarts and test recovery, privacy and permissions before shipping.
+2. **Token efficiency.** Keep search local. Agents request only the facts they need through MCP. Telarmux never adds terminal history to a prompt automatically.
+3. **A lightweight Mac app.** Favor simple native code and event-driven updates. Measure memory, CPU and disk use with real terminals open and while idle.
+
+[See how we measure these priorities](Native/Telarmux/BENCHMARKS.md).
 
 ## Find your way around
 
@@ -32,7 +44,7 @@ Run Codex, Claude Code, OpenCode or a plain shell in real terminal panes. Group 
 
 ## For coding agents
 
-Start with [llms.txt](llms.txt) for direct links to the source, protocol and tests. Read [AGENTS.md](AGENTS.md) before editing. **Telarmux lives in two directories** in this fork.
+Start with [llms.txt](llms.txt) for direct links to the source, protocol and tests. Read [AGENTS.md](AGENTS.md) before editing. The app and its local service build without the cmux application or servers.
 
 | Goal | First stop |
 | --- | --- |
@@ -45,4 +57,4 @@ Terminal history stays separate from agent memory. Agents retrieve selected fact
 
 ## Repository lineage
 
-This independent fork of [manaflow-ai/cmux](https://github.com/manaflow-ai/cmux) also maintains **cmux Developer Connect**, the remote-sharing application. [Developer Connect installation and features](README.developer-connect.md) · [Upstream documentation](README.upstream.md) · [License and server exceptions](LICENSE) · [Third-party notices](THIRD_PARTY_LICENSES.md).
+Telarmux grew out of [cmux](https://github.com/manaflow-ai/cmux). The [previous source tree](https://github.com/aldovegavergara-lang/telarmux/tree/telarmux-v1.1.6) preserves the original projects. This checkout builds Telarmux only. See the [license](LICENSE) and [third-party notices](THIRD_PARTY_LICENSES.md).

@@ -126,3 +126,25 @@ with tempfile.TemporaryDirectory() as root:
     assert not plugin.exists()
     assert all(json.loads(p.read_bytes())==previous for p in [claude,codex])
     print("PASS isolated installer, backup, idempotence and removal preserve unrelated hooks")
+
+# Refuse ambiguous paths before reading or editing a client's preferences.
+with tempfile.TemporaryDirectory() as tmp:
+    home = Path(tmp)
+    for client, variable, relative in (
+        ("codex", "CODEX_HOME", "hooks.json"),
+        ("claude", "CLAUDE_CONFIG_DIR", "settings.json"),
+        ("opencode", "XDG_CONFIG_HOME", "opencode/plugins/telarmux/tui.ts"),
+    ):
+        base = home / client
+        config = base / relative
+        config.parent.mkdir(parents=True)
+        target = home / "fixture"
+        target.write_bytes(b"{}")
+        config.symlink_to(target)
+        for directory in (str(base), "relative"):
+            result = sp.run([sys.executable, here/"tools/connect-activity.py", client, "--remove"],
+                            cwd=tmp, env={"HOME":tmp, variable:directory, "PATH":"/usr/bin:/bin"},
+                            capture_output=True, timeout=4)
+            assert result.returncode != 0 and b"Traceback" not in result.stderr, client
+            assert config.is_symlink() and target.read_bytes() == b"{}"
+    print("PASS all three connectors reject relative paths and symlinked settings")

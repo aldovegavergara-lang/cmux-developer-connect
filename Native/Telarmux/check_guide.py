@@ -5,7 +5,10 @@ from pathlib import Path
 from urllib.parse import unquote
 
 
-def check_language(root, folder, documents):
+def check(root):
+    documents = ["README.md", "REFERENCE.md", "SECURITY.md", "BENCHMARKS.md"]
+    if (root / "README.es.md").is_file():
+        documents += ["README.es.md", "REFERENCIA.md", "SEGURIDAD.md", "MEDICIONES.md"]
     links = 0
     for name in documents:
         doc = root / name
@@ -22,7 +25,7 @@ def check_language(root, folder, documents):
                 if slug not in anchors:
                     raise ValueError(f"{doc.name}: {url}")
             links += 1
-    gallery = root / folder
+    gallery = root / "guide"
     html = (gallery / "index.html").read_text(encoding="utf-8")
     slides = re.findall(r'\["([^"]+\.png)"', html)
     files = {f.name for f in gallery.glob("*.png")}
@@ -31,15 +34,7 @@ def check_language(root, folder, documents):
     for name in slides:
         if not (gallery / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
             raise ValueError(name)
-    print(f"PASS {folder}: {links} links and {len(files)} screenshots")
-
-
-def check(root):
-    if (root / "guide").is_dir():
-        check_language(root, "guide", ["README.md", "REFERENCE.md", "SECURITY.md", "BENCHMARKS.md"])
-    if (root / "guia").is_dir() or not (root / "guide").is_dir():
-        guide = next((f for f in ("README.es.md", "Guia.md") if (root / f).is_file()), "README.md")
-        check_language(root, "guia", [guide, "REFERENCIA.md", "SEGURIDAD.md", "MEDICIONES.md"])
+    print(f"PASS guide: {links} links and {len(files)} screenshots")
 
 
 if __name__ == "__main__":

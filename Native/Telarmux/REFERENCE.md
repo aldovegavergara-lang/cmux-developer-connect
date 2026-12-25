@@ -1,14 +1,16 @@
 # Telarmux reference
 
-[User guide](README.md) · [Privacy](SECURITY.md) · [Benchmarks](BENCHMARKS.md) · [MCP](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/Native/AgentMemory/README.md) · [Español](REFERENCIA.md)
+[User guide](README.md) · [Privacy](SECURITY.md) · [Benchmarks](BENCHMARKS.md) · [MCP](https://github.com/aldovegavergara-lang/telarmux/blob/main/Native/AgentMemory/README.md) · [Español](REFERENCIA.md)
 
 ## Install and update
 
-[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+The `main` branch builds **1.1.7** (build 26). The published installer is **1.1.6**.
+
+[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
 Version 1.1.6 (build 25) requires macOS 26 and Apple Silicon. The app includes GhosttyKit, tmux and the Rust `telar` executable. You can open terminals, search and use Kanban without a CLI account, compiler or model provider.
 
-**From source:** follow the [developer guide](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/docs/telarmux-development.md). The Developer Connect preview is a different product.
+**From source:** follow the [developer guide](https://github.com/aldovegavergara-lang/telarmux/blob/main/docs/telarmux-development.md).
 
 **From a local disk image:** obtain the image and its checksum from a source you trust. Run these commands in their directory.
 
@@ -95,7 +97,7 @@ telar join Frontend forms "Review form copy."
 telar codex
 ```
 
-Ask Frontend to find an agent offering `api` and ask it to propose a two-field example for a signup form. Check **Agents contacted**. The interface shows the exchange in its original terminals. This test may consume provider credit. Use the [offline memory example](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/Native/AgentMemory/README.md) to test without a model.
+Ask Frontend to find an agent offering `api` and ask it to propose a two-field example for a signup form. Check **Agents contacted**. The interface shows the exchange in its original terminals. This test may consume provider credit. Use the [offline memory example](https://github.com/aldovegavergara-lang/telarmux/blob/main/Native/AgentMemory/README.md) to test without a model.
 
 | Mode | When to use it | Prerequisites |
 | --- | --- | --- |
@@ -126,7 +128,7 @@ In Finder press **⇧⌘G** and enter `~/Library/Application Support/Telarmux`.
 
 | Data | Location and lifetime |
 | --- | --- |
-| Layout and preferences | `layout.json` contains groups, tabs, ordering and appearance. The app generates `terminal.conf`. |
+| Layout and preferences | `layout.json` contains groups, tabs, ordering and appearance. The standalone build generates terminal settings in memory. Older copies of `terminal.conf` are ignored. |
 | Tasks and registered agents | `Memory/sessions.sqlite3` holds Kanban, registrations, activity, peer jobs and memory for the internal sessions project. |
 | Standalone memory | `Memory/<project>.sqlite3` stores facts for a named project. |
 | Running shells and scrollback | Kept by the private tmux server. They cannot be recreated from the layout file. |

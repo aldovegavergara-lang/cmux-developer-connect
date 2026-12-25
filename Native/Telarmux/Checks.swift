@@ -64,10 +64,21 @@
         w.visit(status)
         await delay(250)
         require(!win.isVisible && w.active == tab, "stale icon never opens a different message")
-        let fresh = Pane.list().first { $0.id == second }!
-        w.visit(PaneActivity(fresh)!)
+        // The panel is not key. Exercise the actual first click while another app has focus.
+        guard let panel else { exit(2) }
+        @MainActor func click(_ y: CGFloat) async {
+          for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = NSEvent.mouseEvent(with: kind,
+              location: NSPoint(x: 27, y: panel.frame.height - y), modifierFlags: [],
+              timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
+              context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+            NSApp.sendEvent(event)
+            await delay(70)
+          }
+        }
+        await click(104)
         await delay(350)
-        require(win.isVisible && panel?.isVisible != true && win.frame == frame && !w.side
+        require(win.isVisible && !panel.isVisible && win.frame == frame && !w.side
           && w.active == pane.tab && Pane.list().contains { $0.id == second && $0.active },
           "fresh alert restores exact window, tab and split")
         press()

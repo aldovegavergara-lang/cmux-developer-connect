@@ -170,10 +170,11 @@ struct KanbanView: View {
         }
       }
       .onDisappear { board.disappear() }
-      .task(id: board.cards.contains(where: \.pending)) {
-        // Only recheck for a missing receipt or expiry while an active job is visible.
-        while board.cards.contains(where: \.pending) {
-          do { try await Task.sleep(for: .seconds(30)) } catch { return }
+      .task(id: board.nextCheck) {
+        while let deadline = board.nextCheck {
+          let remaining = deadline - Date.now.timeIntervalSince1970
+          let delay = remaining > 0 ? min(remaining + 0.5, 86400) : 30
+          do { try await Task.sleep(for: .seconds(delay)) } catch { return }
           board.refresh()
         }
       }
@@ -360,7 +361,6 @@ struct KanbanView: View {
       }
   }
 }
-
 
 private struct TaskQueue: View {
   @ObservedObject var w: Workspace

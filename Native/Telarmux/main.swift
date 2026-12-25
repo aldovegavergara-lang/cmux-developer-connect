@@ -122,9 +122,10 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       { _, _, _, _, _ in
         DispatchQueue.main.async {
           let w = Workspace.shared
-          if w.showingBoard { w.board.refresh() }
+          if w.showingBoard { w.board.refresh() } else { w.board.refreshReviews() }
         }
       }, "cl.telarmux.kanban" as CFString, nil, .deliverImmediately)
+    w.board.refreshReviews()
     menus()
     let win = NSWindow(
       contentRect: NSRect(x: 0, y: 0, width: 1140, height: 720),

@@ -3,7 +3,7 @@ import sys, subprocess as sp, tempfile, os, time, plistlib, json
 from pathlib import Path
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent/"AgentMemory/tests"))
-from measure import sample,rpc
+from measure import sample,rpc,call
 
 app=Path(sys.argv[1]).resolve()/"Contents"
 tag=plistlib.loads((app/"Info.plist").read_bytes())["Profile"]
@@ -31,6 +31,15 @@ with tempfile.TemporaryDirectory() as tmp:
                 print("first shell title ms",round(elapsed*1000),flush=True)
                 # Include title resolution, which can stall long after tmux attaches.
                 assert elapsed < 10, "startup stalled before first shell title"
+            if line.startswith("CHECK MCP review"):
+                addr,pane=sp.check_output(mux+["list-panes","-F","#{socket_path},#{pid},0 #{pane_id}"],text=True).split()
+                local=dict(env,TELARMUX_PROFILE="telarmux-"+tag,TMUX=addr,TMUX_PANE=pane)
+                with sp.Popen([bin/"telar","mcp"],env=local,stdin=sp.PIPE,stdout=sp.PIPE,text=True) as peer:
+                    rpc(peer,"initialize",{"protocolVersion":"2025-11-25"})
+                    rpc(peer,"notifications/initialized")
+                    incoming=json.loads(call(peer,"peer",op="receive",wait=0))
+                    assert incoming["text"]=="FIFO 4.0"
+                    call(peer,"peer",op="reply",id=incoming["id"],text="OK")
             if line.startswith("CHECK SAMPLE"):
                 _,_,count,server,client=line.split()
                 clients=[]

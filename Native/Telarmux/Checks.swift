@@ -59,7 +59,13 @@
         require(!w.showingBoard,"inbox leaves Kanban for the terminal")
         await next(b,"cycles through permissions without requiring a reply")
         await next(a,"cycles to the pending question")
+        let stale = w.attention.first!
+        w.markRead(stale)
+        require(w.attention.count == 2 && Pane.list().contains(where: { $0.event == stale.pane.event }),
+          "marking read does not answer the CLI")
         signal(c,"idle",5)
+        w.visit(stale)
+        require(Pane.list().first(where: { $0.active })?.id == a, "stale event cannot jump")
         signal(b,"working",6)
         signal(a,"done",7)
         await next(a,"completion opens original split")
@@ -158,11 +164,30 @@
         w.openBoard()
         await delay(300)
         require(b.queue.count == 2, "queue survives closing board")
+        require((b.nextCheck ?? 0) > Date.now.timeIntervalSince1970 + 86000,
+          "idle queue sleeps until expiry")
         for queued in b.queue {
           b.commit(BoardRequest(op: "cancel", card: queued))
           await waitForBoard()
         }
         require(b.queue.isEmpty, "queue clears on cancellation")
+        let again = b.cards.first { $0.title == "FIFO 4.0" }!
+        b.commit(BoardRequest(op: "enqueue", card: again, cap: "api", generation: 1))
+        await waitForBoard()
+        w.focus()
+        await delay(150)
+        record("MCP review")
+        for _ in 0..<100 { if !b.reviews.isEmpty { break }; await delay(40) }
+        require(b.cards.isEmpty && b.reviews.map(\.id) == [again.id], "receipt with board closed")
+        w.nextAttention()
+        for _ in 0..<100 { if b.draft != nil { break }; await delay(40) }
+        require(w.showingBoard && b.draft?.id == again.id && b.draft?.result == "OK",
+          "attention opens the reviewed card")
+        let reviewed = b.draft!
+        b.draft = nil
+        b.move(reviewed, to: 3)
+        await waitForBoard()
+        require(b.reviews.isEmpty, "completed cards leave attention")
         record("done")
         NSApp.terminate(nil)
         return

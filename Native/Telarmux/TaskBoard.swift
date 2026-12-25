@@ -14,6 +14,7 @@ struct BoardTask: Identifiable, Codable, Sendable, Equatable {
   var comments = [String]()
   var state = "", result = ""
   var sequence: Int?
+  var queuedUntil: TimeInterval?
   var pending: Bool { state == "queued" || state == "started" }
   var number: String { "TM-\(id)" }
   var progress: String { "\(steps.filter(\.done).count)/\(steps.count)" }
@@ -34,6 +35,11 @@ struct BoardTask: Identifiable, Codable, Sendable, Equatable {
     return hit(title) || hit(number) || hit(label) || hit(detail) || hit(result)
       || comments.contains(where: hit) || steps.contains { hit($0.text) }
   }
+}
+
+struct ReviewLink: Decodable, Identifiable, Sendable, Equatable {
+  let id: Int
+  let title: String
 }
 
 struct BoardRequest: Encodable, Sendable {
@@ -69,6 +75,7 @@ struct BoardRequest: Encodable, Sendable {
     try fields.encodeIfPresent(spaceBefore, forKey: .spaceBefore)
   }
   struct Response: Decodable, Sendable {
+    var reviews: [ReviewLink]?
     var cards: [BoardTask]?
     var card: BoardTask?
     var normalized: [Int]?
@@ -89,6 +96,11 @@ struct BoardRequest: Encodable, Sendable {
 
 @MainActor final class TaskBoard: ObservableObject {
   @Published private(set) var cards = [BoardTask]()
+  // Only a started job (or an older card without a deadline) needs a
+  // short fallback. Normal receipts arrive through the Darwin observer.
+  var nextCheck: TimeInterval? {
+    cards.lazy.filter(\.pending).map { $0.state == "queued" ? ($0.queuedUntil ?? 0) : 0 }.min()
+  }
   var queue: [BoardTask] {
     cards.filter(\.pending).sorted {
       ($0.pane, $0.state != "started" ? 1 : 0, $0.sequence ?? $0.id)
@@ -99,7 +111,34 @@ struct BoardRequest: Encodable, Sendable {
   @Published var message = ""
   @Published private(set) var saving = false
   @Published private(set) var undo: BoardRequest?
+  @Published private(set) var reviews = [ReviewLink]()
+  private var fetchingReviews = false, repeatReviews = false
+  private var reviewID: Int?
   private var writes = 0
+
+  func refreshReviews() {
+    guard !visible else { return }
+    guard !fetchingReviews && !saving else {
+      repeatReviews = true
+      return
+    }
+    fetchingReviews = true
+    repeatReviews = false
+    let before = writes
+    Task {
+      let result = await Task.detached { BoardRequest(op: "reviews").execute() }.value
+      fetchingReviews = false
+      if !visible, before == writes, let rows = result.reviews, reviews != rows { reviews = rows }
+      if repeatReviews { refreshReviews() }
+    }
+  }
+
+  func openReview(_ id: Int) {
+    guard draft == nil && !saving else { return }
+    reviewID = id
+    if visible { refresh() }
+  }
+
   private var visible = false, loading = false, again = false
   func appear() {
     visible = true
@@ -107,7 +146,9 @@ struct BoardRequest: Encodable, Sendable {
   }
   func disappear() {
     visible = false
+    reviewID = nil
     cards = []
+    refreshReviews()
     undo = nil
   }
   func refresh() {
@@ -135,7 +176,19 @@ struct BoardRequest: Encodable, Sendable {
   }
   private func set(_ rows: [BoardTask]) {
     let sorted = rows.sorted { ($0.rank, $0.id) < ($1.rank, $1.id) }
+    let links = rows.filter { $0.stage == 2 && $0.state == "done" }
+      .sorted { ($0.sequence ?? 0, $0.id) < ($1.sequence ?? 0, $1.id) }
+      .map { ReviewLink(id: $0.id, title: $0.title) }
+    if reviews != links { reviews = links }
     if cards != sorted { cards = sorted }
+    if let id = reviewID {
+      reviewID = nil
+      if draft == nil, links.contains(where: { $0.id == id }),
+        let match = sorted.first(where: { $0.id == id })
+      {
+        edit(match)
+      }
+    }
   }
   func edit(_ card: BoardTask) {
     draft = card
@@ -188,6 +241,7 @@ struct BoardRequest: Encodable, Sendable {
     Task {
       let result = await Task.detached { req.execute() }.value
       saving = false
+      if !visible { refreshReviews() }
       if let error = result.error {
         switch error {
         case "changed", "busy": message = L("Task changed")

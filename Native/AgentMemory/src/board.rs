@@ -496,17 +496,21 @@ pub fn call(s: &mut Store, args: &Value) -> Result<String> {
                 }
             }
             "receive" => {
-                let busy:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM job WHERE (dst=?1 OR src=?1) AND state='started')",[me],|r|r.get(0)).map_err(|_|DB)?;
+                // Match both active indexes, even for peers with a long history.
+                let busy: bool = tx.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM job WHERE dst=?1 AND state='started')
+                     OR EXISTS(SELECT 1 FROM job WHERE src=?1 AND state IN ('queued','started')
+                       AND state='started')",
+                    [me], |r| r.get(0)).map_err(|_| DB)?;
                 if busy {
                     return Err("busy");
                 }
                 let next:Option<Value>=tx.query_row("UPDATE job SET state='started',
                   created=CASE WHEN state='waiting' THEN unixepoch() ELSE created END
-                WHERE id=(SELECT id FROM job WHERE dst=?1 AND (
+                WHERE id=(SELECT min(id) FROM job WHERE dst=?1 AND state IN ('queued','waiting') AND (
                   (state='queued' AND created>unixepoch()-300) OR
                   (state='waiting' AND src='@kanban' AND created>unixepoch()-86400
-                    AND NOT EXISTS(SELECT 1 FROM job WHERE src=?1 AND state='queued')))
-                  ORDER BY id LIMIT 1)
+                    AND NOT EXISTS(SELECT 1 FROM job WHERE src=?1 AND state IN ('queued','started')))))
                 RETURNING id,src,cap,body",[me],|r|Ok(json!({"id":r.get::<_,i64>(0)?,"from":r.get::<_,String>(1)?,"cap":r.get::<_,String>(2)?,"text":r.get::<_,String>(3)?}))).optional().map_err(|_|DB)?;
                 if first || next.is_some() || Instant::now() >= until {
                     let lease = if next.is_none() && Instant::now() < until {

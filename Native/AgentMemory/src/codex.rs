@@ -285,8 +285,9 @@ pub fn run(s: &mut Store) -> Result<()> {
         }
         let queued: bool =
             s.db.query_row(
-                "SELECT EXISTS(SELECT 1 FROM job WHERE dst=?
-                   AND (state='queued' OR (? AND state='waiting' AND created>unixepoch()-86400)))",
+                "SELECT EXISTS(SELECT 1 FROM job WHERE dst=?1 AND state='queued')
+                   OR (?2 AND EXISTS(SELECT 1 FROM job WHERE dst=?1 AND state='waiting'
+                      AND created>unixepoch()-86400))",
                 rusqlite::params![s.owner, tick % 10 == 1],
                 |r| r.get(0),
             )

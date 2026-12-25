@@ -33,10 +33,20 @@ extension Workspace {
     }
   }
 
+  func showReview(_ link: ReviewLink) {
+    guard board.draft == nil && !board.saving else { return }
+    inboxOpen = false
+    board.openReview(link.id)
+    if !showingBoard { openBoard() }
+  }
+
   func nextAttention() {
     publishPanes(Pane.list(), revision: nextPaneRevision())
     let items = attention
-    guard !items.isEmpty else { return }
+    guard !items.isEmpty else {
+      if let first = board.reviews.first { showReview(first) }
+      return
+    }
     let next = items.firstIndex { $0.attentionKey == lastAttention }.map { ($0 + 1) % items.count }
     visit(items[next ?? 0])
   }
@@ -44,27 +54,31 @@ extension Workspace {
 
 struct InboxButton: View {
   @ObservedObject var w: Workspace
+  @ObservedObject private var board = Workspace.shared.board
   var compact = false
   var body: some View {
     let items = w.attention
+    let count = items.count + board.reviews.count
     Button {
       w.refresh()
       w.inboxOpen.toggle()
     } label: {
       HStack(spacing: 9) {
-        Image(systemName: items.isEmpty ? "bell" : "bell.badge.fill")
-          .foregroundStyle(items.first?.kind.color(w.layout.theme) ?? .secondary)
+        Image(systemName: count == 0 ? "bell" : "bell.badge.fill")
+          .foregroundStyle(
+            items.first?.kind.color(w.layout.theme)
+              ?? (count > 0 ? w.layout.theme.accent : .secondary))
         if !compact {
           Text(L("Attention")).fontWeight(.medium)
           Spacer()
-          if !items.isEmpty {
-            Text(String(items.count)).font(.caption.bold()).monospacedDigit()
+          if count > 0 {
+            Text(String(count)).font(.caption.bold()).monospacedDigit()
               .padding(.horizontal, 7).padding(.vertical, 2)
               .background(w.layout.theme.accent.opacity(0.14), in: Capsule())
           }
         }
       }.padding(.horizontal, compact ? 8 : 12).frame(height: 32).contentShape(Rectangle())
-    }.buttonStyle(.plain).accessibilityLabel(L("Attention")).accessibilityValue(String(items.count))
+    }.buttonStyle(.plain).accessibilityLabel(L("Attention")).accessibilityValue(String(count))
       .help(L("Next attention") + "  ⌘J")
       .popover(isPresented: $w.inboxOpen, arrowEdge: .trailing) {
         VStack(spacing: 8) {
@@ -72,9 +86,9 @@ struct InboxButton: View {
             Text(L("Attention")).font(.headline)
             Spacer()
             Button(L("Next attention") + "  ⌘J") { w.nextAttention() }
-              .buttonStyle(.plain).font(.caption).disabled(items.isEmpty)
+              .buttonStyle(.plain).font(.caption).disabled(count == 0)
           }
-          if items.isEmpty {
+          if count == 0 {
             Text(L("All caught up")).foregroundStyle(.secondary).padding(.vertical)
           } else {
             ScrollView {
@@ -102,8 +116,25 @@ struct InboxButton: View {
                     }.help(L("Mark read")).accessibilityLabel(L("Mark read"))
                   }.buttonStyle(.plain).frame(height: 46)
                 }
+                ForEach(board.reviews) { link in
+                  Button {
+                    w.showReview(link)
+                  } label: {
+                    HStack(spacing: 10) {
+                      Image(systemName: "checklist").frame(width: 18).foregroundStyle(
+                        w.layout.theme.accent)
+                      VStack(alignment: .leading, spacing: 2) {
+                        Text(link.title).lineLimit(1)
+                        Text("TM-\(link.id) · " + L("In review")).font(.caption).foregroundStyle(
+                          .secondary)
+                      }
+                      Spacer()
+                    }.frame(height: 46).contentShape(Rectangle())
+                  }.buttonStyle(.plain).help(link.title).disabled(
+                    board.draft != nil || board.saving)
+                }
               }
-            }.frame(height: CGFloat(min(7, items.count) * 46))
+            }.frame(height: CGFloat(min(7, count) * 46))
           }
         }.padding(14).frame(width: 310)
       }

@@ -12,6 +12,8 @@ const SETUP: &str = "
 CREATE TABLE IF NOT EXISTS kanban(
  id INTEGER PRIMARY KEY AUTOINCREMENT, rev INTEGER NOT NULL DEFAULT 1,
  payload TEXT NOT NULL, job_id INTEGER UNIQUE);
+CREATE INDEX IF NOT EXISTS kanban_reviews ON kanban(job_id)
+ WHERE rev>0 AND json_extract(payload,'$.state')='done' AND json_extract(payload,'$.stage')=2;
 CREATE TRIGGER IF NOT EXISTS kanban_progress AFTER UPDATE OF state ON job
 WHEN NEW.src='@kanban' AND NEW.state<>OLD.state
 BEGIN
@@ -246,24 +248,23 @@ fn change(tx: &Transaction, req: &Value) -> Result<(Value, Option<String>)> {
             }
             // Immediate sends must not jump an existing queue. A waiting
             // job starts its normal five-minute lease only on receipt.
-            let n=tx.execute("INSERT INTO job(src,dst,nonce,cap,body,state)
+            let (sequence,created): (i64, i64) = tx.query_row("INSERT INTO job(src,dst,nonce,cap,body,state)
               SELECT '@kanban',id,lower(hex(randomblob(16))),?2,?3,
                      CASE WHEN ?5 THEN 'waiting' ELSE 'queued' END FROM peer
               WHERE id=?1 AND generation=?4 AND paused=0
               AND instr(','||cap||',',','||?2||',')>0
               AND (?5 OR (ready>unixepoch() AND NOT EXISTS(
                 SELECT 1 FROM job WHERE (dst=?1 OR src=?1) AND state IN ('queued','started','waiting'))))
-              AND (SELECT count(*) FROM job WHERE src='@kanban')<512",
-              params![dst,cap,body.trim(),generation,wait]).map_err(|_|DB)?;
-            if n != 1 {
-                return Err(deny);
-            }
+              AND (SELECT count(*) FROM job WHERE src='@kanban')<512 RETURNING id,created",
+              params![dst,cap,body.trim(),generation,wait], |r| Ok((r.get(0)?,r.get(1)?)))
+              .optional().map_err(|_|DB)?.ok_or(deny)?;
             wake = Some(dst.to_owned());
             c["state"] = json!("queued");
-            c["sequence"] = json!(tx.last_insert_rowid());
+            c["sequence"] = json!(sequence);
+            c["queuedUntil"] = json!(created + if wait { 86400 } else { 300 });
             tx.execute(
                 "UPDATE kanban SET payload=?,rev=rev+1,job_id=? WHERE id=?",
-                params![c.to_string(), tx.last_insert_rowid(), id],
+                params![c.to_string(), sequence, id],
             )
             .map_err(|_| DB)?;
         }
@@ -296,6 +297,17 @@ pub fn cli(s: &mut Store) -> Result<()> {
     }
     let req: Value = serde_json::from_slice(&buf).map_err(|_| INVALID)?;
     s.db.execute_batch(SETUP).map_err(|_| DB)?;
+    if req["op"] == "reviews" {
+        // The closed board needs neither notes nor replies to show a review link.
+        let rows: String = s.db.query_row(
+            "SELECT json_group_array(json_object('id',id,'title',json_extract(payload,'$.title')))
+             FROM (SELECT id,payload FROM kanban WHERE rev>0
+               AND json_extract(payload,'$.state')='done' AND json_extract(payload,'$.stage')=2
+               ORDER BY job_id,id)",
+            [], |r| r.get(0)).map_err(|_| DB)?;
+        println!("{{\"reviews\":{rows}}}");
+        return Ok(());
+    }
     if req["op"] == "list" {
         let cards: String =
             s.db.query_row(

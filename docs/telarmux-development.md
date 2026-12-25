@@ -71,6 +71,37 @@ Run one scenario at a time. Experience tests check actual control frames, hover,
 - Compare signed builds with identical inputs. Measure application bytes separately from the installer, compiler cache and checkout. Check typing, search and recovery alongside size. Keep benchmarks in the test runner.
 - Both manuals use the current [offline gallery](../Native/Telarmux/guide/index.html). The [original HTML prototype and older screenshots](https://github.com/aldovegavergara-lang/cmux-developer-connect/tree/telarmux-v1.1.6/Native/Telarmux) remain available in the release history.
 
+## Standalone build comparison
+
+Compare `9bac46c35e` with `abf9c39f9b` on the same Apple Silicon Mac. Use separate output directories and tagged CHECK builds as shown above. The release sizes below sum regular file bytes inside locally signed bundles. The library is a build input and never ships as a separate file.
+
+| Item | Before | After |
+| --- | ---: | ---: |
+| Tracked files | 119 | 98 |
+| Tracked content | 6.28 MB | 2.79 MB |
+| Ghostty native static archive | 132.64 MB | 22.51 MB |
+| Signed application | 17.84 MB | 15.27 MB |
+| Directory reads for eight terminal switches with the drawer closed | 8 | 0 |
+| Estimated tokens per synthetic peer exchange | 145 | 145 |
+
+The recovery check also registers, pauses, resumes and removes a peer from outside the UI. Each change must appear with the drawer closed. The two manuals share eleven screenshots. The local MCP benchmark uses the same 30 clients, 1,200 jobs and o200k_base encoding. Its separate catalog costs 347 estimated tokens. No model inference is involved.
+
+### Terminal workload
+
+The default native workload opens 30 panes, then attaches 30 synthetic MCP transports. The group includes the app, 30 shells, tmux client and server, and the transports. These are individual observations. The first pair overlapped other build work. The repeat ran in reverse order without concurrent builds.
+
+| Metric | First baseline | First candidate | Repeat baseline | Repeat candidate |
+| --- | ---: | ---: | ---: | ---: |
+| Physical footprint, 63 processes (MiB) | 188.49 | 168.00 | 186.07 | 168.21 |
+| RSS, same group (MiB) | 327.61 | 327.97 | 330.08 | 328.06 |
+| Idle CPU (%) | 0.024 | 0.077 | 0.101 | 0.062 |
+| Median command echo (ms) | 4.71 | 4.62 | 4.57 | 4.59 |
+| Median search, 20 trials (ms) | 14.06 | 12.76 | 12.68 | 12.74 |
+| Search p95 (ms) | 14.75 | 17.87 | 17.15 | 14.76 |
+| Long transcript, one search (ms) | 19.38 | 39.70 | 32.98 | 39.75 |
+
+Both runs showed a lower physical footprint. RSS and idle CPU show no consistent improvement. Long-history search took longer in both candidate samples. The fixture emits 5,200 lines and runs once per launch. Treat this as a trade-off to monitor. The test also checks accents, pane identity, the latest 120 matches and a scrollback jump over 4,000 rows.
+
 ## Architecture
 
 ```mermaid

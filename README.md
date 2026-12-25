@@ -18,6 +18,16 @@ Run Codex, Claude Code, OpenCode or a plain shell in real terminal panes. Group 
 
 **New in 1.1.6** — Transcript search decodes one pane at a time to reduce peak memory use. [See the measurements](Native/Telarmux/BENCHMARKS.md). The disk image is ad hoc signed and has not been notarized by Apple. [Verify it before installing](Native/Telarmux/REFERENCE.md#install-and-update).
 
+## Our three pillars
+
+When trade-offs arise, we make decisions in this order.
+
+1. **Quality and reliability.** Keep typing responsive, preserve sessions across restarts and test recovery, privacy and permissions before shipping.
+2. **Token efficiency.** Keep search local. Agents request only the facts they need through MCP. Telarmux never adds terminal history to a prompt automatically.
+3. **A lightweight Mac app.** Favor simple native code and event-driven updates. Measure memory, CPU and disk use with real terminals open and while idle.
+
+[See how we measure these priorities](Native/Telarmux/BENCHMARKS.md).
+
 ## Find your way around
 
 | [Find output across sessions](Native/Telarmux/README.md#search-and-switch) | [See agent activity](Native/Telarmux/README.md#connect-an-agent) |

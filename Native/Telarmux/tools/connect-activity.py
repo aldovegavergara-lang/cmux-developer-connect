@@ -1,5 +1,6 @@
 """Opt-in setup for lifecycle events. Preserve all unrelated CLI preferences."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -48,12 +49,19 @@ for client in dict.fromkeys(args.clients):
         base = Path(os.environ.get("XDG_CONFIG_HOME", home/".config"))
         path = base/"opencode/plugins/telarmux/tui.ts"
         data = (here/"opencode/tui.ts").read_bytes()
-        if path.is_symlink() or (path.exists() and path.read_bytes() != data):
+        if path.is_symlink():
+            raise SystemExit(f"Enlace simbólico, revisa manualmente {path}")
+        previous = path.read_bytes() if path.exists() else None
+        # Only upgrade a byte-for-byte match for the 1.0.16 connector.
+        if previous is not None and previous != data and (
+            args.remove or hashlib.sha256(previous).hexdigest() !=
+            "6dfe0fb0912de493c019f31a4cbeeb5151d7e37edc753acd83db65946382cdad"
+        ):
             raise SystemExit(f"Hay otro complemento en {path}. Se conserva sin cambios.")
         if args.remove:
             path.unlink(missing_ok=True)
-        elif not path.exists():
-            write(path, None, data)
+        else:
+            write(path, previous, data)
     else:
         if client == "codex":
             path = Path(os.environ.get("CODEX_HOME", home/".codex"))/"hooks.json"
@@ -64,6 +72,8 @@ for client in dict.fromkeys(args.clients):
         hooks = cfg.setdefault("hooks", {})
         changed = False
         for event, groups in json.loads((here/"subagents.json").read_bytes())["hooks"].items():
+            if event == "SessionEnd" and client != "codex":
+                continue
             entries = hooks.get(event, [])
             if not isinstance(entries, list):
                 raise SystemExit(f"Formato desconocido en {path}")

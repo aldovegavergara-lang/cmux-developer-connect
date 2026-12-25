@@ -21,6 +21,17 @@
           }
         ]
       }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "case \"${TELARMUX_PROFILE:-}:${TMUX_PANE:-}\" in telarmux-*:%*) \"$HOME/.local/bin/telar\" subagent 2>/dev/null || printf '{}' ;; *) printf '{}' ;; esac",
+            "timeout": 4
+          }
+        ]
+      }
     ]
   }
 }

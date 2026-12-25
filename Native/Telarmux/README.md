@@ -2,12 +2,12 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
-## Actividad en 1.0.16
+## Actividad en 1.0.17
 
 Pulsa **⇧⌘M** o abre **Colaboración**. La actividad sigue al panel seleccionado. El directorio completo queda plegado bajo **Agentes registrados**. Para volver a la terminal, cierra Colaboración.
 
 - **Agentes consultados** agrupa los encargos enviados por esta terminal mediante Telarmux en las últimas 24 horas. Cada fila muestra el nombre, el número de encargos, la hora y el tema del encargo activo o del último registrado. Pulsa la flecha para saltar a la terminal si sigue abierta. Buscar agentes, recibir solicitudes, reintentar la misma clave o enviar desde Kanban no suma consultas.
-- **Subagentes creados** muestra los avisos de inicio y fin del CLI. La sangría indica una relación explícita entre los agentes. Sin padre conocido, el subagente se muestra directamente bajo la sesión. La duración de un trabajo terminado se mide entre avisos. Si un CLI se cierra sin enviar el aviso final, el último estado conocido puede quedar visible hasta 24 horas. Los subagentes internos pueden compartir terminal.
+- **Subagentes creados** muestra los avisos de inicio y fin del CLI. La sangría indica una relación explícita entre los agentes. Sin padre conocido, el subagente se muestra directamente bajo la sesión. La duración de un trabajo terminado se mide entre avisos. Si Codex comunica el cierre de la sesión antes de que termine un hijo directo, la fila indica **Fin sin confirmar** hasta recibir el resultado. Sin eventos de cierre, el último estado conocido puede quedar visible hasta 24 horas. Los subagentes internos pueden compartir terminal.
 
 La aplicación lee el historial de consultas local sin instalar nada extra. Para registrar también los subagentes futuros, conecta los clientes que uses. Desde la carpeta de la entrega puedes ejecutar lo siguiente, omitiendo los clientes que no necesites.
 
@@ -15,7 +15,7 @@ La aplicación lee el historial de consultas local sin instalar nada extra. Para
 python3 tools/connect-activity.py codex opencode claude
 ```
 
-La herramienta agrega solo los eventos de inicio y fin a las configuraciones de [Codex](https://developers.openai.com/codex/hooks/) y [Claude Code](https://code.claude.com/docs/en/hooks#subagentstart). Guarda una copia privada antes de cambiar un archivo existente. En OpenCode instala el complemento de esta entrega y conserva cualquier versión distinta que ya esté instalada. Los conectores usan el enlace `~/.local/bin/telar` y requieren una terminal de Telarmux. Vuelve a abrir el cliente y revisa los avisos de confianza de Codex en `/hooks`. Para retirar las entradas añadidas, usa el mismo comando con `--remove`. El adaptador dedicado `telar codex` mantiene desactivada la creación de subagentes.
+La herramienta agrega los eventos de inicio y fin de subagentes a las configuraciones de [Codex](https://developers.openai.com/codex/hooks/) y [Claude Code](https://code.claude.com/docs/en/hooks#subagentstart). En Codex también agrega el evento de cierre de sesión. Guarda una copia privada antes de cambiar un archivo existente. En OpenCode instala el complemento de esta entrega o actualiza la versión original de 1.0.16. Conserva las versiones personalizadas. Los conectores usan el enlace `~/.local/bin/telar` y requieren una terminal de Telarmux. Vuelve a abrir el cliente y revisa los avisos de confianza de Codex en `/hooks`. Para retirar las entradas añadidas, usa el mismo comando con `--remove`. Para delegar desde la terminal, abre el CLI con `codex`. El adaptador dedicado `telar codex` mantiene desactivada la creación de subagentes.
 
 ## Atención y cola de tareas en 1.0.15
 

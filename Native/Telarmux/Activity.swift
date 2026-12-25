@@ -10,6 +10,7 @@ struct SessionActivity: Decodable, Equatable, Sendable {
     var status: String {
       switch state {
       case "started": L("Working")
+      case "unconfirmed": L("No completion")
       case "done": cap == nil ? L("Completed") : L("done")
       case "queued", "cancelled", "expired", "revoked": L(state)
       default: L("Activity failed")
@@ -18,6 +19,7 @@ struct SessionActivity: Decodable, Equatable, Sendable {
     var symbol: String {
       switch state {
       case "started": "gearshape.2"
+      case "unconfirmed": "questionmark.circle"
       case "done": "checkmark.circle"
       case "queued": "clock"
       case "cancelled", "revoked": "minus.circle"
@@ -28,7 +30,7 @@ struct SessionActivity: Decodable, Equatable, Sendable {
       let time = Date(timeIntervalSince1970: at).formatted(date: .omitted, time: .shortened)
       var values = [status, time]
       if let cap { values.append(cap) }
-      if state != "started", let elapsed {
+      if state != "started" && state != "unconfirmed", let elapsed {
         values.append(
           Duration.seconds(max(0, elapsed)).formatted(
             .units(allowed: [.hours, .minutes, .seconds], width: .narrow, maximumUnitCount: 2)))
@@ -212,7 +214,10 @@ struct ActivityView: View {
       Image(systemName: item.symbol).foregroundStyle(
         item.state == "started" ? w.layout.theme.accent : Color.secondary)
       VStack(alignment: .leading, spacing: 2) {
-        Text(verbatim: item.name.isEmpty ? L("Subagent") : item.name).fontWeight(.medium).lineLimit(
+        Text(
+          verbatim: item.name.isEmpty || (item.cap == nil && item.name == "default")
+            ? L("Subagent") : item.name
+        ).fontWeight(.medium).lineLimit(
           1)
         Text(verbatim: item.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
       }

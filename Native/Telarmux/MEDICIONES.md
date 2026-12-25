@@ -1,3 +1,17 @@
+# Telarmux 1.0.17 · Conectores de subagentes
+
+El 24 de diciembre de 2026 se probaron tres terminales aisladas en Apple Silicon. Se usaron los CLI reales con respuestas de modelo programadas en un servidor de pruebas local. Las delegaciones, los eventos y la vista nativa se ejecutaron en el Mac. La prueba excluye latencia y coste de proveedores externos.
+
+| Cliente | Delegación | Vista observada |
+| --- | --- | --- |
+| Codex 0.172.0 | `spawn_agent` | Subagente · Trabajando → Hecho |
+| Claude Code 2.1.358 | `Agent` | Explore · Trabajando → Hecho |
+| OpenCode 2.3.2 | sesión hija | explore · Trabajando → Hecho |
+
+Cada panel mostró su propio hijo y la duración al terminar. También se reprodujo un cierre de Codex antes de recibir el resultado del hijo y se comprobó **Fin sin confirmar**. En OpenCode se reprodujo el inicio previo a la llegada de los datos de sesión y se verificó la recuperación del nombre.
+
+El paquete local firmado ocupó 17.368 KiB. Con 10.000 encargos, 500 relevantes, la consulta local de actividad tardó 5,6 ms de mediana y 6,0 ms en el percentil 95 en una pasada. La respuesta ocupó 165 bytes. La vista no llama a un modelo.
+
 # Telarmux 1.0.16 · Actividad de la terminal
 
 Pruebas del 24 de diciembre de 2026 en Apple Silicon con perfiles privados y datos sintéticos. El paquete local firmado ocupa 17.368 KiB, 68 KiB más que 1.0.15.

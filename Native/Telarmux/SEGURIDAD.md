@@ -1,6 +1,8 @@
 # Telarmux · Seguridad y casos de uso
 
-## Actividad en 1.0.16
+## Actividad en 1.0.17
+
+El evento de cierre de Codex solo afecta a los hijos directos pendientes de la sesión indicada en el mismo panel. El identificador de sesión se resume antes de consultar SQLite. El cierre por sí solo deja el resultado sin confirmar. OpenCode vuelve a comprobar la caché local hasta tres veces cuando recibe un inicio antes que sus metadatos. Los temporizadores se cancelan al descargar el complemento.
 
 El resumen se consulta solo con el ejecutable local. No amplía las herramientas MCP. Consulta el origen exacto y descarta registros anteriores a un cambio de identidad observado desde la actualización. Los títulos de tareas, mensajes y respuestas no forman parte del resumen. La pantalla muestra hasta 64 destinos y hasta 64 subagentes por panel. Los avisos de macOS para esta vista solo indican qué panel necesita actualizarse. No contienen mensajes.
 

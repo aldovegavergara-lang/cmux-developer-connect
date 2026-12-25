@@ -54,9 +54,27 @@ pub fn record(s: &mut Store) -> Result<()> {
         return Err(INVALID);
     }
     let event: Value = serde_json::from_slice(&buf).map_err(|_| INVALID)?;
+    // Codex may close its parent process before the child has sent a
+    // final event. Never infer success or cancellation from the exit.
+    if event["hook_event_name"] == "SessionEnd" {
+        let session = key(event["session_id"].as_str().ok_or(INVALID)?)?;
+        let n =
+            s.db.execute(
+                "UPDATE child_activity SET state='unconfirmed',updated=unixepoch()
+              WHERE owner=? AND parent=? AND state='started'",
+                params![s.owner, session],
+            )
+            .map_err(|_| DB)?;
+        if n > 0 {
+            changed(&s.owner)
+        }
+        println!("{{}}");
+        return Ok(());
+    }
     let child = key(event["agent_id"].as_str().ok_or(INVALID)?)?;
     let parent = event["parent_agent_id"]
         .as_str()
+        .or_else(|| event["session_id"].as_str())
         .map(key)
         .transpose()?
         .filter(|p| p != &child);
@@ -92,7 +110,7 @@ pub fn record(s: &mut Store) -> Result<()> {
                 Some("interrupted" | "cancelled") => "cancelled",
                 _ => "done",
             };
-            tx.execute("UPDATE child_activity SET state=?,updated=unixepoch() WHERE owner=? AND child=? AND state='started'",
+            tx.execute("UPDATE child_activity SET state=?,updated=unixepoch() WHERE owner=? AND child=? AND state IN ('started','unconfirmed')",
                 params![state,s.owner,child]).map_err(|_|DB)?
         }
         _ => return Err(INVALID),

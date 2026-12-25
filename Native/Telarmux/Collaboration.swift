@@ -113,7 +113,7 @@ struct Directory: View {
   }
 
   static func locationLine(_ location: String, client: String?) -> String? {
-    client == nil ? nil : location
+    client == nil || client == location ? nil : location
   }
 
   @ViewBuilder private func current(_ pane: Pane) -> some View {

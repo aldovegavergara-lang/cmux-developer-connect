@@ -120,6 +120,7 @@ with tempfile.TemporaryDirectory() as root:
         cfg = json.loads(path.read_bytes())
         assert len(cfg["hooks"]["SubagentStart"]) == 2
         assert len(cfg["hooks"]["SubagentStop"]) == 1
+        assert ("SessionEnd" in cfg["hooks"]) == (path == codex)
         assert len(list(path.parent.glob(".telarmux-backup-*"))) == 1
     setup("--remove")
     assert not plugin.exists()

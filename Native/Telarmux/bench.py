@@ -16,6 +16,8 @@ with tempfile.TemporaryDirectory() as tmp:
     home=Path(tmp)
     (home/".zshrc").write_text("unset HISTFILE\nPROMPT='telarmux %~ ❯ '\n")
     env=dict(HOME=tmp,ZDOTDIR=tmp,SHELL="/bin/zsh",USER=os.environ["USER"],LANG="en_US.UTF-8",PATH="/usr/bin:/bin",TMPDIR=os.environ.get("TMPDIR","/tmp"))
+    if "--recovery" in sys.argv:
+        env["TELARMUX_CHECK_RECOVERY"]="1"
     if "--activity" in sys.argv:
         env["TELARMUX_CHECK_ACTIVITY"]="1"
     if "--inbox" in sys.argv:

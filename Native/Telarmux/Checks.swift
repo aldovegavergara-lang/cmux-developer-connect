@@ -32,6 +32,44 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_RECOVERY"] == "1" {
+        w.addSpace(0, "Recuperación")
+        await delay(450)
+        let original = w.layout
+        let pane = Pane.list().first { $0.tab == w.active }!
+        let alerts = Alerts.shared
+        for client in ["codex", "claude", "opencode"] {
+          for kind in ["question", "permission", "done"] {
+            let payload = "printf '\\033]7501;state=" + (kind == "done" ? "done" : "attention:kind=" + kind)
+              + ":app=" + client + "\\007'"
+            let n = alerts.samples.count
+            tm(["send-keys","-t",pane.id,payload,"Enter"])
+            await delay(500)
+            require(alerts.samples.count == n+1, client + " " + kind + " request")
+            let request = alerts.samples.last!
+            let event = request.content.userInfo["event"] as? String
+            require(event != nil && event == Pane.list().first { $0.id == pane.id }?.event,
+              "notification identifies the exact event")
+            w.select(original.tabs[0].id)
+            require(alerts.open(request.identifier, expectedEvent:event) && w.active == original.current,
+              "notification returns to source")
+            tm(["send-keys","-t",pane.id,"telar notify idle","Enter"])
+            await delay(250)
+            require(!alerts.open(request.identifier, expectedEvent:event),"ignore stale event")
+          }
+          await delay(900)
+        }
+        guard socketName.hasPrefix("telarmux-telarcheck") else { exit(2) }
+        tm(["kill-server"])
+        await delay(2200)
+        require(w.layout.current == original.current && w.layout.tabs == original.tabs,
+          "server loss keeps names and tabs")
+        require(Pane.list().contains { $0.tab == original.current && $0.identity != pane.identity },
+          "reopen current shell after server loss")
+        record("done")
+        NSApp.terminate(nil)
+        return
+      }
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_ACTIVITY"] == "1" {
         require(Directory.locationLine("Claude Code", client: "Claude Code") == nil
           && Directory.locationLine("Backend", client: nil) == nil

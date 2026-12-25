@@ -32,6 +32,55 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_STRIP"] == "1" {
+        let win = w.terminal.window!
+        let frame = win.frame
+        let client = tm(["list-clients","-F","#{client_pid}"])
+        let pane = Pane.list().first!
+        let second = tm(["split-window","-dhP","-F","#{pane_id}"])!
+        tm(["set-option","-p","-t",pane.id,"@telar-event","working:1000000"])
+        tm(["set-option","-p","-t",second,"@telar-event","permission:2000000"])
+        w.addSpace(0, "Build")
+        w.side = false
+        let tab = w.active
+        await delay(350)
+        let toggle = NSApp.mainMenu?.items.flatMap { $0.submenu?.items ?? [] }
+          .first { $0.identifier?.rawValue == "session-strip" }
+        require(toggle != nil, "window menu offers a sessions-only strip")
+        @MainActor func press() {
+          NSApp.sendAction(toggle!.action!, to: toggle!.target, from: toggle)
+        }
+        press()
+        await delay(350)
+        let panel = NSApp.windows.first { $0.identifier?.rawValue == "session-strip" }
+        require(!win.isVisible && panel?.isVisible == true && panel!.frame.width <= 64
+          && panel!.level == .floating && !panel!.isKeyWindow, "narrow nonactivating floating strip")
+        let status = SidebarActivity(w.panes).status([w.layout.tabs[0]])!
+        require(status.kind == .permission && status.pane.id == second,
+          "permission wins over working in another split")
+        record("STRIP idle")
+        await delay(3700)
+        tm(["set-option","-p","-t",second,"@telar-event","question:3000000"])
+        w.visit(status)
+        await delay(250)
+        require(!win.isVisible && w.active == tab, "stale icon never opens a different message")
+        let fresh = Pane.list().first { $0.id == second }!
+        w.visit(PaneActivity(fresh)!)
+        await delay(350)
+        require(win.isVisible && panel?.isVisible != true && win.frame == frame && !w.side
+          && w.active == pane.tab && Pane.list().contains { $0.id == second && $0.active },
+          "fresh alert restores exact window, tab and split")
+        press()
+        await delay(250)
+        press()
+        await delay(250)
+        require(win.isVisible && win.frame == frame && w.terminal.surface != nil
+          && client == tm(["list-clients","-F","#{client_pid}"]),
+          "manual restore preserves original tmux client and geometry")
+        record("done")
+        NSApp.terminate(nil)
+        return
+      }
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_ENDURANCE"] == "1" {
         guard socketName.hasPrefix("telarmux-telarcheck-"), w.layout.tabs.count == 1 else { exit(2) }
         for i in 2...30 {

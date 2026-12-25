@@ -16,6 +16,8 @@ with tempfile.TemporaryDirectory() as tmp:
     home=Path(tmp)
     (home/".zshrc").write_text("unset HISTFILE\nPROMPT='telarmux %~ ❯ '\n")
     env=dict(HOME=tmp,ZDOTDIR=tmp,SHELL="/bin/zsh",USER=os.environ["USER"],LANG="en_US.UTF-8",PATH="/usr/bin:/bin",TMPDIR=os.environ.get("TMPDIR","/tmp"))
+    if "--strip" in sys.argv:
+        env["TELARMUX_CHECK_STRIP"]="1"
     if "--recovery" in sys.argv:
         env["TELARMUX_CHECK_RECOVERY"]="1"
     if "--activity" in sys.argv:
@@ -36,6 +38,13 @@ with tempfile.TemporaryDirectory() as tmp:
                 print("first shell title ms",round(elapsed*1000),flush=True)
                 # Include title resolution, which can stall long after tmux attaches.
                 assert elapsed < 10, "startup stalled before first shell title"
+            if line.startswith("CHECK STRIP idle"):
+                first=sample(p)
+                t=time.monotonic()
+                time.sleep(3)
+                last=sample(p)
+                print("Strip MiB, idle CPU %", round(last[1],2),
+                      round(100*(last[0]-first[0])/(time.monotonic()-t),3),flush=True)
             if line.startswith("CHECK ACTIVITY events"):
                 def local_env(pane):
                     addr=sp.check_output(mux+["display-message","-p","-t",pane,"#{socket_path},#{pid},0"],text=True).strip()

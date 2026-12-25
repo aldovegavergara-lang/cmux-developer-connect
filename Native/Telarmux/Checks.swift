@@ -59,8 +59,8 @@
         var expected = initial
         for _ in 0..<125 {
           let last = expected.removeLast()
-          b.drop(last, stage: 0, before: expected[1])
-          expected.insert(last, at: 1)
+          b.drop(last, stage: 0, before: expected[2])
+          expected.insert(last, at: 2)
           await waitForBoard()
           guard b.cards.map(\.id) == expected else {record("FAIL precision"); exit(2)}
         }
@@ -79,6 +79,20 @@
         }
         require(b.cards.allSatisfy { $0.pane.isEmpty && $0.tab.isEmpty && !$0.comments.isEmpty },
           "all tasks stay unassigned and retain notes")
+        let long = BoardTask(title: "Rutas", comments: [String(repeating: "/", count: 65490)])
+        b.commit(BoardRequest(op: "save", card: long))
+        await waitForBoard()
+        guard let savedLong = b.cards.first(where: { $0.title == long.title }) else {exit(2)}
+        let payload = try! JSONEncoder().encode(BoardRequest(op: "move", card: savedLong))
+        require(payload.count < 150, "moving a long card uses only its reference")
+        b.drop(savedLong.id,stage:2)
+        await waitForBoard()
+        require(b.cards.first(where: { $0.id == savedLong.id })?.comments == long.comments,
+          "large path-heavy card survives moving")
+        let current = b.cards
+        require(!b.drop(savedLong.id,stage:0,before:-1) && b.cards == current,
+          "stale drop cannot move an unrelated task")
+        require(!b.drop(savedLong.id,stage:2) && !b.saving, "stationary drop does not write")
         record("done")
         NSApp.terminate(nil)
         return

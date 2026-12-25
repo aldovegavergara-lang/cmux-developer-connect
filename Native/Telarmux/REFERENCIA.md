@@ -30,22 +30,24 @@ Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar t
 
 ## Instalar y actualizar
 
-Telarmux 1.1.4 (compilación 23) requiere **Apple Silicon y macOS 26**. Incluye GhosttyKit, tmux y `telar`. Para abrir terminales, buscar y usar Kanban no necesitas Xcode, Rust, una cuenta de Telarmux ni un proveedor de IA.
+[**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+
+Telarmux 1.1.6 (compilación 25) requiere **Apple Silicon y macOS 26**. Incluye GhosttyKit, tmux y `telar`. Para abrir terminales, buscar y usar Kanban no necesitas Xcode, Rust, una cuenta de Telarmux ni un proveedor de IA.
 
 **Si recibiste la imagen de disco**, comprueba su procedencia. Desde la carpeta que contiene la imagen y el archivo de suma de la misma entrega, ejecuta lo siguiente.
 
 ```sh
-shasum -a 256 -c Telarmux-1.1.4-arm64.dmg.sha256
-hdiutil verify Telarmux-1.1.4-arm64.dmg
+shasum -a 256 -c Telarmux-1.1.6-arm64.dmg.sha256
+hdiutil verify Telarmux-1.1.6-arm64.dmg
 ```
 
 El primer comando debe indicar `OK` y el segundo debe terminar sin errores. La suma permite detectar cambios respecto al archivo de referencia. Comprueba quién te entregó ambos archivos. La firma es local y la imagen carece de notarización de Apple. Si el origen es dudoso o falla una comprobación, detente.
 
-1. Abre la imagen, arrastra Telarmux a **Aplicaciones** o a **Aplicaciones** de tu usuario y expulsa el volumen. Conserva una sola copia de uso diario. Mantén juntos la guía, la carpeta `guia` y `tools` si quieres consultar las capturas e instalar conectores sin conexión.
+1. Abre la imagen, arrastra Telarmux a **Aplicaciones** o a **Aplicaciones** de tu usuario y expulsa el volumen. Conserva una sola copia de uso diario. Mantén juntos la guía, las carpetas `guide` y `tools` si quieres consultar las capturas e instalar conectores sin conexión.
 2. Abre la copia instalada desde Finder. Comprueba en **Obtener información** que es la versión esperada. Si macOS pide autorización, revisa el origen antes de aprobarla y conserva activadas las protecciones del sistema.
 3. Abre una terminal nueva y ejecuta `pwd` y `command -v telar`. Prueba `telar notify question`, comprueba la burbuja en la barra y limpia la prueba con `telar notify idle`. Esto verifica la señal local aunque las notificaciones de macOS estén apagadas.
 
-**Si solo tienes el código**, la etiqueta Git `telarmux-v1.1.4` identifica las fuentes. El instalador llamado Developer Connect corresponde a otra aplicación. Sigue la [guía de compilación del repositorio](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/docs/telarmux-desarrollo.md).
+**Si solo tienes el código**, la etiqueta Git `telarmux-v1.1.6` identifica las fuentes. El instalador llamado Developer Connect corresponde a otra aplicación. Sigue la [guía de compilación del repositorio](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/docs/telarmux-desarrollo.md).
 
 **Para actualizar**, guarda el trabajo y revisa las tareas en curso. Conserva una copia de la aplicación anterior y un respaldo de los datos. Sal con **⌘Q**, sustituye la aplicación en la misma ubicación y abre la copia nueva. Comprueba las sesiones, una tarjeta y los conectores antes de retirar la copia anterior. Un servidor tmux o un receptor que ya estaba en ejecución conserva su versión. Reinicia los clientes cuando acaben su tarea. Espera a que finalice la última sesión para renovar el servidor sin interrumpir procesos.
 

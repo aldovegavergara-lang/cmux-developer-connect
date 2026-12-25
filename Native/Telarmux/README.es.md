@@ -1,6 +1,8 @@
 # Telarmux para Mac
 
-[English · 1.1.5](README.md) · Estas capturas en español muestran la versión 1.1.4. En 1.1.5 la fila superior mide 40 puntos. Para elegir el idioma de Telarmux usa **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
+[**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+
+[English · 1.1.6](README.md) · Estas capturas en español muestran la versión 1.1.4. En 1.1.5 la fila superior mide 40 puntos. Para elegir el idioma de Telarmux usa **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
 
 Trabaja en varias terminales, deja a tus agentes en segundo plano y vuelve al panel que pide tu atención. Telarmux usa Ghostty para mostrar la terminal y tmux para conservar las sesiones. Funciona en Mac con Apple Silicon y macOS 26.
 

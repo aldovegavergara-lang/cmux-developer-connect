@@ -4,15 +4,17 @@
 
 ## Install and update
 
-Version 1.1.5 (build 24) requires macOS 26 and Apple Silicon. The app includes GhosttyKit, tmux and the Rust `telar` executable. You can open terminals, search and use Kanban without a CLI account, compiler or model provider.
+[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+
+Version 1.1.6 (build 25) requires macOS 26 and Apple Silicon. The app includes GhosttyKit, tmux and the Rust `telar` executable. You can open terminals, search and use Kanban without a CLI account, compiler or model provider.
 
 **From source:** follow the [developer guide](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/docs/telarmux-development.md). The Developer Connect preview is a different product.
 
 **From a local disk image:** obtain the image and its checksum from a source you trust. Run these commands in their directory.
 
 ```sh
-shasum -a 256 -c Telarmux-1.1.5-arm64.dmg.sha256
-hdiutil verify Telarmux-1.1.5-arm64.dmg
+shasum -a 256 -c Telarmux-1.1.6-arm64.dmg.sha256
+hdiutil verify Telarmux-1.1.6-arm64.dmg
 ```
 
 Expect `OK` and successful verification. Both checks validate integrity against the supplied data. They cannot establish who provided the files. The app has an ad hoc signature and has not been notarized by Apple. Stop if verification fails or the origin is unclear.

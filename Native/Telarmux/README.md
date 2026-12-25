@@ -1,8 +1,10 @@
 # Telarmux for Mac
 
+[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+
 [Install or update](REFERENCE.md#install-and-update) · [Agent setup](#connect-an-agent) · [Keyboard shortcuts](#keyboard-shortcuts) · [Troubleshooting](REFERENCE.md#troubleshooting) · [Security](SECURITY.md) · [Benchmarks](BENCHMARKS.md) · [Español](README.es.md)
 
-Telarmux 1.1.5 combines a native Ghostty terminal with persistent tmux sessions. You can run any shell or CLI. Agent registration, notifications and delegation are optional. The local build requires Apple Silicon and macOS 26.
+Telarmux 1.1.6 combines a native Ghostty terminal with persistent tmux sessions. You can run any shell or CLI. Agent registration, notifications and delegation are optional. The local build requires Apple Silicon and macOS 26.
 
 ![The Storefront project with two tabs and six sample tests in a terminal](guide/terminal.png)
 

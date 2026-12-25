@@ -90,12 +90,12 @@ flowchart LR
 
 ## Package a verified build
 
-Update the marketing and build versions in the build script, the package filename and both the guide and gallery version text. Keep sample data synthetic. Test the actual release executable before packaging. The packager rejects instrumented copies.
+Update the marketing and build versions in the build script, the guide and the gallery version text. Keep sample data synthetic. Test the actual release executable before packaging. The packager derives the filename from the app version, rejects instrumented copies and checks for local files and build paths. Verify the release tree and the final mounted volume separately. Review screenshots and release notes for private data before publishing.
 
 ```sh
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/delivery"
 python3 Native/Telarmux/check_guide.py "$OUT/delivery"
-(cd "$OUT/delivery" && shasum -a 256 -c Telarmux-1.1.5-arm64.dmg.sha256)
+(cd "$OUT/delivery" && shasum -a 256 -c Telarmux-1.1.6-arm64.dmg.sha256)
 ```
 
 Mount the image read-only, verify the app signature, run the guide checker against the mounted volume and open the offline tour. The delivery carries one English screenshot set. The Spanish material stays in the repository. Keep test profiles, personal data, credentials and transcripts out of commits and packages.

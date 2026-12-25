@@ -7,7 +7,11 @@ No es una versión oficial de Manaflow. Base upstream:
 
 [English](README.md) · [Documentación original](README.upstream.md)
 
-## Telarmux 1.1.5 para Mac
+## Telarmux 1.1.6 para Mac
+
+[**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+
+La imagen tiene firma local y carece de notarización de Apple. [Verifica la descarga antes de instalar](Native/Telarmux/REFERENCIA.md#instalar-y-actualizar).
 
 **Telarmux** es la aplicación de terminal local de este repositorio. En Mac con Apple Silicon y macOS 26 puedes agrupar sesiones, buscar en el historial, ver alertas y organizar tareas sin configurar un agente. La colaboración mediante MCP es opcional. El instalador de Developer Connect que aparece más abajo corresponde a otra aplicación.
 

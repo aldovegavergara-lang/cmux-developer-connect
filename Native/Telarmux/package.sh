@@ -12,7 +12,7 @@ if LC_ALL=C grep -aq 'CHECK SAMPLE' "$app/Contents/MacOS/Telarmux"; then exit 2;
 stage=$(mktemp -d "$out/pack.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$dest"
-ditto --noextattr --norsrc "$app" "$stage/Telarmux.app"
+ditto --noextattr --norsrc --noacl "$app" "$stage/Telarmux.app"
 ln -s /Applications "$stage/Applications"
 for folder in "$stage" "$dest"; do
   # Keep a single offline image set. The Spanish archive stays available in Git.
@@ -21,9 +21,9 @@ for folder in "$stage" "$dest"; do
     sed -E "s@\]\((README.es|REFERENCIA|SEGURIDAD|MEDICIONES)\.md\)@]($archive/\1.md)@g" "$doc" > "$folder/$doc"
   done
   mkdir -p "$folder/guide" "$folder/tools/opencode"
-  cp guide/*.png guide/index.html "$folder/guide/"
-  cp tools/opencode/tui.ts "$folder/tools/opencode/"
-  cp tools/subagents.json tools/connect-activity.py "$folder/tools/"
+  cp -X guide/*.png guide/index.html "$folder/guide/"
+  cp -X tools/opencode/tui.ts "$folder/tools/opencode/"
+  cp -X tools/subagents.json tools/connect-activity.py "$folder/tools/"
 done
 python3 check_guide.py "$stage"
 python3 tools/check-release.py "$stage"

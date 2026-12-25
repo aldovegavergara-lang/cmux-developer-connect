@@ -8,7 +8,7 @@ Para **instalar** una entrega ya compilada, sigue [Instalar y actualizar](../Nat
 
 | Objetivo | Referencia |
 | --- | --- |
-| Reproducir la entrega 1.1.4, compilación 23 | Etiqueta `telarmux-v1.1.4`, commit `40d5237e4b` |
+| Reproducir la entrega 1.1.6, compilación 25 | Etiqueta `telarmux-v1.1.6` |
 | Trabajar con las últimas instrucciones y el código integrado del fork | Rama `developer-connect` |
 | Probar solo el motor de memoria | [Compilar y comprobar Rust](../Native/AgentMemory/README.es.md#compilar-y-comprobar) |
 
@@ -21,7 +21,7 @@ Usa un Mac Apple Silicon con macOS 26, Xcode completo con Metal, Git, Python 3, 
 ```sh
 git clone --branch developer-connect https://github.com/aldovegavergara-lang/cmux-developer-connect.git
 cd cmux-developer-connect
-git switch --detach telarmux-v1.1.4
+git switch --detach telarmux-v1.1.6
 git rev-parse --short=10 HEAD
 python3 scripts/verify-local.py
 ```
@@ -116,7 +116,7 @@ flowchart LR
 ```sh
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/entrega"
 python3 Native/Telarmux/check_guide.py "$OUT/entrega"
-(cd "$OUT/entrega" && shasum -a 256 -c Telarmux-1.1.4-arm64.dmg.sha256)
+(cd "$OUT/entrega" && shasum -a 256 -c Telarmux-1.1.6-arm64.dmg.sha256)
 ```
 
-Monta la imagen en modo de solo lectura, verifica la firma y abre la galería sin conexión antes de distribuir. En la imagen, la guía se llama `Guia.md`. El manual técnico del repositorio y las herramientas de desarrollo quedan fuera del paquete. No incluyas perfiles personales, credenciales, bases de datos ni conversaciones en una entrega.
+Monta la imagen en modo de solo lectura, verifica la firma y abre la galería sin conexión antes de distribuir. En la imagen, la guía en inglés se llama `README.md`. El manual técnico del repositorio y las herramientas de desarrollo quedan fuera del paquete. No incluyas perfiles personales, credenciales, bases de datos ni conversaciones en una entrega.

@@ -32,6 +32,46 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_EXPERIENCE"] == "1" {
+        let win = w.terminal.window!
+        let client = tm(["list-clients", "-F", "#{client_pid}"])
+        @MainActor func searchFromMenu() async {
+          let item = NSApp.mainMenu?.items.flatMap { $0.submenu?.items ?? [] }
+            .first { $0.keyEquivalent == "k" && $0.keyEquivalentModifierMask == .command }
+          if let item { NSApp.sendAction(item.action!, to: item.target, from: item) }
+          await delay(200)
+          require(w.finding && win.firstResponder is NSTextView, "search focuses its own editor")
+        }
+        w.openBoard()
+        await delay(250)
+        let before = w.active
+        await searchFromMenu()
+        type("sin-resultado-zz")
+        await delay(190)
+        type("\u{1b}")
+        await delay(220)
+        require(!w.finding && w.showingBoard && w.terminal.covered && w.active == before,
+          "Escape dismisses only the search, preserving Kanban")
+        w.focus()
+        await searchFromMenu()
+        type("\u{1b}")
+        await delay(200)
+        require(!w.finding && win.firstResponder === w.terminal, "Escape restores the terminal focus")
+        w.addSpace(0, "Café del Sur")
+        let target = w.active
+        w.select(before)
+        await searchFromMenu()
+        type("cafe del")
+        await delay(280)
+        type("\r")
+        await delay(250)
+        require(w.active == target && !w.finding, "accent-insensitive search goes to the right session")
+        require(client != nil && client == tm(["list-clients", "-F", "#{client_pid}"]),
+          "returning from search preserves the attached tmux client")
+        record("done")
+        NSApp.terminate(nil)
+        return
+      }
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_STRIP"] == "1" {
         let win = w.terminal.window!
         let frame = win.frame

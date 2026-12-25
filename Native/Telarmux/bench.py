@@ -16,6 +16,8 @@ with tempfile.TemporaryDirectory() as tmp:
     home=Path(tmp)
     (home/".zshrc").write_text("unset HISTFILE\nPROMPT='telarmux %~ ❯ '\n")
     env=dict(HOME=tmp,ZDOTDIR=tmp,SHELL="/bin/zsh",USER=os.environ["USER"],LANG="en_US.UTF-8",PATH="/usr/bin:/bin",TMPDIR=os.environ.get("TMPDIR","/tmp"))
+    if "--experience" in sys.argv:
+        env["TELARMUX_CHECK_EXPERIENCE"]="1"
     if "--strip" in sys.argv:
         env["TELARMUX_CHECK_STRIP"]="1"
     if "--recovery" in sys.argv:
@@ -129,7 +131,8 @@ with tempfile.TemporaryDirectory() as tmp:
                     for c in clients:c.stdin.close()
                     for c in clients:c.wait(timeout=3)
         assert p.wait(timeout=3)==0
-        if "--strip" in sys.argv:assert done,"app exited before manual restore"
+        if "--strip" in sys.argv or "--experience" in sys.argv:
+            assert done,"app exited before the last check"
     finally:
         if p.poll() is None:p.terminate()
         sp.run(mux+["kill-server"],capture_output=True)

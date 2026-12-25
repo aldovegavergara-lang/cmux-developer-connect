@@ -1,12 +1,12 @@
 # Telarmux for Mac
 
-These sources build **1.1.9** (build 28). The older 1.1.6 installer lacks these dependency updates.
+These sources build **1.2.0** (build 29). The older 1.1.6 installer lacks these dependency updates.
 
 [**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
 [Install or update](REFERENCE.md#install-and-update) · [Agent setup](#connect-an-agent) · [Keyboard shortcuts](#keyboard-shortcuts) · [Troubleshooting](REFERENCE.md#troubleshooting) · [Security](SECURITY.md) · [Benchmarks](BENCHMARKS.md) · [Español](README.es.md)
 
-Telarmux 1.1.6 combines a native Ghostty terminal with persistent tmux sessions. You can run any shell or CLI. Agent registration, notifications and delegation are optional. The local build requires Apple Silicon and macOS 26.
+Telarmux combines a native Ghostty terminal with persistent tmux sessions. You can run any shell or CLI. Agent registration, notifications and delegation are optional. The local build requires Apple Silicon and macOS 26.
 
 ![The Storefront project with two tabs and six sample tests in a terminal](guide/terminal.png)
 
@@ -49,6 +49,18 @@ Press **⌘J** to visit permissions first, then questions, other alerts, finishe
 | No badge | Idle or no signal | `telar notify idle` |
 
 [Set up macOS notifications and client hooks](REFERENCE.md#notifications-and-subagents)
+
+## Inspect automations
+
+Open **Window → Automations** and choose **Active** or **Paused**. Expand a task to see its schedule, last run and available history. Select **Instructions** or an individual run with a disclosure arrow to read its text locally. Refresh with the circular arrow. Close the drawer with ×.
+
+![A scheduled task and its recent runs beside a live terminal](guide/automations.png)
+
+- **Codex** shows up to ten recent records and the count still stored locally. A follow-up may have a last run without a recorded count. Pending review and archived describe review state. Edit schedules in Codex.
+- **OpenCode** shows its run counter and latest outcome when available. **Pause** and **Resume** change the schedule via the OpenCode CLI. Re-enabling a schedule can allow future runs to consume tokens. If the change is unconfirmed, check OpenCode before retrying.
+- **Other sources** opens ChatGPT tasks or locates Claude definitions in Finder. Check the current status in Claude. Deleted tasks can leave files behind.
+
+[Data sources, privacy and limits](REFERENCE.md#automation-sources)
 
 ## Organize tasks
 

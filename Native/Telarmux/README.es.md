@@ -1,10 +1,10 @@
 # Telarmux para Mac
 
-Estas fuentes generan **1.1.9** (compilación 28). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
+Estas fuentes generan **1.2.0** (compilación 29). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
 
 [**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
-[English · 1.1.6](README.md) · La galería muestra la interfaz en inglés. Para elegir el idioma de Telarmux usa **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
+[English](README.md) · La galería muestra la interfaz en inglés. Para elegir el idioma de Telarmux usa **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
 
 Trabaja en varias terminales, deja a tus agentes en segundo plano y vuelve al panel que pide tu atención. Telarmux usa Ghostty para mostrar la terminal y tmux para conservar las sesiones. Funciona en Mac con Apple Silicon y macOS 26.
 
@@ -96,6 +96,18 @@ En el ejemplo, pulsa **Pa** para volver al panel de Payments. La mano indica que
 | Sin símbolo | La sesión está en reposo o el cliente no informó de su estado. |
 
 **⌘J** recorre primero los permisos, luego las preguntas, los demás avisos y las tareas terminadas. Haz clic derecho en la sesión y elige **Marcar como leído** para descartar solo ese aviso. [Configurar las notificaciones de macOS](REFERENCIA.md#avisos-nativos).
+
+## Consultar automatizaciones
+
+Abre **Ventana → Automatizaciones**. Elige **Activas** o **En pausa** y despliega una fila para ver horario, última ejecución y registros disponibles. Las instrucciones y los resúmenes se leen al desplegarlos. La flecha circular actualiza la lista.
+
+![Detalle de una automatización junto a la terminal](guide/automations.png)
+
+Codex muestra el número de registros conservados y hasta diez recientes. Los seguimientos pueden carecer de historial. «Archivada» y «Pendiente de revisión» describen la revisión. Para editar el horario usa Codex.
+
+OpenCode muestra el contador y el último resultado disponible. **Pausar** y **Reanudar** modifican la programación mediante la CLI de OpenCode. Las próximas ejecuciones pueden consumir tokens. Comprueba el estado en OpenCode si un cambio queda sin confirmar.
+
+En **Otras fuentes** puedes abrir las tareas de ChatGPT o localizar archivos de Claude. Confirma el estado en Claude porque los archivos pueden persistir tras borrar la tarea.
 
 ## Organizar tareas
 

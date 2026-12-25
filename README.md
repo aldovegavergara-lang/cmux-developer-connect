@@ -6,13 +6,13 @@
 
 Apple Silicon · macOS 26 · Swift · Ghostty · tmux · Rust · SQLite FTS5
 
-These sources build **1.1.9** (build 28). The older 1.1.6 installer lacks these dependency updates.
+These sources build **1.2.0** (build 29). The older 1.1.6 installer lacks these dependency updates.
 
 [**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
 [**Start here**](Native/Telarmux/README.md) · [Install](Native/Telarmux/REFERENCE.md#install-and-update) · [Build](docs/telarmux-development.md) · [MCP](Native/AgentMemory/README.md) · [Dependencies](docs/dependencies.md) · [Agent index](llms.txt) · [Español](README.es.md)
 
-[![Telarmux 1.1.9 with a unified title bar, terminal tabs and live session badges](Native/Telarmux/guide/terminal.png)](Native/Telarmux/README.md)
+[![Telarmux 1.2.0 with a unified title bar, terminal tabs and live session badges](Native/Telarmux/guide/terminal.png)](Native/Telarmux/README.md)
 
 </div>
 
@@ -41,6 +41,8 @@ When trade-offs arise, we make decisions in this order.
 | --- | --- |
 | [![Kanban board with linked and personal tasks](Native/Telarmux/guide/kanban.png)](Native/Telarmux/guide/kanban.png) | [![Permission and question badges on the compact sidebar](Native/Telarmux/guide/compact.png)](Native/Telarmux/guide/compact.png) |
 | Queue a request or keep the task local. | **⌘J** takes you to the original pane. |
+
+Open **Window → [Automations](Native/Telarmux/README.md#inspect-automations)** to check local schedules, review recent runs or pause an OpenCode automation. The terminal stays in view.
 
 ## For coding agents
 

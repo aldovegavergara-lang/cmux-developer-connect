@@ -259,15 +259,32 @@ enum NameTarget: Hashable {
   @Published private(set) var naming: NameTarget?
   @Published var finding = false { didSet { if finding { naming = nil } } }
   var lastAttention: String?
-  @Published var drawer = false { didSet { if drawer && showingBoard { focus() } } }
+  @Published private(set) var automations = false
+  @Published var drawer = false {
+    didSet {
+      if drawer { automations = false }
+      if drawer && showingBoard { focus() }
+    }
+  }
+  func toggleAutomations() {
+    if !automations {
+      guard board.draft == nil && !board.saving else { return }
+      drawer = false
+      settings = false
+      focus()
+    }
+    automations.toggle()
+    terminal.window?.makeFirstResponder(terminal)
+  }
   @Published private(set) var showingBoard = false
   let board = TaskBoard()
   let activity = ActivityFeed()
   @Published var narrow = false
-  var compactSidebar: Bool { narrow && (drawer || showingBoard) && naming == nil }
+  var compactSidebar: Bool { narrow && (drawer || automations || showingBoard) && naming == nil }
 
   func toggleSidebar() {
     if compactSidebar {
+      automations = false
       drawer = false
       focus()
       side = true
@@ -281,6 +298,7 @@ enum NameTarget: Hashable {
     if !drawer && !finding && naming == nil { terminal.window?.makeFirstResponder(terminal) }
   }
   func openBoard() {
+    automations = false
     finding = false
     drawer = false
     naming = nil
@@ -520,6 +538,7 @@ enum NameTarget: Hashable {
     if let (g, _, _) = layout.location { beginName(.newSession(layout.groups[g].id)) }
   }
   func beginName(_ target: NameTarget) {
+    automations = false
     if showingBoard { focus() }
     finding = false
     settings = false

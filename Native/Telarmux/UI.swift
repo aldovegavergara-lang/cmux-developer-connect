@@ -459,7 +459,7 @@ struct MainView: View {
             }.padding(.horizontal, 10).padding(.vertical, 4)
           }
           Host().frame(maxWidth: .infinity, maxHeight: .infinity)
-        }.frame(minWidth: w.drawer ? 270 : 320)
+        }.frame(minWidth: (w.drawer || w.automations) ? 270 : 320)
           .allowsHitTesting(!w.showingBoard)
           .accessibilityHidden(w.showingBoard)
           .overlay {
@@ -467,6 +467,8 @@ struct MainView: View {
           }
         if w.drawer {
           Directory(w: w)
+        } else if w.automations {
+          AutomationDrawer(w: w)
         }
       }
       // The rail is only 44 points wide. Keep the whole expanded button clickable

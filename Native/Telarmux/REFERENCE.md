@@ -4,7 +4,7 @@
 
 ## Install and update
 
-These sources build **1.1.9** (build 28). The older 1.1.6 installer lacks these dependency updates.
+These sources build **1.2.0** (build 29). The older 1.1.6 installer lacks these dependency updates.
 
 [**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
@@ -34,6 +34,23 @@ Expect `OK` and successful verification. Both checks validate integrity against 
 - **Finder.** Right-click a pane, tab or session for its local directory. For an SSH connection this is the local client's directory.
 - **Appearance.** The bottom-left gear opens Graphite, Fjord, Mocha and Daylight, text size and cursor shape. Themes change the window, selection, cursor, tmux pane borders and 16 ANSI colors. Programs that draw their own RGB or extended terminal colors retain those colors.
 - **Pasting.** Multiline text or control characters trigger confirmation. Esc cancels. Closing a pane can end its processes. Quitting the window manager leaves tmux running.
+
+## Automation sources
+
+The drawer reads a snapshot when opened, refreshed or changed. Closing it releases the view. There is no timer, model call, MCP tool, cloud sync or second scheduler. Up to 200 active and paused entries per local provider are displayed, active first. The status comes from saved configuration. A scheduled entry does not guarantee a running scheduler.
+
+| Source | What Telarmux reads | Where to manage it |
+| --- | --- | --- |
+| Codex | The local production profile in `$CODEX_HOME/sqlite/codex.db`, defaulting to `~/.codex`. The development database is excluded. | Scheduled in Codex |
+| OpenCode | The local `opencode/opencode.db` under `XDG_DATA_HOME` or `~/.local/share`. | OpenCode for editing, Telarmux for pause and resume when the API is enabled |
+| Claude | Up to 200 directory entries in `scheduled-tasks` under `CLAUDE_CONFIG_DIR` or `~/.claude`. Finder can reveal an existing SKILL.md. | [Claude Desktop](https://code.claude.com/docs/en/desktop-scheduled-tasks) |
+| ChatGPT | No credentials, cookies or cloud task data. The link opens the provider in your browser. | [Scheduled tasks](https://help.openai.com/en/articles/10291617-tasks-in-chatgpt) |
+
+Environment overrides must be absolute and visible to the app. Missing stores are empty. Unreadable stores or unsupported inventory schemas show a warning. The formats are provider-owned and may change. Use the refresh button after an external edit.
+
+The helper opens local databases read-only. The inventory omits prompts, scripts and outputs. Opening one row loads its schedule and available run metadata. Codex counts retained records, which can include pending work or separate targets. It does not establish a lifetime success count. The latest ten are ordered by creation time. Select an available summary or instructions to display up to 16,384 Unicode scalars of plain text. OpenCode uses its own counter and outcome. Shell commands, scripts, raw output and archived messages stay outside this view.
+
+**Changing a schedule.** Only an explicit pause or resume calls the experimental [OpenCode API](https://opencode.ai/docs/openapi.json). The helper checks the current task ID, state and update time, calls the installed CLI and reads the state again. No automatic retry. OpenCode may start its own service. If its feature is disabled, Telarmux leaves its settings alone. The local CLI equivalent of opening the inventory is `telar automations`. Its output can contain private task names and identifiers.
 
 ## Notifications and subagents
 
@@ -123,6 +140,8 @@ Save a linked card and reopen it. Select a matching topic. **Send to agent** req
 Pausing, removing or replacing a registration revokes its requests. After editing a registration, reconnect the client. Review active jobs before changing a receiver. Direct peer requests have a five-minute deadline. A retry must keep the original key, recipient, topic and text.
 
 ## Backup and recovery
+
+Reopening a surviving tmux client reconnects to the same running process. After server loss, Telarmux restores the saved layout with fresh shells. Selecting a tab never sends a CLI resume command or replays terminal input. The Resume action under Automations applies only to the selected OpenCode schedule.
 
 In Finder press **⇧⌘G** and enter `~/Library/Application Support/Telarmux`.
 

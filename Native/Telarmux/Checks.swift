@@ -32,6 +32,65 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_AUTOMATIONS"] == "1" {
+        let win = w.terminal.window!
+        let client = tm(["list-clients", "-F", "#{client_pid}"])
+        guard let menu = NSApp.windowsMenu,
+          let entry = menu.items.first(where: { $0.title == L("Automations") }) else { exit(2) }
+        func toggle() { menu.performActionForItem(at: menu.index(of: entry)) }
+        let original = w.terminal.frame.width
+        let tab = w.active
+        toggle()
+        await delay(500)
+        require(w.automations && !w.drawer && w.terminal.frame.width < original,
+          "Window menu opens Automations next to the terminal")
+        let snapshot = AutomationSnapshot.load()
+        require(snapshot?.codex?.count == 3 && snapshot?.opencode?.count == 2,
+          "Codex and OpenCode profiles stay separate")
+        require(snapshot?.claude.count == 1 && snapshot?.codex?.first?.followUp == true,
+          "Claude definitions stay outside active counts and follow-ups are identified")
+        let detail = RunDetail.read(RunDetail.self, args: ["codex","b","2"])
+        require(detail?.count == 12 && detail?.runs?.count == 10 &&
+          detail?.runs?.first?.status == "PENDING_REVIEW", "drawer reads latest ten and retained count")
+        require(RunDetail.read(RunDetail.self, args: ["codex","a","1"])?.count == nil &&
+          RunDetail.read(RunDetail.self, args: ["opencode","aut_x","4"])?.count == 0,
+          "distinguish missing history from zero")
+        record("AUTOMATIONS idle")
+        await delay(3500)
+        let size = win.contentView!.bounds.size
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+          let event = NSEvent.mouseEvent(with: kind,
+            location: NSPoint(x: size.width - 165, y: size.height - 205), modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
+            context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+          NSApp.sendEvent(event)
+          await delay(80)
+        }
+        await delay(400)
+        record("AUTOMATIONS details")
+        await delay(700)
+        win.setContentSize(NSSize(width: 840, height: 465))
+        await delay(350)
+        require(w.compactSidebar && w.terminal.frame.width >= 270, "narrow drawer keeps the terminal visible")
+        record("AUTOMATIONS narrow")
+        await delay(600)
+        w.toggleDirectory()
+        require(!w.automations && w.drawer, "collaboration and automations share one drawer")
+        toggle()
+        require(w.automations && !w.drawer, "opening automations closes collaboration")
+        w.openBoard()
+        require(w.showingBoard && !w.automations, "Kanban releases the drawer")
+        w.focus()
+        toggle()
+        await delay(180)
+        toggle()
+        await delay(150)
+        require(!w.automations && w.active == tab && win.firstResponder === w.terminal &&
+          tm(["list-clients", "-F", "#{client_pid}"]) == client, "close keeps client, tab and focus")
+        record("done")
+        NSApp.terminate(nil)
+        return
+      }
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_EXPERIENCE"] == "1" {
         let win = w.terminal.window as! MainWindow
         let client = tm(["list-clients", "-F", "#{client_pid}"])

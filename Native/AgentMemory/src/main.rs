@@ -1,5 +1,6 @@
 mod activity;
 mod answer;
+mod automations;
 mod board;
 mod codex;
 mod kanban;
@@ -37,6 +38,9 @@ fn run() -> Result<()> {
     else {
         return Err("missing_home");
     };
+    if args.first().is_some_and(|a| a == "automations") {
+        return automations::cli(&home, &args[1..]);
+    }
     let root = home.join("Library/Application Support/Telarmux/Memory");
     if matches!(
         args.first().map(String::as_str),

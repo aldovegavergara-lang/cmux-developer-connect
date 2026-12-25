@@ -113,6 +113,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     }
     let windows = menu(L("Window"))
     NSApp.windowsMenu = windows
+    item(windows, "Automations", "") { self.w.toggleAutomations() }
     let stripItem = windows.addItem(withTitle: L("Sessions only"), action: #selector(toggleStrip),
       keyEquivalent: "")
     stripItem.target = self

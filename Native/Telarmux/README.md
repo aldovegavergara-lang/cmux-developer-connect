@@ -1,12 +1,12 @@
 # Telarmux for Mac
 
-These sources build **1.1.8** (build 27). The older 1.1.6 installer lacks these dependency updates.
+**Stable release · 1.3.2 · Build 32**
 
-[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+[**Download Telarmux 1.3.2 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg.sha256)
 
 [Install or update](REFERENCE.md#install-and-update) · [Agent setup](#connect-an-agent) · [Keyboard shortcuts](#keyboard-shortcuts) · [Troubleshooting](REFERENCE.md#troubleshooting) · [Security](SECURITY.md) · [Benchmarks](BENCHMARKS.md) · [Español](README.es.md)
 
-Telarmux 1.1.6 combines a native Ghostty terminal with persistent tmux sessions. You can run any shell or CLI. Agent registration, notifications and delegation are optional. The local build requires Apple Silicon and macOS 26.
+Telarmux combines a native Ghostty terminal with persistent tmux sessions. You can run any shell or CLI. Agent registration, notifications and delegation are optional. The local build requires Apple Silicon and macOS 26.
 
 ![The Storefront project with two tabs and six sample tests in a terminal](guide/terminal.png)
 
@@ -25,19 +25,19 @@ All screenshots use synthetic sessions and output. Open [guide/index.html](guide
 
 Press **⌘K** and type part of a session name, tab title or terminal line. The search ignores accents. Arrow keys select a result. Return opens the session or enters tmux copy mode on that line. Press **q** to resume typing in the shell. Esc dismisses search and preserves an open Kanban draft.
 
-![Inventory matches a session and a line in Catalog tests](guide/search.png)
+![Inventory matches a session and a line of terminal output](guide/search.png)
 
 Search reads the screen and up to 5,000 retained rows per pane. Interactive programs using an alternate screen may leave no searchable history. Agent memory is separate.
 
 ## Respond to alerts
 
-**⌘B** reduces the sidebar to [initials and status badges](guide/compact.png). For a floating strip over another application, choose **Window → Show sessions only**. Drag the handle to move it. Click an initial to return to a session or use the arrows to restore the window.
+**⌘B** reduces the sidebar to [initials and status badges](guide/compact.png). For a floating strip over another application, choose **Window → Show sessions only**. Drag the handle to move it. Click an initial to return to its session or use the arrows to restore the window. A dot on the arrows means a Kanban reply is ready. Right-click the arrows to choose a card.
 
-| Strip | Attention inbox |
+| Strip | Session badges |
 | --- | --- |
-| <img src="guide/strip.png" width="54" alt="Floating strip with six sessions"> | <img src="guide/inbox.png" width="640" alt="Permission and question in the Attention inbox"> |
+| <img src="guide/strip.png" width="54" alt="Floating strip with seven sessions"> | <img src="guide/compact.png" width="640" alt="Pending requests on the compact sidebar"> |
 
-Press **⌘J** to visit permissions first, then questions, other alerts, finished work and cards awaiting review. Click a notification to focus the original pane. You still decide how to answer in the terminal. Marking an event as read only dismisses that event.
+Press **⌘J** to visit permissions first, then questions, other alerts, finished work and cards awaiting review. Click a notification to focus the original pane. You still decide how to answer in the terminal. Right-click a session with an alert and choose **Mark as read** to dismiss just that event. Opening a completion clears it automatically.
 
 | Badge | Meaning | Example signal from a CLI hook |
 | --- | --- | --- |
@@ -50,6 +50,30 @@ Press **⌘J** to visit permissions first, then questions, other alerts, finishe
 
 [Set up macOS notifications and client hooks](REFERENCE.md#notifications-and-subagents)
 
+## Resume a conversation
+
+Follow the [one-time setup](REFERENCE.md#set-up-resume-on-a-new-mac) for each Mac. Open a new Telarmux terminal and use Codex, Claude Code or OpenCode as usual. Codex Resume works without a prompt hook. Keep one main conversation per tab for independent recovery.
+
+![Resume at the top right, with passive indicators beside three synthetic sessions](guide/resume.png)
+
+- **Still running** — Telarmux reconnects to the live tmux process. The Resume button stays hidden.
+- **After a cold restart** — Select a session with the orange arrow, then the tab you want. Hover over **Resume** to check the provider, conversation or local session name and last activity. Only pressing **Resume** launches the saved conversation.
+- **After a click** — The CLI opens in a zoomed pane at the saved directory. The original shell keeps any unsubmitted text. Exit the resumed CLI to return to the shell.
+
+A missing conversation, CLI or directory can prevent recovery. Selecting tabs, opening the floating strip, waking the Mac and receiving notifications never send a prompt. The provider may charge for activity after you resume. [Recovery and limits](REFERENCE.md#manual-cli-resume)
+
+## Inspect automations
+
+Open **Window → Automations** and choose **Active** or **Paused**. Expand a task to see its schedule, last run and available history. Select **Instructions** or an individual run with a disclosure arrow to read its text locally. Refresh with the circular arrow. Close the drawer with ×.
+
+![A scheduled task and its recent runs beside a live terminal](guide/automations.png)
+
+- **Codex** shows up to ten recent records and the count still stored locally. A follow-up may have a last run without a recorded count. Pending review and archived describe review state. Edit schedules in Codex.
+- **OpenCode** shows its run counter and latest outcome when available. **Pause** and **Resume** change the schedule via the OpenCode CLI. Re-enabling a schedule can allow future runs to consume tokens. If the change is unconfirmed, check OpenCode before retrying.
+- **Other sources** opens ChatGPT tasks or locates Claude definitions in Finder. Check the current status in Claude. Deleted tasks can leave files behind.
+
+[Data sources, privacy and limits](REFERENCE.md#automation-sources)
+
 ## Organize tasks
 
 Open **Kanban → New task**, enter a title and press **⌘S**. [No session](guide/task.png) is the default. Plan personal tasks, add dates, comments and subtasks, drag cards between columns or switch to Timeline. The same sidebar button returns to the terminal.
@@ -58,7 +82,7 @@ Open **Kanban → New task**, enter a title and press **⌘S**. [No session](gui
 
 **Example.** Create “Review the checkout message” without a session. When you want a second opinion, add “The phone field is optional. Suggest a hint in ten words or fewer.” Link a registered pane, save and reopen the card. Choose **Send to agent** or **Add to queue**, then choose a topic. Linking or moving a card alone sends nothing.
 
-The card moves to **In progress** when accepted and **In review** when a reply arrives. Open it from Attention, check the suggestion and move the card to **Done** yourself. A dedicated text receiver gets the title and description, up to 960 bytes combined including the separator. Comments and subtasks stay local.
+The card moves to **In progress** when accepted and **In review** when a reply arrives. A dot on Kanban marks replies awaiting review. Right-click Kanban to choose a reply, or use **⌘J** after terminal alerts. Check the suggestion and move the card to **Done** yourself. A dedicated text receiver gets the title and description, up to 960 bytes combined including the separator. Comments and subtasks stay local.
 
 [Queue order and cancellation](REFERENCE.md#task-delivery) · [Board at minimum width](guide/small.png)
 
@@ -76,7 +100,7 @@ The card moves to **In progress** when accepted and **In review** when a reply a
 
 **Available** means the receiver is listening. Each request starts a fresh turn. Ctrl+C stops the receiver. To accept requests in a supported interactive Codex thread instead, start it with `telar codex`. That thread keeps its existing context.
 
-![Catalog QA contacted Payments twice and has two sample subagents](guide/agents.png)
+![Pane 1 contacted API %1 twice and has two sample subagents](guide/agents.png)
 
 **Agents contacted** groups outgoing requests from the selected pane. **Subagents created** lists child activity reported by client connectors. An agent's written instructions guide its replies. Configure actual permissions in the CLI.
 

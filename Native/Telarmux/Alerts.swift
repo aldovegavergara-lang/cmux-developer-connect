@@ -47,9 +47,17 @@ struct PaneActivity {
 
 struct SidebarActivity {
   private let byTab: [String: PaneActivity]
-  init(_ panes: [Pane]) {
-    byTab = Dictionary(panes.compactMap(PaneActivity.init).map { ($0.pane.tab, $0) },
-      uniquingKeysWith: PaneActivity.preferred)
+  init(_ panes: [Pane], reviewed: [String: String]?) {
+    var statuses = [String: PaneActivity]()
+    for pane in panes {
+      guard let item = PaneActivity(pane), reviewed?[item.target] != pane.event else { continue }
+      if let previous = statuses[pane.tab] {
+        statuses[pane.tab] = PaneActivity.preferred(previous, item)
+      } else {
+        statuses[pane.tab] = item
+      }
+    }
+    byTab = statuses
   }
   func status(_ tabs: [Tab]) -> PaneActivity? {
     tabs.compactMap { byTab[$0.id] }.reduce(nil) { best, next in
@@ -169,7 +177,6 @@ struct SidebarActivity {
       w.layout.tabs.contains(where: { $0.id == pane.tab }) else { return false }
     (NSApp.delegate as? Delegate)?.restoreStrip()
     w.settings = false
-    w.inboxOpen = false
     w.drawer = false
     w.reveal(pane)
     w.terminal.window?.deminiaturize(nil)

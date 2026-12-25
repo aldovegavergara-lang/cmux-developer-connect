@@ -30,17 +30,17 @@ Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar t
 
 ## Instalar y actualizar
 
-Estas fuentes generan **1.1.8** (compilación 27). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
+**Versión estable · 1.3.2 · Compilación 32**
 
-[**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+[**Descargar Telarmux 1.3.2 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg.sha256)
 
-Telarmux 1.1.6 (compilación 25) requiere **Apple Silicon y macOS 26**. Incluye GhosttyKit, tmux y `telar`. Para abrir terminales, buscar y usar Kanban no necesitas Xcode, Rust, una cuenta de Telarmux ni un proveedor de IA.
+Telarmux 1.3.2 (compilación 32) requiere **Apple Silicon y macOS 26**. Incluye GhosttyKit, tmux y `telar`. Para abrir terminales, buscar y usar Kanban no necesitas Xcode, Rust, una cuenta de Telarmux ni un proveedor de IA.
 
 **Si recibiste la imagen de disco**, comprueba su procedencia. Desde la carpeta que contiene la imagen y el archivo de suma de la misma entrega, ejecuta lo siguiente.
 
 ```sh
-shasum -a 256 -c Telarmux-1.1.6-arm64.dmg.sha256
-hdiutil verify Telarmux-1.1.6-arm64.dmg
+shasum -a 256 -c Telarmux-1.3.2-arm64.dmg.sha256
+hdiutil verify Telarmux-1.3.2-arm64.dmg
 ```
 
 El primer comando debe indicar `OK` y el segundo debe terminar sin errores. La suma permite detectar cambios respecto al archivo de referencia. Comprueba quién te entregó ambos archivos. La firma es local y la imagen carece de notarización de Apple. Si el origen es dudoso o falla una comprobación, detente.
@@ -49,7 +49,7 @@ El primer comando debe indicar `OK` y el segundo debe terminar sin errores. La s
 2. Abre la copia instalada desde Finder. Comprueba en **Obtener información** que es la versión esperada. Si macOS pide autorización, revisa el origen antes de aprobarla y conserva activadas las protecciones del sistema.
 3. Abre una terminal nueva y ejecuta `pwd` y `command -v telar`. Prueba `telar notify question`, comprueba la burbuja en la barra y limpia la prueba con `telar notify idle`. Esto verifica la señal local aunque las notificaciones de macOS estén apagadas.
 
-**Si solo tienes el código**, la etiqueta Git `telarmux-v1.1.6` identifica las fuentes.
+**Si solo tienes el código**, la etiqueta Git `telarmux-v1.3.2` identifica las fuentes.
 
 **Para actualizar**, guarda el trabajo y revisa las tareas en curso. Conserva una copia de la aplicación anterior y un respaldo de los datos. Sal con **⌘Q**, sustituye la aplicación en la misma ubicación y abre la copia nueva. Comprueba las sesiones, una tarjeta y los conectores antes de retirar la copia anterior. Un servidor tmux o un receptor que ya estaba en ejecución conserva su versión. Reinicia los clientes cuando acaben su tarea. Espera a que finalice la última sesión para renovar el servidor sin interrumpir procesos.
 
@@ -126,7 +126,7 @@ Se actualizan el texto, el cursor, la selección, los bordes de tmux y los 16 co
 ## Ver solo las sesiones
 
 - **⌘B** reduce la barra izquierda a iniciales. Los engranajes indican trabajo, la mano pide permiso, la burbuja indica una pregunta, el triángulo señala otro aviso y el visto indica que terminó. Deja el puntero sobre un círculo para identificar el grupo, la sesión y su estado.
-- **Ventana → Mostrar solo sesiones** o el segundo botón superior izquierdo oculta la ventana y mantiene una tira flotante de 54 puntos. Puedes moverla desde el asa superior. Si no caben todas las sesiones, desplázate por la lista. La campana lleva al siguiente pendiente aunque su sesión esté fuera de vista.
+- **Ventana → Mostrar solo sesiones** o el segundo botón superior izquierdo oculta la ventana y mantiene una tira flotante de 54 puntos. Puedes moverla desde el asa superior. Si no caben todas las sesiones, desplázate por la lista. Si hay respuestas por revisar, aparece un punto en las flechas de restauración. Haz clic derecho en ellas para elegir una tarjeta.
 - Pulsa un círculo para ir a su terminal o las flechas superiores para restaurar la ventana. Un aviso se valida de nuevo antes de abrir su panel. El clic nunca responde al agente. Minimizar con ⌘M conserva el comportamiento normal de macOS.
 - La tira usa los mismos eventos locales que la barra. No consulta modelos ni analiza los mensajes de la terminal para adivinar si un proceso está trabajando. Para un cliente sin señales de estado, consulta los comandos de la tabla de iconos.
 
@@ -187,10 +187,10 @@ Para activarlo, coloca el archivo en una carpeta nueva `telarmux` dentro de la c
 
 ## Atención y cola de tareas
 
-**Atención** aparece encima de Kanban. Pulsa ⌘J para ir al panel que te necesita. Primero aparecen los permisos, luego las preguntas, los demás avisos y las tareas terminadas. Dentro de cada grupo va primero el aviso más antiguo. Cada panel muestra su último evento reconocido. La bandeja funciona aunque hayas desactivado los avisos de macOS.
+Pulsa ⌘J para ir al panel que te necesita. Primero aparecen los permisos, luego las preguntas, los demás avisos y las tareas terminadas. Dentro de cada grupo va primero el aviso más antiguo. Cada panel muestra su último evento reconocido. Los iconos y el atajo funcionan con los avisos de macOS desactivados.
 
-- **Saltar o descartar.** Pulsa ⌘J de nuevo para recorrer los paneles o elige uno en la campana. Abrir un aviso de fin lo marca como leído. La marca de verificación oculta solo ese aviso. Responde y concede permisos en la terminal.
-- **Revisar.** Las respuestas de agentes en **En revisión** también aparecen en la campana. Pulsa el título para abrir la tarjeta o usa ⌘J cuando ya no queden avisos de terminal. Al moverla fuera de revisión se quita de la lista.
+- **Saltar o descartar.** Pulsa ⌘J de nuevo o elige el icono de la sesión. Abrir un aviso de fin lo marca como leído. Con clic derecho puedes marcar un aviso como leído sin responder ni conceder permisos.
+- **Revisar.** Un punto en Kanban indica respuestas pendientes de revisión. Haz clic derecho en Kanban para elegir una tarjeta o usa ⌘J cuando ya no queden avisos de terminal.
 - **Poner en cola.** Guarda la tarea vinculada a un agente registrado, vuelve a abrirla y elige **Añadir a la cola** y un tema. La cola admite ocho tareas en espera por agente. Se entregan de una en una en orden de llegada, aunque cambies el orden del tablero. **Enviar al agente** sigue siendo el envío inmediato si está disponible y sin cola.
 - **Consultar o cancelar.** **Cola** aparece en la cabecera de Kanban mientras haya encargos pendientes. Selecciona el título para ver la ficha o pulsa la cruz para retirar una tarea en espera. La cancelación después de la aceptación deja de esperar la respuesta. El agente puede haber empezado a trabajar.
 - **Retomar.** Los encargos en espera pueden pasar hasta 24 horas en la cola. El plazo de cinco minutos empieza en la recepción para los envíos diferidos. Pausar, eliminar o volver a registrar al destinatario revoca sus encargos. Las tareas sin sesión siguen siendo locales.
@@ -293,6 +293,8 @@ python3 tools/connect-activity.py codex opencode claude
 
 La herramienta agrega los eventos de inicio y fin de subagentes a las configuraciones de [Codex](https://developers.openai.com/codex/hooks/) y [Claude Code](https://code.claude.com/docs/en/hooks#subagentstart). En Codex también agrega el evento de cierre de sesión. Guarda una copia privada antes de cambiar un archivo existente. En OpenCode instala el complemento de esta entrega o actualiza la versión original de 1.0.16. Conserva las versiones personalizadas. Los conectores usan el enlace `~/.local/bin/telar` y requieren una terminal de Telarmux. Vuelve a abrir el cliente y revisa los avisos de confianza de Codex en `/hooks`. Para retirar las entradas añadidas, usa `python3 tools/connect-activity.py --remove codex opencode claude` y vuelve a abrir los clientes afectados. Si solo conectaste uno, incluye únicamente ese nombre. Para delegar desde la terminal, abre el CLI con `codex`. El adaptador dedicado `telar codex` mantiene desactivada la creación de subagentes.
 
+Para activar solo la recuperación ejecuta `python3 tools/connect-activity.py --resume-only codex claude opencode` una vez por Mac. El instalador añade una función a `.zshrc` que aísla Codex dentro de Telarmux. En otros shells usa `codex --no-daemon`. Codex ya no necesita un hook de mensajes para reanudar. Telarmux descarta las asociaciones antiguas de Codex creadas por ese hook. Claude Code y OpenCode usan sus conectores locales.
+
 Los destinos habituales se indican a continuación. Si el cliente usa otro perfil, comprueba la variable antes de instalar o retirar el conector.
 
 | Cliente | Archivo habitual | Directorio alternativo |
@@ -352,7 +354,7 @@ export CARGO_TARGET_DIR="$OUT/target"
 CMUX_TAG=telarcheck-local CHECK=1 Native/Telarmux/build.sh "$OUT"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --activity
-python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --inbox
+python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --pending
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --strip
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --experience
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --board

@@ -1,10 +1,10 @@
 # Telarmux para Mac
 
-Estas fuentes generan **1.1.8** (compilación 27). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
+**Versión estable · 1.3.2 · Compilación 32**
 
-[**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+[**Descargar Telarmux 1.3.2 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg.sha256)
 
-[English · 1.1.6](README.md) · La galería muestra la interfaz en inglés. Para elegir el idioma de Telarmux usa **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
+[English](README.md) · La galería muestra la interfaz en inglés. Para elegir el idioma de Telarmux usa **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
 
 Trabaja en varias terminales, deja a tus agentes en segundo plano y vuelve al panel que pide tu atención. Telarmux usa Ghostty para mostrar la terminal y tmux para conservar las sesiones. Funciona en Mac con Apple Silicon y macOS 26.
 
@@ -78,13 +78,13 @@ Pulsa **⌘K** y escribe una parte del nombre o de la salida de un comando. Pued
 
 **⌘B** reduce la barra a iniciales y mantiene la terminal a la vista. [Ver la barra compacta](guide/compact.png).
 
-Para trabajar en otra aplicación, selecciona **Ventana → Mostrar solo sesiones** o pulsa el segundo botón de la parte superior izquierda. Arrastra la tira por el asa superior. Las flechas restauran la ventana y la campana abre el siguiente pendiente.
+Para trabajar en otra aplicación, selecciona **Ventana → Mostrar solo sesiones** o pulsa el segundo botón de la parte superior izquierda. Arrastra la tira por el asa superior. Las flechas restauran la ventana. Las iniciales muestran los avisos de cada sesión.
 
-| Tira flotante | Bandeja de atención |
+| Tira flotante | Estados por sesión |
 | --- | --- |
-| <img src="guide/strip.png" width="54" alt="Seis sesiones en una tira de 54 puntos"> | <img src="guide/inbox.png" width="352" alt="Avisos de permisos y preguntas"> |
+| <img src="guide/strip.png" width="54" alt="Siete sesiones en una tira de 54 puntos"> | <img src="guide/compact.png" width="352" alt="Avisos de permisos y preguntas"> |
 
-En el ejemplo, pulsa **In** para volver al panel de Inventory. La mano indica que el agente espera permiso. Al abrir la sesión sigues teniendo que decidir si lo concedes.
+En el ejemplo, pulsa **Pa** para volver al panel de Payments. La mano indica que el agente espera permiso. Al abrir la sesión sigues teniendo que decidir si lo concedes.
 
 | Señal | Significado |
 | --- | --- |
@@ -95,7 +95,25 @@ En el ejemplo, pulsa **In** para volver al panel de Inventory. La mano indica qu
 | Visto verde | El cliente comunicó el fin de la tarea. |
 | Sin símbolo | La sesión está en reposo o el cliente no informó de su estado. |
 
-**⌘J** recorre primero los permisos, luego las preguntas, los demás avisos y las tareas terminadas. Marcar un aviso como leído solo lo retira de la bandeja. [Configurar las notificaciones de macOS](REFERENCIA.md#avisos-nativos).
+**⌘J** recorre primero los permisos, luego las preguntas, los demás avisos y las tareas terminadas. Haz clic derecho en la sesión y elige **Marcar como leído** para descartar solo ese aviso. [Configurar las notificaciones de macOS](REFERENCIA.md#avisos-nativos).
+
+## Reanudar una conversación
+
+Configura los conectores una vez por usuario y Mac. Abre una terminal nueva de Telarmux. En zsh escribe `codex` como siempre. En otros shells usa `codex --no-daemon`. Cada pestaña recuerda su última conversación principal compatible. Codex ya no requiere un hook de mensajes para reanudar.
+
+Al abrir la app, una sesión de tmux que siga viva conserva sus procesos. Tras reiniciar el Mac, la flecha naranja indica que hay una conversación recuperable. Elige su pestaña y acerca el puntero a **Reanudar** para comprobar la identidad y la última actividad. Solo ese botón abre el CLI. Se usa un panel ampliado para conservar el texto sin enviar de la terminal original.
+
+## Consultar automatizaciones
+
+Abre **Ventana → Automatizaciones**. Elige **Activas** o **En pausa** y despliega una fila para ver horario, última ejecución y registros disponibles. Las instrucciones y los resúmenes se leen al desplegarlos. La flecha circular actualiza la lista.
+
+![Detalle de una automatización junto a la terminal](guide/automations.png)
+
+Codex muestra el número de registros conservados y hasta diez recientes. Los seguimientos pueden carecer de historial. «Archivada» y «Pendiente de revisión» describen la revisión. Para editar el horario usa Codex.
+
+OpenCode muestra el contador y el último resultado disponible. **Pausar** y **Reanudar** modifican la programación mediante la CLI de OpenCode. Las próximas ejecuciones pueden consumir tokens. Comprueba el estado en OpenCode si un cambio queda sin confirmar.
+
+En **Otras fuentes** puedes abrir las tareas de ChatGPT o localizar archivos de Claude. Confirma el estado en Claude porque los archivos pueden persistir tras borrar la tarea.
 
 ## Organizar tareas
 
@@ -123,9 +141,9 @@ Abre **Kanban → Nueva tarea**, escribe un título, elige la columna en **Estad
 
 El registro identifica al agente. El comando deja al receptor a la escucha y **Ctrl+C** lo detiene. Cada consulta inicia un turno independiente. Para que Codex atienda desde un hilo interactivo, usa `telar codex`. Ese hilo conserva su propio contexto. [Comparar requisitos y modos](REFERENCIA.md#encargos-automáticos).
 
-![Colaboración identifica Catalog QA, sus consultas a Payments y dos subagentes](guide/agents.png)
+![Colaboración muestra el panel 1, sus consultas a API %1 y dos subagentes](guide/agents.png)
 
-**Agentes consultados** muestra a quién pidió ayuda la sesión. **Subagentes creados** muestra las tareas internas que el cliente comunica mediante sus conectores. En este ejemplo, Catalog QA consultó dos veces a Payments y aparecen dos subagentes simulados. [Activar o retirar conectores](REFERENCIA.md#actividad).
+**Agentes consultados** muestra a quién pidió ayuda la sesión. **Subagentes creados** muestra las tareas internas que el cliente comunica mediante sus conectores. En este ejemplo, el panel 1 consultó dos veces a API %1 y aparecen dos subagentes simulados. [Activar o retirar conectores](REFERENCIA.md#actividad).
 
 ### Qué se comparte y qué consume tokens
 
@@ -150,7 +168,7 @@ Si cancelas tras la aceptación, el modelo podría seguir trabajando. [Consulta 
 | El shell no encuentra `telar` | Abre un panel nuevo y comprueba `command -v telar`. Revisa el [enlace para conectores](REFERENCIA.md#preparar-los-conectores) si falla desde otro cliente. |
 | El agente aparece como «No disponible» | Verifica que estás en el panel registrado. Inicia su receptor y revisa la autenticación. Si editaste la ficha, vuelve a conectar el cliente. |
 | No aparece un estado | En una terminal de prueba ejecuta `telar notify question`. Si aparece la burbuja, el panel recibe eventos. Ejecuta `telar notify idle` y comprueba si el CLI emite señales compatibles. |
-| La bandeja funciona pero no llega el aviso de macOS | Comprueba **Ajustes → Avisos de macOS**, el permiso de notificaciones del sistema y el modo de concentración. |
+| Veo el icono pero no llega el aviso de macOS | Comprueba **Ajustes → Avisos de macOS**, el permiso de notificaciones del sistema y el modo de concentración. |
 | El icono funciona pero faltan subagentes | Comprueba los [conectores de actividad](REFERENCIA.md#actividad) y reinicia el cliente cuando termine su trabajo. |
 | Al volver aparece una consola nueva | Si tmux sigue activo, ⌘Q conserva sus procesos. Si termina el servidor o se reinicia el Mac, se recupera la organización y se abre una consola nueva. [Recuperar una sesión](REFERENCIA.md#recuperar-una-sesión). |
 

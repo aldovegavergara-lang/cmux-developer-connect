@@ -105,6 +105,7 @@ struct Pane: Sendable, Equatable {
   let tab: String, id: String, command: String, active: Bool, identity: String, event: String
   let title: String?
   let foreground: pid_t?
+  var directCommand = false
   // pane_pid is normally the shell. A foreground process group changes even
   // when the user restarts the same CLI without changing terminals.
   private static func job(_ shell: Substring) -> pid_t? {
@@ -143,7 +144,7 @@ struct Pane: Sendable, Equatable {
   }
   static func list(connectedTo tty: String? = nil, inspectJobs: Bool = true) -> [Pane] {
     let fmt =
-      "#{session_name}\t#{pane_id}\t#{pane_current_command}\t#{window_active}#{pane_active}\t#{pid}-#{pane_pid}\t#{@telar-event}\t\(titleFormat)"
+      "#{session_name}\t#{pane_id}\t#{pane_current_command}\t#{window_active}#{pane_active}#{?pane_start_command,1,0}\t#{pid}-#{pane_pid}\t#{@telar-event}\t\(titleFormat)"
     // list-panes has an active pane for *every* session. While registering,
     // resolve the terminal actually attached to this window instead.
     let args = tty.map { ["list-clients", "-f", "#{==:#{client_tty}," + $0 + "}", "-F", fmt] }
@@ -152,9 +153,10 @@ struct Pane: Sendable, Equatable {
       let f = row.components(separatedBy: "\t")
       guard f.count == 7 else { return nil }
       return Pane(
-        tab: f[0], id: f[1], command: f[2], active: f[3] == "11",
+        tab: f[0], id: f[1], command: f[2], active: f[3].hasPrefix("11"),
         identity: f[4] + "-" + f[1].dropFirst(), event: f[5], title: cleanTitle(f[6]),
-        foreground: inspectJobs && f[3] == "11" ? f[4].split(separator: "-").last.flatMap(job) : nil)
+        foreground: inspectJobs && f[3].hasPrefix("11") ? f[4].split(separator: "-").last.flatMap(job) : nil,
+        directCommand: f[3].hasSuffix("1"))
     }
   }
   static func titles(in panes: [Pane]) -> [String: String] {
@@ -258,17 +260,33 @@ enum NameTarget: Hashable {
   @Published var layout = Layout()
   @Published private(set) var naming: NameTarget?
   @Published var finding = false { didSet { if finding { naming = nil } } }
-  @Published var inboxOpen = false
   var lastAttention: String?
-  @Published var drawer = false { didSet { if drawer && showingBoard { focus() } } }
+  @Published private(set) var automations = false
+  @Published var drawer = false {
+    didSet {
+      if drawer { automations = false }
+      if drawer && showingBoard { focus() }
+    }
+  }
+  func toggleAutomations() {
+    if !automations {
+      guard board.draft == nil && !board.saving else { return }
+      drawer = false
+      settings = false
+      focus()
+    }
+    automations.toggle()
+    terminal.window?.makeFirstResponder(terminal)
+  }
   @Published private(set) var showingBoard = false
   let board = TaskBoard()
   let activity = ActivityFeed()
   @Published var narrow = false
-  var compactSidebar: Bool { narrow && (drawer || showingBoard) && naming == nil }
+  var compactSidebar: Bool { narrow && (drawer || automations || showingBoard) && naming == nil }
 
   func toggleSidebar() {
     if compactSidebar {
+      automations = false
       drawer = false
       focus()
       side = true
@@ -282,6 +300,7 @@ enum NameTarget: Hashable {
     if !drawer && !finding && naming == nil { terminal.window?.makeFirstResponder(terminal) }
   }
   func openBoard() {
+    automations = false
     finding = false
     drawer = false
     naming = nil
@@ -302,7 +321,10 @@ enum NameTarget: Hashable {
     guard let separator = message.firstIndex(of: ":"), message[..<separator] == active else { return }
     let title = Pane.cleanTitle(String(message[message.index(after: separator)...]))
     titleRevision &+= 1
-    if cliTitles[active] != title { cliTitles[active] = title }
+    if cliTitles[active] != title {
+      cliTitles[active] = title
+      if resumable(active) != nil { refresh() }
+    }
   }
   var pane: Pane? { panes.first { $0.tab == active && $0.active } }
   func reveal(_ p: Pane) {
@@ -435,6 +457,14 @@ enum NameTarget: Hashable {
     return tm(["has-session", "-t", "=" + id]) != nil
       || tm(["new-session", "-d", "-s", id, "-c", home.path]) != nil
   }
+  @Published var conversations = [String: Conversation]()
+  @Published var startingTab: String?
+  var codexEvents = [String: String]()
+  var pendingCodex = [String: Pane]()
+  var capturingCodex = false
+  var recoveryTabs = Set<String>()
+  var recoveryRevision = 0
+  var jobWatches = [pid_t: DispatchSourceProcess]()
   @Published var newShell = false
   private var serverWatch: DispatchSourceProcess?
   private var attachedPID: pid_t?
@@ -460,6 +490,7 @@ enum NameTarget: Hashable {
     watch.resume()
   }
   func didWake() {
+    loadConversations()
     if let pid = attachedPID, kill(pid, 0) != 0 && errno == ESRCH {
       recoverServer()
     } else {
@@ -505,7 +536,7 @@ enum NameTarget: Hashable {
         if tm(["has-session", "-t", "=" + active]) == nil { removeTab(active) } else { attach() }
       }
     }
-    terminal.changed = { [weak self] in if self?.drawer == true { self?.refresh() } }
+    terminal.changed = { [weak self] in if self?.drawer == true || self?.recoveryTabs.isEmpty == false { self?.refresh() } }
     guard terminal.start(
       "/usr/bin/env TERM=xterm-256color " + quote(mux) + " -L " + quote(socketName)
         + " attach-session -t " + quote("=" + active), config: terminalConfig)
@@ -521,6 +552,7 @@ enum NameTarget: Hashable {
     if let (g, _, _) = layout.location { beginName(.newSession(layout.groups[g].id)) }
   }
   func beginName(_ target: NameTarget) {
+    automations = false
     if showingBoard { focus() }
     finding = false
     settings = false
@@ -654,6 +686,11 @@ enum NameTarget: Hashable {
       layout.groups[g].spaces.removeAll { $0.tabs.isEmpty }
     }
     store()
+    conversations[id] = nil
+    recoveryTabs.remove(id)
+    if id.hasPrefix("t"), UUID(uuidString: String(id.dropFirst())) != nil {
+      try? FileManager.default.removeItem(at: root.appendingPathComponent("Recovery/" + id))
+    }
     tm(["kill-session", "-t", "=" + id])
     refresh()
   }
@@ -747,7 +784,9 @@ enum NameTarget: Hashable {
     return paneRevision
   }
   func publishPanes(_ snapshot: [Pane], revision: Int) {
-    if revision == paneRevision && panes != snapshot { panes = snapshot }
+    guard revision == paneRevision else { return }
+    if panes != snapshot { panes = snapshot }
+    watchConversations(snapshot)
   }
   #if CHECK
     private(set) var directoryReads = 0

@@ -68,7 +68,7 @@ Se actualizan el texto, el cursor, la selección, los bordes de tmux y los 16 co
 
 Con tmux activo, volver a abrir Telarmux permite retomar la consola y sus procesos. Si se pierde todo el servidor, Telarmux conserva nombres y pestañas e intenta abrir una consola nueva. Los programas anteriores, las divisiones y el contenido de la consola perdida no se reconstruyen. Tras reiniciar el Mac, las consolas se crean al seleccionarlas. La aplicación no reenvía borradores ni vuelve a ejecutar tareas para reconstruir el estado.
 
-En ventanas estrechas, abrir Colaboración o Kanban compacta la barra lateral. Al volver a la terminal recuperas la vista anterior. Un aviso de macOS solo abre su panel si el evento todavía coincide. Un aviso antiguo no marca como leído otro más reciente.
+En ventanas estrechas, abrir Colaboración o Kanban compacta la barra lateral. Pulsa ⌘B o el icono de barra lateral para recuperar la lista completa y el foco de la terminal. Al volver a la terminal recuperas la vista anterior. Un aviso de macOS solo abre su panel si el evento todavía coincide. Un aviso antiguo no marca como leído otro más reciente.
 
 ## Estado de las sesiones
 

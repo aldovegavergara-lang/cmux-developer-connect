@@ -8,6 +8,12 @@ Trabaja en varias terminales, deja a tus agentes en segundo plano y vuelve al pa
 
 Las capturas usan una tienda ficticia en un perfil aislado. El ejemplo ejecuta seis comprobaciones locales sobre un catálogo de productos. Los mensajes y estados de prueba sirven para mostrar los controles. Para recorrer las 11 capturas sin conexión, abre [guia/index.html](guia/index.html) desde la carpeta de la entrega o del repositorio. Usa las flechas para avanzar y haz clic para ampliar.
 
+## Una sola barra
+
+Las pestañas, la lupa y Colaboración comparten una fila. Deja el puntero sobre un icono para ver el nombre y su atajo. Puedes hacer clic de inmediato. La cruz cierra la pestaña activa. Para cerrar otra, haz clic derecho sobre su nombre.
+
+El **+** de abajo a la izquierda crea una sesión en el proyecto actual. Haz clic derecho en el mismo botón para elegir otro proyecto. La carpeta crea grupos y el engranaje abre **Ajustes**. En la barra compacta el engranaje queda debajo del **+**.
+
 ## Empezar con dos terminales
 
 1. Abre **Telarmux**. Para instalarlo desde la imagen de disco, arrastra el icono a Aplicaciones. Esta edición tiene firma local. [Compilar desde el código](REFERENCIA.md#compilación-y-pruebas-locales).
@@ -24,9 +30,9 @@ Las capturas usan una tienda ficticia en un perfil aislado. El ejemplo ejecuta s
 
 ## Buscar sin perder el hilo
 
-Pulsa **⌘K** y escribe una parte del nombre o de la salida de un comando. Puedes omitir las tildes. En el ejemplo, «inventario» encuentra una sesión y tres líneas de terminal.
+Pulsa **⌘K** y escribe una parte del nombre o de la salida de un comando. Puedes omitir las tildes. En el ejemplo, «inventario» encuentra una sesión y una línea de terminal.
 
-![El buscador separa la sesión Inventario de tres coincidencias en el historial](guia/busqueda.png)
+![El buscador separa la sesión Inventario de una coincidencia en el historial](guia/busqueda.png)
 
 - **↑ ↓** recorren los resultados. **Enter** abre la sesión o selecciona la línea del historial. Pulsa **q** para volver a escribir en la terminal.
 - **Esc** cierra el buscador. Si estabas en Kanban, conservas la vista y el borrador de la tarjeta.
@@ -57,7 +63,7 @@ En el ejemplo, pulsa **In** para volver al panel de Inventario. La mano indica q
 
 ## Organizar tareas
 
-Abre **Kanban → Nueva tarea**, escribe un título y guarda con **⌘S**. La opción inicial es **Sin sesión**. Puedes agregar fechas, subtareas y notas sin usar agentes.
+Abre **Kanban → Nueva tarea**, escribe un título, elige la columna en **Estado** y guarda con **⌘S**. El mismo botón lateral de Kanban te lleva de vuelta a la terminal. La opción inicial es **Sin sesión**. Puedes agregar fechas, subtareas y notas sin usar agentes.
 
 ![Kanban con tareas personales y tareas vinculadas a las sesiones de la tienda](guia/kanban.png)
 

@@ -1,6 +1,6 @@
 # Una sola barra para pestañas y búsqueda
 
-En esta propuesta, la terminal empieza a 44 puntos del borde superior de la ventana. En la versión 1.1.3 empezaba a 81. Con la misma ventana de 1140 × 590 puntos, el alto útil pasa de 501 a 538.
+En Telarmux 1.1.4 la terminal empieza a 44 puntos del borde superior de la ventana. En la versión 1.1.3 empezaba a 81. Con la misma ventana de 1140 × 590 puntos, el alto útil pasa de 501 a 538.
 
 La barra muestra solo los iconos de las acciones y mantiene visibles los títulos de las pestañas. Deja el puntero sobre un botón un instante para ver qué hace y qué atajo tiene. Puedes hacer clic de inmediato en el icono o en el texto cuando aparece. Al retirar el puntero, el botón vuelve a su tamaño original.
 

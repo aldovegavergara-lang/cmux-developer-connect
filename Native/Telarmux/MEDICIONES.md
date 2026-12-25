@@ -1,3 +1,27 @@
+# Telarmux 1.1.0 · Pruebas de cierre
+
+## Intercambio y coste
+
+- Se registraron tres paneles de tmux en un perfil privado. Un programa de prueba llamó a MCP en los seis sentidos posibles. Los tres receptores ejecutaron sus CLI reales. Se recibieron seis respuestas. Las tres consultas numéricas devolvieron el valor correcto. Al pedir una palabra literal, dos respuestas respetaron las mayúsculas y una cambió «AZUL» por «Azul».
+- Codex CLI 0.172.0 utilizó su proveedor en línea. Claude Code 2.1.358 y OpenCode 2.3.2 usaron el mismo modelo Qwen2.5-0.5B-Instruct Q4_K_M en un servidor temporal de llama.cpp limitado a la máquina local. Estas pruebas no califican el servicio comercial de Anthropic o el de OpenCode Go. El servidor y los pesos se eliminaron al terminar.
+- En otra prueba, Codex inició por sí mismo la llamada a la herramienta MCP hacia Claude Code y hacia OpenCode. Ambas consultas recibieron el resultado esperado. También se verificó el envío desde la interfaz interactiva de `telar codex`. El primer intento falló por falta de aprobación de la herramienta. Se reprodujo y corrigió únicamente en el adaptador privado.
+- Una pregunta sintética de aritmética con Codex consumió 10.240 tokens de entrada y 5 de salida en la configuración de referencia. La variante con instrucciones breves y menos herramientas usó 5.468 de entrada y 5 de salida. Es una reducción del 46,6 % para ese caso. No es una estimación de facturación ni una garantía para otras tareas. El receptor dedicado de la matriz usó 5.428 y 5.426 tokens de entrada en sus dos consultas. Enviar mediante un agente solicitante también consume su contexto y sus turnos. Para una tarea ya escrita, el envío directo desde Kanban evita ese paso.
+- Con 30 procesos MCP y 1.200 encargos sintéticos de texto se midieron 1,72 ms de mediana y 2,11 ms en el percentil 95. La consulta del historial de actividad con 10.000 encargos y 500 relevantes tuvo mediana de 4,95 ms y percentil 95 de 5,30 ms. Estas cifras son locales, sin inferencia.
+
+## Recuperación y avisos
+
+Terminar a la fuerza la aplicación aislada y volver a abrirla mantuvo el proceso de shell, su borrador y el orden de las sesiones. También se suspendió y reanudó el proceso de prueba y se ejecutó el manejador de reactivación. Tras terminar el servidor de tmux, el panel activo recuperó una consola nueva. En arranque en frío se conservó la organización y se descartó el borrador de la consola anterior. No se suspendió ni reinició físicamente el Mac.
+
+La prueba de nueve combinaciones reprodujo las señales de permiso, pregunta y término de los tres clientes en terminales reales. Se verificaron las solicitudes de UserNotifications, el retorno al panel correcto y el rechazo de avisos ya superados. El perfil aislado evita enviar banners reales al usuario. El clic en el Centro de Notificaciones del perfil personal sigue pendiente de comprobación.
+
+A 840 × 465 se verificó que hubiera espacio para las cuatro columnas del tablero y para trabajar en la terminal con Colaboración abierto. Se revisaron el texto largo, los temas, el foco y la navegación. Las pruebas de tareas incluyeron tarjetas sin sesión, concurrencia, respuestas tardías, revocación y límites de tamaño.
+
+## Latencia y revisión local
+
+Con 30 terminales la búsqueda tuvo mediana de 12,66 ms y percentil 95 de 18,96 ms. La mediana desde la pulsación de tecla hasta su aparición en la terminal fue de 3,81 ms. Se midió en la compilación optimizada de pruebas, con un perfil aislado.
+
+La revisión de dependencias de Rust y el análisis de secretos de los cambios de Telarmux terminaron sin hallazgos. Los nueve catálogos pasaron la comprobación de paridad. La revisión general del repositorio dejó pendiente la caducidad de diez opciones experimentales de cmux. La misma comprobación fallaba antes de los cambios de Telarmux. Esta edición lleva firma local y las pruebas no equivalen a una certificación de cumplimiento.
+
 # Telarmux 1.0.17 · Conectores de subagentes
 
 El 24 de diciembre de 2026 se probaron tres terminales aisladas en Apple Silicon. Se usaron los CLI reales con respuestas de modelo programadas en un servidor de pruebas local. Las delegaciones, los eventos y la vista nativa se ejecutaron en el Mac. La prueba excluye latencia y coste de proveedores externos.

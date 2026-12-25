@@ -68,8 +68,12 @@ with tempfile.TemporaryDirectory() as tmp:
                 first=sample(p)
                 time.sleep(3.2)
                 last=sample(p)
+                cpu = 100*(last[0]-first[0])/(time.monotonic()-t)
                 print("Drawer physical MiB empty/populated/delta, idle CPU %",*[round(x,3) for x in
-                    (baseline[1],last[1],last[1]-baseline[1],100*(last[0]-first[0])/(time.monotonic()-t))],flush=True)
+                    (baseline[1],last[1],last[1]-baseline[1],cpu)],flush=True)
+                if "--check-idle" in sys.argv:
+                    # Opt in on an otherwise quiet machine, using a background CHECK build.
+                    assert cpu < 0.25, "display refresh persisted while the drawer was idle"
             if line.startswith("CHECK ACTIVITY stop"):
                 for child in ["b","a"]:hook("Stop",child)
             if line.startswith("CHECK ACTIVITY closed"):

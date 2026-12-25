@@ -35,6 +35,11 @@ def test():
         rpc(src,"notifications/initialized")
         def peer(op,**params):
             return json.loads(call(src,"peer",op=op,**params))
+        marker="memoriareservada"
+        call(src,"remember",key="test",text=marker)
+        assert marker in call(src,"recall",query=marker)
+        assert marker not in json.dumps(rpc(src,"tools/list",{}))
+        assert marker not in json.dumps(peer("find",cap="api"))
         for cli in ["claude","opencode","codex"]:
             path=home/cli
             path.write_text("#!"+sys.executable+"""
@@ -44,6 +49,7 @@ assert not any(k in os.environ for k in ('PRIVATE_TEST','TMUX','TMUX_PANE'))
 assert Path.cwd() == Path.home().resolve() and Path.home() != Path(sys.argv[0]).parent
 assert 'private' not in str(sys.argv)
 query=sys.stdin.read()
+assert "memoriareservada" not in query+str(sys.argv)+str(os.environ)
 assert 'Text only' in query and 'private' in query
 if 'slow' in query: time.sleep(12)
 if 'error' in query: print('private error');sys.exit(4)
@@ -79,6 +85,8 @@ else:
             with sp.Popen([telar,"mcp"],env=panel(1),stdin=sp.PIPE,stdout=sp.PIPE,text=True) as sender:
                 rpc(sender,"initialize",{"protocolVersion":"2025-11-25"})
                 rpc(sender,"notifications/initialized")
+                call(sender,"remember",key="local",text=marker)
+                assert marker in call(sender,"recall",query=marker)
                 call(sender,"peer",op="ask",to=first,key=cli+"back",cap="api",text="check")
                 incoming=peer("receive",wait=0)
                 time.sleep(1.25)

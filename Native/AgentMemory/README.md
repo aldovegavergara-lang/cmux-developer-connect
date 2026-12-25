@@ -16,6 +16,37 @@ python3 tests/measure.py target/release/cmux-memory
 
 El ejecutable incorpora SQLite 3.55.0 con FTS5. Las mediciones generan datos ficticios en un directorio temporal y excluyen el consumo del cliente. Para medir los tokens del texto devuelto, se puede ejecutar el último comando con `--tokens` en un entorno de desarrollo con `tiktoken` y la codificación `o200k_base`. Esta dependencia se usa solo para medir.
 
+## Probar la memoria sin un modelo
+
+Abre un panel de Telarmux y comprueba que `command -v telar` identifica el ejecutable instalado. El siguiente ejemplo inicia un proceso de memoria en una carpeta temporal. Solo usa datos de prueba. Si acabas de compilar este componente por separado, reemplaza la línea de `BIN` por `BIN="$PWD/target/release/cmux-memory"` desde este directorio.
+
+```sh
+(
+  set -eu
+  BIN="$(command -v telar)"
+  HOME="$(mktemp -d)"
+  export HOME
+  "$BIN" serve demo backend <<'MCP'
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"demo","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"remember","arguments":{"key":"formulario","text":"El teléfono es opcional.","ttl_seconds":3600}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"recall","arguments":{"query":"telefono","limit":1}}}
+MCP
+)
+```
+
+La primera respuesta negocia el protocolo. La segunda devuelve la revisión 1 en una base vacía. La tercera recupera «El teléfono es opcional» aunque la búsqueda no lleva tilde. El cambio de `HOME` se limita al bloque. La base de ejemplo queda en un directorio temporal.
+
+## Elegir la conexión
+
+| Necesidad | Comando del servidor | Identidad y herramientas |
+| --- | --- | --- |
+| Memoria de un proyecto administrado por tu lanzador | `telar serve atlas backend` | El lanzador fija proyecto y agente. Ofrece `remember` y `recall`. |
+| Consultar a otras sesiones | `telar mcp` | El panel registrado determina la identidad en `sessions`. Añade `peer`. |
+| Atender consultas con un cliente dedicado | `telar answer codex`, `telar answer claude` o `telar answer opencode proveedor/modelo` | Ejecuta un turno por solicitud. El proveedor del CLI puede cobrarlo. |
+
+En un cliente que permite definir un servidor MCP por **stdio**, usa como comando la ruta absoluta a `telar` y como argumentos la lista `["mcp"]`. Inicia un proceso por panel desde su entorno registrado. Comprueba que `tools/list` ofrece `peer`. Para responder automáticamente el cliente tiene que recibir y contestar solicitudes o usar un receptor dedicado. Consulta el [ejemplo de dos sesiones](../Telarmux/REFERENCIA.md#dos-sesiones-que-colaboran) y los [errores de colaboración](../Telarmux/REFERENCIA.md#cómo-resolver-errores-de-colaboración).
+
 ## Contrato del proceso
 
 El lanzador de confianza elige el proyecto y el identificador persistente del agente. Por ejemplo, `cmux-memory serve atlas backend` abre la memoria de backend en atlas. Usar únicamente letras minúsculas ASCII, dígitos, guion o guion bajo, entre 1 y 48 caracteres. Una sesión puede cambiar de proveedor sin cambiar de identidad si el lanzador mantiene el identificador.

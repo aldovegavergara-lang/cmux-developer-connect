@@ -1,5 +1,20 @@
 # Telarmux · Seguridad y casos de uso
 
+## Decisiones de privacidad en 1.1.4
+
+| Acción | Qué sale del panel | Qué puedes controlar |
+| --- | --- | --- |
+| Buscar con ⌘K | La aplicación consulta nombres y líneas conservadas por tmux en el Mac. | Oculta la búsqueda antes de compartir pantalla. |
+| Crear una tarea sin sesión | El título, las notas y los demás campos se guardan localmente. | Vincular un panel tampoco inicia el envío. Revisa la tarjeta antes de delegar. |
+| Registrar una terminal | El directorio local identifica el panel, su nombre y sus temas. La sugerencia opcional de tema puede usar el nombre de sesión en el Mac. | Revisa la ficha y activa el receptor solo cuando quieras recibir solicitudes. |
+| Enviar desde Kanban | El agente recibe el título y la descripción. El CLI puede enviar la consulta a su proveedor. | Excluye secretos, usa un tema específico y revisa los permisos y el proveedor del receptor. |
+| Compartir memoria | Un destinatario del mismo proyecto puede recuperar una revisión autorizada. | Comparte solo el dato necesario. Revocar el acceso no recupera copias ya leídas. |
+| Instalar conectores | Se modifican las preferencias de los CLI elegidos para enviar eventos de actividad. | Revisa los archivos y las copias privadas. Puedes retirar cada conector por separado. |
+
+**Antes de investigar un fallo**, anota versión de Telarmux y del CLI, modo de conexión, pasos con datos ficticios, resultado esperado y mensaje de error sin identificadores privados. Evita adjuntar la base SQLite, archivos de configuración, rutas personales, variables de entorno, transcripciones, copias de los conectores o capturas con conversaciones reales. Usa un panel desechable y un ejemplo breve para reproducirlo.
+
+Los datos locales dependen de la protección de la cuenta de macOS. La memoria carece de cifrado propio. Los límites escritos en la ficha orientan al modelo, mientras que los permisos efectivos dependen de las herramientas habilitadas en el cliente. La firma local permite verificar la integridad de la aplicación. No acredita una identidad de desarrollador ante Apple. Las pruebas históricas siguientes describen controles concretos y su alcance.
+
 ## Receptores de texto en 1.1.0
 
 Solo inicia un receptor para clientes y proveedores de confianza. El registro y el arranque son pasos distintos. Un bloqueo local impide que dos receptores dedicados compitan por el mismo panel. Las capacidades se comprueban en SQLite. La descripción de los límites es una instrucción al modelo. No clasifica ni verifica la intención de un texto.

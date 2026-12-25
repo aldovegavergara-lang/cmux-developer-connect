@@ -1,3 +1,62 @@
+# Telarmux 1.1.4 · Barra unificada y colaboración
+
+[Guía de uso](README.md) · [Comandos para repetir las pruebas](REFERENCIA.md#compilación-y-pruebas-locales) · [Seguridad](SEGURIDAD.md)
+
+Resultados locales del 25 de diciembre de 2026 en Apple Silicon. La etiqueta `telarmux-v1.1.4` corresponde a la compilación 23. Los apartados inferiores conservan el historial de otras versiones. Cada cifra describe la prueba indicada.
+
+## Interfaz con 30 terminales
+
+La compilación de prueba usó la interfaz Swift de 1.1.4 con instrumentación `CHECK`, sin optimización de Swift, en un entorno temporal. Para el recorrido de interfaz se reutilizaron los auxiliares de 1.1.3. La aplicación de entrega se compiló aparte con optimización de tamaño y ocupó aproximadamente 17 MiB en disco. Las huellas siguientes son muestras de la prueba de interfaz.
+
+| Medición | Resultado | Alcance |
+| --- | ---: | --- |
+| Búsqueda local, mediana / p95 | 14,26 / 15,11 ms | 20 consultas. Excluye la espera al escribir y el dibujo de la lista. |
+| Entrada a eco, mediana | 4,73 ms | 12 comandos de prueba hasta encontrar la salida en tmux. |
+| Huella de la aplicación | 62,41 MiB | Un proceso en reposo. El tamaño residente (RSS) fue 138,66 MiB. |
+| Huella con tmux y 30 shells | 128,34 MiB | 33 procesos en la primera muestra. |
+| Huella al añadir 30 transportes MCP | 168,36 MiB | 63 procesos en la segunda muestra, sin modelos en ejecución. |
+| CPU de la aplicación en reposo | 0,149 % | Primera ventana de tres segundos, respecto a un núcleo. |
+
+La navegación se probó con la lista completa y compacta, creación de sesiones, búsqueda, tira flotante, atención, Kanban y actividad. En la ventana de 840 puntos se verificaron cuatro formas de regresar a la lista completa, desde Kanban y Colaboración, con el botón y con ⌘B. En las cuatro se recuperó el foco de la terminal. También se probaron el reinicio y la recuperación de sesión.
+
+## Intercambio entre 30 agentes
+
+Se ejecutó `collaboration.py` con el binario de entrega y se repitió con el binario instalado, añadiendo `--tokens`. Cada agente consultó al siguiente durante 40 rondas. Cada intercambio incluye `ask`, `receive`, `reply` y `status`. Las 1.200 operaciones completas se ejecutaron en secuencia, con mensajes sintéticos y una base temporal. Se excluye la inferencia de un modelo.
+
+| Muestra | Tiempo total | Mediana | p95 |
+| --- | ---: | ---: | ---: |
+| Entrega | 2,15 s | 1,699 ms | 2,092 ms |
+| Repetición con la copia instalada | 2,66 s | 1,759 ms | 5,618 ms |
+
+El segundo ensayo registró 499.712 bytes para el archivo de base de datos en el punto de medición. La diferencia de latencia entre pasadas ilustra la variación de una prueba local. El ensayo mixto de la entrega también verificó que las consultas entre dos participantes no entregaran trabajo a los demás.
+
+### Qué cuentan los 145 tokens
+
+Se usó `tiktoken` 0.14.0 con `o200k_base` sobre el JSON compacto de un intercambio de ejemplo. El coste estimado es la suma de cuatro elementos.
+
+| Elemento | Tokens estimados |
+| --- | ---: |
+| Argumentos de búsqueda por tema | 9 |
+| Directorio devuelto | 58 |
+| Argumentos de la consulta | 52 |
+| Resultado | 26 |
+| **Total de la muestra** | **145** |
+
+El catálogo de herramientas suma otros 347 tokens si el cliente lo incorpora. El total de la tabla excluye ese catálogo, envoltorios del protocolo, historial, instrucciones del cliente y generación del modelo receptor. Tampoco mide el precio del proveedor. Para comparar dos versiones usa el mismo texto, identificadores de longitud similar y la misma codificación.
+
+Para repetir la medición desde la raíz, define `BIN` con la ruta absoluta de `telar`. En un panel nuevo de la instalación puedes usar `BIN="$TELARMUX_BIN"`. La opción `--tokens` requiere `tiktoken` en el entorno de Python de pruebas.
+
+```sh
+python3 Native/AgentMemory/tests/collaboration.py "$BIN" --agents 30 --rounds 40 --tokens
+python3 Native/AgentMemory/tests/collaboration.py "$BIN" --mixed
+```
+
+### Cobertura de entrega
+
+Pasaron las nueve pruebas de integración de Rust y los escenarios de tablero, cola, estrés, actividad, conectores, avisos, receptores e intercambio MCP. La prueba de integración de Codex utilizó el CLI con un proveedor simulado local. Los receptores dedicados se probaron con clientes simulados. La firma, la suma de la imagen de disco y los enlaces de la guía se verificaron por separado. El control general del fork pasó 16 de 17 verificaciones. La política de fechas de revisión de cmux ya fallaba por diez fechas vencidas antes de integrar la interfaz.
+
+---
+
 # Telarmux 1.1.2 · Interfaz y navegación
 
 El 25 de diciembre de 2026 se ejecutaron dos pasadas con compilaciones optimizadas de prueba, un directorio personal temporal y un servidor privado de tmux. La segunda utilizó el ejecutable de memoria recién compilado para la entrega. Las capturas de la [guía](README.md) contienen datos de ejemplo.

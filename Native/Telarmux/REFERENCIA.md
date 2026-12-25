@@ -4,6 +4,9 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+- [Instalar y actualizar](#instalar-y-actualizar)
+- [Preparar los conectores](#preparar-los-conectores)
+- [Datos y recuperación](#datos-y-recuperación)
 - [Primeros pasos](#primeros-pasos)
 - [Crear y renombrar](#crear-y-renombrar)
 - [Títulos de pestañas](#títulos-de-pestañas)
@@ -21,12 +24,71 @@ Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar t
 - [Actividad](#actividad)
 - [Cuándo viaja el contexto](#cuándo-viaja-el-contexto)
 - [Memoria y privacidad](#memoria-y-privacidad)
+- [Errores de colaboración](#cómo-resolver-errores-de-colaboración)
 - [Actualizar desde 1.0.0](#actualizar-desde-100)
 - [Compilación y pruebas locales](#compilación-y-pruebas-locales)
 
-## Primeros pasos
+## Instalar y actualizar
 
-Abre Telarmux con Spotlight. Para instalar desde la imagen de disco, arrastra el icono a Aplicaciones. Esta compilación tiene firma local. No se ha notarizado para distribución pública.
+Telarmux 1.1.4 (compilación 23) requiere **Apple Silicon y macOS 26**. Incluye GhosttyKit, tmux y `telar`. Para abrir terminales, buscar y usar Kanban no necesitas Xcode, Rust, una cuenta de Telarmux ni un proveedor de IA.
+
+**Si recibiste la imagen de disco**, comprueba su procedencia. Desde la carpeta que contiene la imagen y el archivo de suma de la misma entrega, ejecuta lo siguiente.
+
+```sh
+shasum -a 256 -c Telarmux-1.1.4-arm64.dmg.sha256
+hdiutil verify Telarmux-1.1.4-arm64.dmg
+```
+
+El primer comando debe indicar `OK` y el segundo debe terminar sin errores. La suma permite detectar cambios respecto al archivo de referencia. Comprueba quién te entregó ambos archivos. La firma es local y la imagen carece de notarización de Apple. Si el origen es dudoso o falla una comprobación, detente.
+
+1. Abre la imagen, arrastra Telarmux a **Aplicaciones** o a **Aplicaciones** de tu usuario y expulsa el volumen. Conserva una sola copia de uso diario. Mantén juntos la guía, la carpeta `guia` y `tools` si quieres consultar las capturas e instalar conectores sin conexión.
+2. Abre la copia instalada desde Finder. Comprueba en **Obtener información** que es la versión esperada. Si macOS pide autorización, revisa el origen antes de aprobarla y conserva activadas las protecciones del sistema.
+3. Abre una terminal nueva y ejecuta `pwd` y `command -v telar`. Prueba `telar notify question`, comprueba la burbuja en la barra y limpia la prueba con `telar notify idle`. Esto verifica la señal local aunque las notificaciones de macOS estén apagadas.
+
+**Si solo tienes el código**, la etiqueta Git `telarmux-v1.1.4` identifica las fuentes. El instalador llamado Developer Connect corresponde a otra aplicación. Sigue la [guía de compilación del repositorio](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/docs/telarmux-desarrollo.md).
+
+**Para actualizar**, guarda el trabajo y revisa las tareas en curso. Conserva una copia de la aplicación anterior y un respaldo de los datos. Sal con **⌘Q**, sustituye la aplicación en la misma ubicación y abre la copia nueva. Comprueba las sesiones, una tarjeta y los conectores antes de retirar la copia anterior. Un servidor tmux o un receptor que ya estaba en ejecución conserva su versión. Reinicia los clientes cuando acaben su tarea. Espera a que finalice la última sesión para renovar el servidor sin interrumpir procesos.
+
+## Preparar los conectores
+
+El shell de una terminal nueva recibe la ruta del ejecutable integrado en `TELARMUX_BIN`. Los conectores de subagentes de esta entrega llaman a `~/.local/bin/telar`. Copiar la aplicación con Finder no crea ese enlace. Si vas a usarlos, comprueba primero el destino desde una terminal de la copia instalada.
+
+```sh
+printf '%s\n' "$TELARMUX_BIN"
+ls -l "$HOME/.local/bin/telar"
+```
+
+Si el enlace ya apunta a la copia correcta, sigue con [Actividad](#actividad). Si falta, verifica que la primera línea corresponde a tu instalación permanente y ejecuta este bloque en el mismo panel. Si ya existe otro archivo o enlace, el bloque lo conserva.
+
+```sh
+dest="$HOME/.local/bin/telar"
+if [ -x "$TELARMUX_BIN" ] && [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
+  mkdir -p "$HOME/.local/bin" && ln -s "$TELARMUX_BIN" "$dest"
+fi
+test -x "$dest" && cmp "$TELARMUX_BIN" "$dest" && echo "telar verificado"
+```
+
+Si no ves la confirmación, comprueba si moviste la aplicación o si el enlace pertenece a otra instalación. Revisa cualquier destino existente antes de cambiarlo. El comando de instalación de conectores modifica las preferencias de los clientes seleccionados. Para usar solo la terminal o recibir señales de estado con `telar notify`, puedes omitir los conectores.
+
+## Datos y recuperación
+
+Para abrir los datos locales pulsa **⇧⌘G** en Finder y escribe `~/Library/Application Support/Telarmux`.
+
+| Elemento | Qué conserva | Qué conviene saber |
+| --- | --- | --- |
+| `layout.json` | Grupos, sesiones, pestañas, orden y preferencias de apariencia | Los títulos automáticos del CLI son temporales. |
+| `terminal.conf` | Configuración que genera la aplicación para la terminal | Cambia los colores en **Ajustes**. |
+| `Memory/sessions.sqlite3` | Kanban, registros de agentes, consultas, actividad y memoria del proyecto interno `sessions` | Trata la base y sus archivos auxiliares como privados. |
+| `Memory/<proyecto>.sqlite3` | Memoria de un proyecto creado con `telar serve` | Separa proyectos e identidades al consultar. |
+| Servidor tmux | Procesos, divisiones e historial disponible | Una copia de la carpeta de datos no conserva estos procesos. |
+
+**Respaldo.** Guarda primero los documentos de trabajo. Espera a que terminen los encargos y detén los receptores y clientes que escriben en la base. Sal con **⌘Q**. Recuerda que tmux puede mantenerlos activos. Cuando ya no haya escrituras, copia la carpeta completa a una ubicación privada, incluidos los archivos auxiliares de SQLite. Los ajustes y credenciales propios de los CLI se administran por separado.
+
+**Recuperación.** Si solo perdiste la ventana, prueba primero a abrir Telarmux de nuevo. Para recuperar datos desde un respaldo, detén las escrituras, aparta la carpeta actual sin borrarla y restaura una copia completa compatible con la versión que vas a abrir. No mezcles archivos de dos copias. Verifica el orden de las sesiones y una tarjeta conocida. Si cambió la identidad de un panel, comprueba el registro antes de enviar otro encargo.
+
+**Retirar la aplicación.** Espera a que terminen los trabajos, [retira los conectores](#actividad) que habilitaste y cierra las sesiones que ya no necesites. Tras salir de la app puedes moverla a la Papelera. Retira el enlace a `telar` solo si apunta a esa copia. Conserva los datos locales hasta decidir si necesitas recuperar tu tablero o tu memoria.
+
+## Primeros pasos
 
 - Crea un grupo con la carpeta al pie de la barra izquierda. Usa el **+** de esa barra para añadir sesiones. Arrastra sesiones para cambiar su posición o grupo. Al volver a una sesión se abre la última pestaña utilizada. El menú contextual permite renombrar y ordenar. Los grupos vacíos se pueden retirar.
 - **⌘N** crea una sesión. **⌘T** crea una pestaña y **⌘1** a **⌘9** cambian de pestaña. Para mover una pestaña arrástrala sobre otra.
@@ -210,7 +272,7 @@ Pide a Frontend «Busca por MCP a quien ofrece api, pregúntale qué campos son 
 
 **Modo interactivo de Codex.** El envío al hilo interactivo se comprobó con Codex CLI 0.172.0 iniciado mediante `telar codex`. Requiere tmux, un solo hilo persistente inequívoco, estado inactivo y el indicador vacío reconocido en inglés. Si la versión o el idioma del CLI cambian ese indicador, la entrega espera. Con un borrador, una aprobación o una identidad incierta se conserva la cola. Los pedidos inmediatos vencen a los cinco minutos. No se reenvían automáticamente tras un inicio incierto. Solo se aceptan capacidades exactas y respuestas de texto de hasta 960 bytes. Los límites escritos son instrucciones para el agente. No constituyen una política ejecutable para clasificar lenguaje natural.
 
-**Otros clientes y cmux.** En un shell de cmux con identificadores de superficie y espacio de trabajo, usa `telar join` y configura el servidor local de tu CLI por stdio con el ejecutable `telar` y argumento `mcp`. Debe heredar el contexto de esa terminal. En tmux se necesitan también TMUX y TMUX_PANE. Evita compartir un único servidor de CLI entre paneles que deban tener identidades distintas. En esta instalación se proporciona un enlace en `~/.local/bin/telar`. El registro de una terminal existente no concede la posibilidad de controlar un CLI que ya arrancó sin integración. Otros clientes pueden responder con receive y reply si implementan ese ciclo. Telarmux nunca pega pedidos en un shell. Pausar o retirar un registro no cierra el CLI. Si cambias su ficha, vuelve a conectar el cliente.
+**Otros clientes y cmux.** En un shell de cmux con identificadores de superficie y espacio de trabajo, usa `telar join` y configura el servidor local de tu CLI por stdio con el ejecutable `telar` y argumento `mcp`. Debe heredar el contexto de esa terminal. En tmux se necesitan también TMUX y TMUX_PANE. Evita compartir un único servidor de CLI entre paneles que deban tener identidades distintas. Para invocarlo fuera de la aplicación, [comprueba el enlace](#preparar-los-conectores) y usa la ruta absoluta al ejecutable si el cliente no incluye `~/.local/bin` en su entorno. El registro de una terminal existente no concede la posibilidad de controlar un CLI que ya arrancó sin integración. Otros clientes pueden responder con receive y reply si implementan ese ciclo. Telarmux nunca pega pedidos en un shell. Pausar o retirar un registro no cierra el CLI. Si cambias su ficha, vuelve a conectar el cliente.
 
 ## Actividad
 
@@ -219,13 +281,23 @@ Pulsa **⇧⌘M** o abre **Colaboración**. La actividad sigue al panel seleccio
 - **Agentes consultados** agrupa los encargos enviados por esta terminal mediante Telarmux en las últimas 24 horas. Cada fila muestra el nombre, el número de encargos, la hora y el tema del encargo activo o del último registrado. Pulsa la flecha para saltar a la terminal si sigue abierta. Buscar agentes, recibir solicitudes, reintentar la misma clave o enviar desde Kanban no suma consultas.
 - **Subagentes creados** muestra los avisos de inicio y fin del CLI. La sangría indica una relación explícita entre los agentes. Sin padre conocido, el subagente se muestra directamente bajo la sesión. La duración de un trabajo terminado se mide entre avisos. Si Codex comunica el cierre de la sesión antes de que termine un hijo directo, la fila indica **Fin sin confirmar** hasta recibir el resultado. Sin eventos de cierre, el último estado conocido puede quedar visible hasta 24 horas. Los subagentes internos pueden compartir terminal.
 
-La aplicación lee el historial de consultas local sin instalar nada extra. Para registrar también los subagentes futuros, conecta los clientes que uses. Desde la carpeta de la entrega puedes ejecutar lo siguiente, omitiendo los clientes que no necesites.
+La aplicación lee el historial de consultas local sin instalar nada extra. Para registrar también los subagentes futuros, conecta los clientes que uses. Después de [verificar el enlace a telar](#preparar-los-conectores), ejecuta lo siguiente desde la carpeta de la entrega o desde `Native/Telarmux` en el repositorio. Omite los clientes que no necesites.
 
 ```sh
 python3 tools/connect-activity.py codex opencode claude
 ```
 
-La herramienta agrega los eventos de inicio y fin de subagentes a las configuraciones de [Codex](https://developers.openai.com/codex/hooks/) y [Claude Code](https://code.claude.com/docs/en/hooks#subagentstart). En Codex también agrega el evento de cierre de sesión. Guarda una copia privada antes de cambiar un archivo existente. En OpenCode instala el complemento de esta entrega o actualiza la versión original de 1.0.16. Conserva las versiones personalizadas. Los conectores usan el enlace `~/.local/bin/telar` y requieren una terminal de Telarmux. Vuelve a abrir el cliente y revisa los avisos de confianza de Codex en `/hooks`. Para retirar las entradas añadidas, usa el mismo comando con `--remove`. Para delegar desde la terminal, abre el CLI con `codex`. El adaptador dedicado `telar codex` mantiene desactivada la creación de subagentes.
+La herramienta agrega los eventos de inicio y fin de subagentes a las configuraciones de [Codex](https://developers.openai.com/codex/hooks/) y [Claude Code](https://code.claude.com/docs/en/hooks#subagentstart). En Codex también agrega el evento de cierre de sesión. Guarda una copia privada antes de cambiar un archivo existente. En OpenCode instala el complemento de esta entrega o actualiza la versión original de 1.0.16. Conserva las versiones personalizadas. Los conectores usan el enlace `~/.local/bin/telar` y requieren una terminal de Telarmux. Vuelve a abrir el cliente y revisa los avisos de confianza de Codex en `/hooks`. Para retirar las entradas añadidas, usa `python3 tools/connect-activity.py --remove codex opencode claude` y vuelve a abrir los clientes afectados. Si solo conectaste uno, incluye únicamente ese nombre. Para delegar desde la terminal, abre el CLI con `codex`. El adaptador dedicado `telar codex` mantiene desactivada la creación de subagentes.
+
+Los destinos habituales se indican a continuación. Si el cliente usa otro perfil, comprueba la variable antes de instalar o retirar el conector.
+
+| Cliente | Archivo habitual | Directorio alternativo |
+| --- | --- | --- |
+| Codex | `~/.codex/hooks.json` | `CODEX_HOME` |
+| Claude Code | `~/.claude/settings.json` | `CLAUDE_CONFIG_DIR` |
+| OpenCode | `~/.config/opencode/plugins/telarmux/tui.ts` | `XDG_CONFIG_HOME` en lugar de `~/.config` |
+
+Las copias previas se crean junto al archivo modificado con el prefijo `.telarmux-backup-`. Pueden contener información privada. Si la herramienta detecta un complemento personalizado de OpenCode lo conserva y se detiene. Comprueba cada cliente por separado antes de volver a intentarlo.
 
 ## Cuándo viaja el contexto
 
@@ -237,7 +309,7 @@ Una tarea enviada expresamente por Kanban o por la herramienta `peer` sí lleva 
 
 La memoria es privada por identidad y proyecto. `remember` guarda un hecho breve, `recall` recupera coincidencias por palabras. Para una pregunta puntual pide `limit: 1`. No se incorporan transcripciones completas a la memoria. Las consultas entre agentes sí se guardan localmente mientras esperan, y las respuestas se retienen hasta 24 horas con limpieza al volver a utilizar el servicio. No introduzcas secretos.
 
-Durante un pedido recibido quedan bloqueados los accesos MCP a la memoria y la delegación a terceros. En el adaptador de Codex la restricción se mantiene tras una cancelación hasta que el hilo vuelve a estar libre. Una consulta puede compartir contexto que el agente ya tenía. Dedica un hilo limpio a recibir pedidos y limita sus capacidades. Consulta Seguridad.md en la imagen para conocer el alcance de la revisión.
+Durante un pedido recibido quedan bloqueados los accesos MCP a la memoria y la delegación a terceros. En el adaptador de Codex la restricción se mantiene tras una cancelación hasta que el hilo vuelve a estar libre. Una consulta puede compartir contexto que el agente ya tenía. Dedica un hilo limpio a recibir pedidos y limita sus capacidades. Consulta [Seguridad](SEGURIDAD.md) para conocer el alcance de la revisión.
 
 Para las sesiones registradas el proyecto es `sessions`. Puedes compartir una revisión concreta con otro ID desde tu shell. Sustituye los identificadores, la clave y la revisión del ejemplo.
 
@@ -249,6 +321,17 @@ telar forget sessions ID_ORIGEN 17
 ```
 
 El almacenamiento se encuentra en `~/Library/Application Support/Telarmux`. La separación protege operaciones dentro del protocolo. Otro proceso con acceso sin restricciones a tu cuenta puede leer o alterar esos archivos. La base no incorpora cifrado propio. Las identidades dependen del servidor y del panel vivo y pueden cambiar después de un reinicio.
+
+### Cómo resolver errores de colaboración
+
+| Mensaje | Acción |
+| --- | --- |
+| `outside_terminal` | Abre un panel de Telarmux y ejecuta el comando desde su shell. No copies las variables de otra terminal. |
+| `registration_changed` o `revoked` | Revisa que seleccionaste el panel correcto y que sigue registrado y habilitado. Vuelve a conectar el cliente. |
+| `key_conflict` | Recupera la petición original. Para reintentar, conserva destinatario, tema, texto y clave. Para otra consulta usa una clave nueva. |
+| `denied_or_full` | Comprueba el tema exacto, la pausa del receptor, los trabajos en curso y la cola. Espera antes de reintentar. |
+| `restricted_during_task` | Termina el encargo recibido antes de consultar memoria o delegar en otro agente. |
+| `invalid_wait` | Indica una espera entera entre 0 y 45 segundos en `peer`. El plazo del encargo es independiente. |
 
 ## Actualizar desde 1.0.0
 

@@ -7,9 +7,15 @@ It is not an official Manaflow release. Upstream base:
 
 [Español](README.es.md) · [Upstream documentation](README.upstream.md)
 
-[Telarmux for Mac · visual guide in Spanish](Native/Telarmux/README.md)
+## Telarmux 1.1.4 for Mac
 
-## What this fork changes
+This repository also contains **Telarmux**, a separate local terminal app for Apple Silicon and macOS 26. It combines Ghostty, persistent tmux sessions, a personal Kanban board and optional agent collaboration over MCP. The Developer Connect preview below installs a different app.
+
+[Visual guide in Spanish](Native/Telarmux/README.md) · [Installation and updates](Native/Telarmux/REFERENCIA.md#instalar-y-actualizar) · [Build from source](docs/telarmux-desarrollo.md) · [Benchmarks](Native/Telarmux/MEDICIONES.md) · [Privacy](Native/Telarmux/SEGURIDAD.md)
+
+[![Telarmux with a single toolbar, project sidebar and active terminal](Native/Telarmux/guia/terminal.png)](Native/Telarmux/README.md)
+
+## What Developer Connect changes
 
 - Hides and blocks cmux account sign-in and account-dependent Cloud/Pro features.
   Codex, OpenCode and other CLI tools keep their own authentication.
@@ -23,7 +29,7 @@ It is not an official Manaflow release. Upstream base:
 - Bounds remote connections, request time, response size and terminal geometry;
   rechecks access before queued mutations and preserves the producer during paste.
 
-## Install (recommended)
+## Install Developer Connect
 
 Download the **Apple Silicon DMG** from [Releases](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/tag/developer-connect-v0.1.0-preview.1), open it and drag the app to Applications. **No compilation or Xcode is needed.**
 

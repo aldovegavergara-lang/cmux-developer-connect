@@ -1,12 +1,24 @@
-# Telarmux para Mac
+# Telarmux 1.1.4 para Mac
 
 Trabaja en varias terminales, deja a tus agentes en segundo plano y vuelve al panel que pide tu atención. Telarmux usa Ghostty para mostrar la terminal y tmux para conservar las sesiones. Funciona en Mac con Apple Silicon y macOS 26.
 
-[Buscar](#buscar-sin-perder-el-hilo) · [Atención](#trabajar-con-la-ventana-oculta) · [Kanban](#organizar-tareas) · [Agentes](#conectar-un-agente) · [Problemas frecuentes](#si-algo-no-funciona) · [Referencia técnica](REFERENCIA.md)
+[Instalar o actualizar](REFERENCIA.md#instalar-y-actualizar) · [Atajos](#atajos-de-uso-diario) · [Buscar](#buscar-sin-perder-el-hilo) · [Atención](#trabajar-con-la-ventana-oculta) · [Kanban](#organizar-tareas) · [Agentes](#conectar-un-agente) · [Problemas frecuentes](#si-algo-no-funciona) · [Referencia técnica](REFERENCIA.md)
 
 ![Telarmux con dos grupos de sesiones, dos pestañas y una terminal activa](guia/terminal.png)
 
 Las capturas usan una tienda ficticia en un perfil aislado. El ejemplo ejecuta seis comprobaciones locales sobre un catálogo de productos. Los mensajes y estados de prueba sirven para mostrar los controles. Para recorrer las 11 capturas sin conexión, abre [guia/index.html](guia/index.html) desde la carpeta de la entrega o del repositorio. Usa las flechas para avanzar y haz clic para ampliar.
+
+## Por dónde empezar
+
+| Quiero… | Primer paso | Cómo sé que funciona |
+| --- | --- | --- |
+| Trabajar sin agentes | [Abre dos terminales](#empezar-con-dos-terminales) y ejecuta `pwd` en cada una. | Al cambiar de sesión vuelves a la última pestaña que seleccionaste. |
+| Vigilar el trabajo desde otra app | [Muestra solo las sesiones](#trabajar-con-la-ventana-oculta). | La tira conserva las iniciales y los avisos. Un clic recupera la terminal. |
+| Hacer una lista personal | [Crea una tarjeta](#organizar-tareas) y deja **Sin sesión**. | Puedes moverla hasta **Hecho** sin enviar nada a un modelo. |
+| Pedir una revisión puntual | [Registra el panel](#conectar-un-agente) y activa un receptor. | Aparece **Disponible**. La respuesta a la tarjeta queda **En revisión**. |
+| Conectar dos CLI | [Prueba Backend y Frontend](REFERENCIA.md#dos-sesiones-que-colaboran). | En **Colaboración** del solicitante aparece el agente consultado. |
+
+Un **proyecto** agrupa sesiones en la barra izquierda. Una **sesión** reúne pestañas. Cada **pestaña** puede mostrar varios **paneles** a la vez. El agente se registra en un panel concreto. El nombre del proyecto en pantalla no define quién puede leer la memoria de un agente.
 
 ## Una sola barra
 
@@ -16,7 +28,7 @@ El **+** de abajo a la izquierda crea una sesión en el proyecto actual. Haz cli
 
 ## Empezar con dos terminales
 
-1. Abre **Telarmux**. Para instalarlo desde la imagen de disco, arrastra el icono a Aplicaciones. Esta edición tiene firma local. [Compilar desde el código](REFERENCIA.md#compilación-y-pruebas-locales).
+1. Abre **Telarmux**. Si es tu primera vez, sigue la [instalación desde la imagen de disco](REFERENCIA.md#instalar-y-actualizar) o [compila desde el código](REFERENCIA.md#compilación-y-pruebas-locales).
 2. Escribe en la primera terminal. Con **⌘N**, crea una sesión llamada **Inventario**. La sesión nueva aparece al principio de su proyecto. Puedes cambiar el orden arrastrando las sesiones. Confirma con **Enter** o cancela con **Esc**.
 3. Pulsa **⌘T** para añadir una pestaña a esa sesión, o **⌘D** si prefieres ver dos paneles al mismo tiempo. El menú contextual de un panel abre su carpeta en Finder.
 4. Usa **⌘,** para cambiar juntos los colores de la ventana y de la terminal. En la [vista clara](guia/claro.png) el azul identifica la selección.
@@ -27,6 +39,24 @@ El **+** de abajo a la izquierda crea una sesión en el proyecto actual. Haz cli
 ![Editor de nombre integrado en el grupo Tienda](guia/sesion.png)
 
 </details>
+
+## Atajos de uso diario
+
+| Acción | Teclas |
+| --- | --- |
+| Crear sesión o pestaña | **⌘N** o **⌘T** |
+| Ir a una pestaña | **⌘1** a **⌘9** |
+| Dividir a la derecha o abajo | **⌘D** o **⇧⌘D** |
+| Pasar al siguiente panel | **⌘]** |
+| Buscar sesiones, títulos o salida | **⌘K** |
+| Ir al siguiente aviso o revisión | **⌘J** |
+| Alternar la barra compacta y la completa | **⌘B** |
+| Abrir Colaboración o Ajustes | **⇧⌘M** o **⌘,** |
+| Guardar la tarjeta que estás editando | **⌘S** |
+| Volver desde Kanban o cerrar un panel desde la terminal | **⌘W** |
+| Salir de la aplicación y dejar los procesos en tmux | **⌘Q** |
+
+En una ventana estrecha, Kanban y Colaboración pueden reducir la barra automáticamente. Pulsa **⌘B** o el botón de barra lateral para volver a la lista completa con el foco en la terminal. Para dejar solo la tira flotante usa **Ventana → Mostrar solo sesiones**.
 
 ## Buscar sin perder el hilo
 
@@ -97,10 +127,21 @@ El MCP de Telarmux es el canal local de herramientas para los agentes. Las herra
 
 Al delegar desde Kanban se envían el título y la descripción, hasta 960 bytes entre ambos y el separador. Los comentarios y subtareas quedan fuera. El receptor también recibe el tema y sus límites. Cada cliente puede aportar instrucciones o historial propios. Un proveedor externo puede cobrar la consulta. Evita incluir secretos. [Memoria y privacidad](REFERENCIA.md#memoria-y-privacidad) · [Seguridad](SEGURIDAD.md).
 
+## De una tarea personal a una revisión
+
+Supón que guardaste «Revisar el texto del formulario» sin sesión. Cuando necesites una segunda opinión, registra un receptor con el tema `revision`. Edita la tarjeta y escribe «El formulario dice “Teléfono obligatorio”, pero el teléfono es opcional. Propón una frase de hasta diez palabras». Vincula el panel del receptor, guarda y vuelve a abrir la tarjeta.
+
+1. Elige **Enviar al agente** si está disponible o **Añadir a la cola** si ya está ocupado. Elige el tema `revision`. El turno puede consumir cuota del proveedor.
+2. Al aceptar el encargo, la tarjeta pasa a **En curso**. Puedes seguir escribiendo en otra terminal. Un receptor dedicado recibe el texto de la tarea, sin acceso al formulario de tu proyecto.
+3. Cuando llegue la respuesta, abre **Atención** y selecciona la tarjeta **En revisión**. Si la propuesta te sirve, aplícala y marca la tarjeta como **Hecho**.
+
+Si cancelas tras la aceptación, el modelo podría seguir trabajando. [Consulta los plazos, la cola y las cancelaciones](REFERENCIA.md#atención-y-cola-de-tareas).
+
 ## Si algo no funciona
 
 | Síntoma | Qué comprobar |
 | --- | --- |
+| El shell no encuentra `telar` | Abre un panel nuevo y comprueba `command -v telar`. Revisa el [enlace para conectores](REFERENCIA.md#preparar-los-conectores) si falla desde otro cliente. |
 | El agente aparece como «No disponible» | Verifica que estás en el panel registrado. Inicia su receptor y revisa la autenticación. Si editaste la ficha, vuelve a conectar el cliente. |
 | No aparece un estado | En una terminal de prueba ejecuta `telar notify question`. Si aparece la burbuja, el panel recibe eventos. Ejecuta `telar notify idle` y comprueba si el CLI emite señales compatibles. |
 | La bandeja funciona pero no llega el aviso de macOS | Comprueba **Ajustes → Avisos de macOS**, el permiso de notificaciones del sistema y el modo de concentración. |

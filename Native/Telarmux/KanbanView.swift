@@ -39,37 +39,10 @@ struct BoardButton: View {
 struct BoardRail: View {
   @ObservedObject var w: Workspace
   var body: some View {
-    let activity = SidebarActivity(w.panes)
     VStack(spacing: 8) {
       InboxButton(w: w, compact: true)
       BoardButton(w: w, compact: true)
-      ScrollView(showsIndicators: false) {
-        ForEach(w.layout.groups) { group in
-          ForEach(group.spaces) { space in
-            let status = activity.status(space.tabs)
-            Button {
-              if let status {
-                Alerts.shared.open(status.target)
-              } else if let tab = space.visibleTab {
-                w.select(tab)
-              }
-            } label: {
-              Text(String(space.name.prefix(2))).font(.system(size: 11, weight: .semibold))
-                .frame(width: 31, height: 31)
-                .background(
-                  w.layout.theme.accent.opacity(
-                    w.currentSpace?.id == space.id && !w.showingBoard ? 0.23 : 0.05), in: Circle()
-                )
-                .overlay(alignment: .topTrailing) {
-                  if let status {
-                    Circle().fill(status.kind.color(w.layout.theme)).frame(width: 7, height: 7)
-                  }
-                }
-            }.buttonStyle(.plain).help(group.name + " · " + space.name).accessibilityLabel(
-              space.name)
-          }
-        }
-      }
+      SessionIcons(w: w)
       Glyph("plus", L("New session")) { w.newSession() }
     }.padding(.vertical, 7).frame(width: 44).background(
       .primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))

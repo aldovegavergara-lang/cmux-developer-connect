@@ -2,6 +2,19 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Ver solo las sesiones en 1.1.1
+
+- **⌘B** reduce la barra izquierda a iniciales. Los engranajes indican trabajo, la mano pide permiso, la burbuja indica una pregunta, el triángulo señala otro aviso y el visto indica que terminó. Deja el puntero sobre un círculo para identificar el grupo, la sesión y su estado.
+- **Ventana → Mostrar solo sesiones** o el segundo botón superior izquierdo oculta la ventana y mantiene una tira flotante de 54 puntos. Puedes moverla desde el asa superior. Si no caben todas las sesiones, desplázate por la lista. La campana lleva al siguiente pendiente aunque su sesión esté fuera de vista.
+- Pulsa un círculo para ir a su terminal o las flechas superiores para restaurar la ventana. Un aviso se valida de nuevo antes de abrir su panel. El clic nunca responde al agente. Minimizar con ⌘M conserva el comportamiento normal de macOS.
+- La tira usa los mismos eventos locales que la barra. No consulta modelos ni analiza los mensajes de la terminal para adivinar si un proceso está trabajando. Para un cliente sin señales de estado, consulta los comandos de la tabla de iconos.
+
+## Cuándo viaja el contexto
+
+El MCP de Telarmux ofrece `recall` para consultar memoria bajo demanda. No se añaden automáticamente recuerdos, transcripciones ni resultados de búsqueda a una conversación. La vista de sesiones y los conectores de actividad tampoco agregan texto al prompt. Los clientes pueden aportar contexto propio según su configuración.
+
+Una tarea enviada expresamente por Kanban o por la herramienta `peer` sí lleva una consulta. El receptor dedicado recibe el texto, el tema, los límites y las instrucciones breves de seguridad. `telar codex` atiende dentro del hilo interactivo que elegiste, con el contexto propio de ese hilo. Usa `telar answer codex` para aislar cada consulta.
+
 ## Encargos automáticos en 1.1.0
 
 Abre la terminal que recibirá consultas y pulsa **⇧⌘M**. Registra un nombre, los temas permitidos y los límites. En **Cómo conectar el agente** elige cómo trabajar. Registrar la terminal por sí solo no inicia turnos.
@@ -230,6 +243,7 @@ CMUX_TAG=telarcheck-local CHECK=1 Native/Telarmux/build.sh "$OUT"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --activity
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --inbox
+python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --strip
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --board
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --recovery
 python3 Native/Telarmux/restart.py "$OUT/telarcheck-local/Telarmux.app"

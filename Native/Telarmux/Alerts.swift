@@ -167,6 +167,7 @@ struct SidebarActivity {
     guard let pane = Pane.list().first(where: { $0.tab + "." + $0.identity == id }),
       expectedEvent == nil || pane.event == expectedEvent,
       w.layout.tabs.contains(where: { $0.id == pane.tab }) else { return false }
+    (NSApp.delegate as? Delegate)?.restoreStrip()
     w.settings = false
     w.inboxOpen = false
     w.drawer = false

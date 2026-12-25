@@ -6,6 +6,9 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
 @MainActor final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let w = Workspace.shared
   var window: NSWindow!
+  private var strip: NSPanel?
+  private var stripTopLeft: NSPoint?
+  private var stripAfterFullscreen = false
   var actions = [() -> Void]()
   @objc func act(_ item: NSMenuItem) { actions[item.tag]() }
   func menus() {
@@ -27,6 +30,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       i.target = self
       i.tag = actions.count
       actions.append { [weak self] in
+        if name != "Hide" && name != "Quit" { self?.restoreStrip() }
         if terminalOnly && self?.w.showingBoard == true { return }
         action()
       }
@@ -97,11 +101,72 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     }
     let windows = menu(L("Window"))
     NSApp.windowsMenu = windows
+    let stripItem = windows.addItem(withTitle: L("Sessions only"), action: #selector(toggleStrip),
+      keyEquivalent: "")
+    stripItem.target = self
+    stripItem.identifier = NSUserInterfaceItemIdentifier("session-strip")
     windows.addItem(
       withTitle: L("Minimize"), action: #selector(NSWindow.performMiniaturize(_:)),
       keyEquivalent: "m")
     windows.addItem(
       withTitle: L("Zoom"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+  }
+  @objc func toggleStrip() {
+    if strip != nil { restoreStrip(); return }
+    guard let screen = window.screen ?? NSScreen.main, !window.isMiniaturized else { return }
+    if window.styleMask.contains(.fullScreen) {
+      stripAfterFullscreen = true
+      window.toggleFullScreen(nil)
+      return
+    }
+    w.settings = false
+    w.inboxOpen = false
+    let area = screen.visibleFrame.insetBy(dx: 8, dy: 8)
+    let height = min(area.height, CGFloat(96 + 43 * w.layout.groups.reduce(0) { $0 + $1.spaces.count }))
+    let size = NSSize(width: 54, height: height)
+    let origin = stripTopLeft ?? NSPoint(x: area.minX, y: window.frame.maxY)
+    let frame = NSRect(x: max(area.minX, min(origin.x, area.maxX - size.width)),
+      y: max(area.minY, min(origin.y - height, area.maxY - height)), width: size.width, height: height)
+    let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
+      backing: .buffered, defer: false)
+    panel.identifier = NSUserInterfaceItemIdentifier("session-strip")
+    panel.level = .floating
+    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+    panel.isMovableByWindowBackground = true
+    panel.isOpaque = false
+    panel.backgroundColor = .clear
+    panel.hasShadow = true
+    panel.hidesOnDeactivate = false
+    panel.isExcludedFromWindowsMenu = true
+    let host = NSHostingView(rootView: SessionStrip(w: w, board: w.board) { [weak self] in
+      self?.restoreStrip()
+    })
+    host.sizingOptions = []
+    panel.contentView = host
+    strip = panel
+    panel.orderFrontRegardless()
+    window.orderOut(nil)
+    w.terminal.rest()
+    w.refresh()
+  }
+  func restoreStrip() {
+    guard let panel = strip else { return }
+    stripTopLeft = NSPoint(x: panel.frame.minX, y: panel.frame.maxY)
+    strip = nil
+    window.makeKeyAndOrderFront(nil)
+    panel.orderOut(nil)
+    panel.contentView = nil
+    NSApp.activate(ignoringOtherApps: true)
+    w.terminal.wake()
+  }
+  func windowDidExitFullScreen(_ notification: Notification) {
+    if stripAfterFullscreen { stripAfterFullscreen = false; toggleStrip() }
+  }
+  func windowDidFailToExitFullScreen(_ window: NSWindow) { stripAfterFullscreen = false }
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    guard strip != nil else { return true }
+    restoreStrip()
+    return false
   }
   func applicationWillFinishLaunching(_ note: Notification) {
     Alerts.shared.start()
@@ -173,12 +238,12 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
   func applicationDidResignActive(_ notification: Notification) {
     if let a = w.terminal.app { ghostty_app_set_focus(a, false) }
   }
-  func windowDidBecomeKey(_ notification: Notification) { w.terminal.syncKeyFocus() }
+  func windowDidBecomeKey(_ notification: Notification) { restoreStrip(); w.terminal.syncKeyFocus() }
   func windowDidResignKey(_ notification: Notification) { w.terminal.syncKeyFocus() }
   func windowDidChangeOcclusionState(_ notification: Notification) {
     if window.occlusionState.contains(.visible) { w.terminal.wake() } else { w.terminal.rest() }
   }
-  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { strip == nil }
   func applicationWillTerminate(_ note: Notification) {
     w.stopWatching()
     w.terminal.closed = nil

@@ -144,7 +144,7 @@ struct Sidebar: View {
     return "\(base) \(n)"
   }
   func indicator(_ status: PaneActivity) -> some View {
-    Button { Alerts.shared.open(status.target) } label: {
+    Button { w.visit(status) } label: {
       Image(systemName: status.kind.symbol)
         .font(.system(size: 15, weight: .medium))
         .foregroundStyle(status.kind.color(w.layout.theme))
@@ -336,6 +336,7 @@ struct MainView: View {
         Glyph("sidebar.left", L("Sidebar")) {
           if compactSidebar { w.drawer = false; w.focus(); w.side = true } else { w.side.toggle() }
         }.padding(.leading, 80)
+        Glyph("pip.enter", L("Sessions only")) { (NSApp.delegate as? Delegate)?.toggleStrip() }
         Spacer()
         Button {
           w.finding = true

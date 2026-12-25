@@ -36,12 +36,31 @@ def connect(stack, home, binary, index):
     return agent, p
 
 
-def run(binary, count, rounds, tokens):
+def run(binary, count, rounds, tokens, mixed):
     with tempfile.TemporaryDirectory() as home, ExitStack() as stack:
         ids, clients = zip(*(connect(stack, home, binary, i) for i in range(count)))
         db = next(Path(home).rglob("sessions.sqlite3"))
         toolset = rpc(clients[0], "tools/list", {})
         print("agents", count, "binary", binary.stat().st_size, "initial MiB", round(group(clients)[1], 2))
+        if mixed:
+            assert count >= 3
+            with ThreadPoolExecutor(max_workers=count) as pool:
+                waits = [pool.submit(peer, p, "receive", wait=5) for p in clients[2:]]
+                time.sleep(.85)
+                start = time.monotonic()
+                cpu = group(clients[2:])[0]
+                for i in range(60):
+                    task = peer(clients[0], "ask", key=f"t{i}", cap="api", to=ids[1], text="Campos")
+                    incoming = peer(clients[1], "receive", wait=0)
+                    assert incoming["id"] == task["id"]
+                    peer(clients[1], "reply", id=task["id"], text="Nombre y correo")
+                    assert peer(clients[0], "status", id=task["id"])["text"] == "Nombre y correo"
+                    time.sleep(.01)
+                assert not any(f.done() for f in waits)
+                print("mixed60_wall_s", round(time.monotonic()-start, 3),
+                      "uninvolved_cpu_ms", round(1000*(group(clients[2:])[0]-cpu), 2))
+                assert all(f.result() == {} for f in waits)
+            return
         question = "¿Qué campos son obligatorios en el formulario de inscripción?"
         response = "Nombre y correo son obligatorios. El teléfono es opcional."
         target = dict(to=ids[1], cap="api", text=question)
@@ -115,5 +134,6 @@ if __name__ == "__main__":
     cli.add_argument("--agents", type=int, default=30)
     cli.add_argument("--rounds", type=int, default=40)
     cli.add_argument("--tokens", action="store_true")
+    cli.add_argument("--mixed", action="store_true", help="Measure two working peers while the rest wait")
     args = cli.parse_args()
-    run(args.binary.resolve(), args.agents, args.rounds, args.tokens)
+    run(args.binary.resolve(), args.agents, args.rounds, args.tokens, args.mixed)

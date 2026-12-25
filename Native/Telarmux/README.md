@@ -2,7 +2,11 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
-## Colaboración en 1.0.11
+## Colaboración en 1.0.12
+
+Para reducir los tokens, busca por tema y usa `wait` al preguntar. Conserva la clave al reintentar la misma pregunta. Una nueva tarea requiere otra clave. El panel sigue mostrando todos los registros habituales. [Ver pruebas de rendimiento](MEDICIONES.md).
+
+### Añadir agentes
 
 Haz clic en la terminal del agente y abre **Colaboración** (⇧⌘M). La cabecera identifica el programa, la sesión y el panel activo. Para elegir otro agente, haz clic en su terminal. Si cambias de panel o reinicias el programa durante la edición, vuelve a abrir la ficha. Telarmux comprueba el destino al abrirla y al guardar.
 
@@ -124,7 +128,7 @@ Pide a Frontend «Busca por MCP a quien ofrece api, pregúntale qué campos son 
 
 | Operación | Argumentos y efecto |
 | --- | --- |
-| find | `{"op":"find","cap":"api"}` devuelve hasta cinco agentes con límites y disponibilidad. |
+| find | `{"op":"find","cap":"api"}` prioriza los agentes disponibles. Si hay alguno listo, devuelve solo los listos, hasta cinco. Si ninguno está listo, muestra alternativas con su estado. Añade `"limit":5` para incluir otras opciones aunque haya agentes listos. El límite admite valores de 1 a 5. |
 | ask | `{"op":"ask","to":"ID","cap":"api","text":"¿Qué campos son obligatorios?","key":"formulario-1","wait":30}` usa la identidad de destino devuelta por find. Repetir la misma clave evita duplicados durante la retención del registro. |
 | status | `{"op":"status","id":1,"wait":30}` espera sin generar turnos intermedios del modelo. |
 | cancel | `{"op":"cancel","id":1}` cancela el intercambio. Un turno ya iniciado puede seguir ejecutándose. |
@@ -164,6 +168,8 @@ python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app"
 CMUX_TAG=local Native/Telarmux/build.sh "$OUT"
 python3 Native/Telarmux/alerts.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/Telarmux/peers.py "$OUT/local/Telarmux.app/Contents/MacOS"
+python3 Native/AgentMemory/tests/collaboration.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
+python3 Native/AgentMemory/tests/collaboration.py "$OUT/local/Telarmux.app/Contents/MacOS/telar" --mixed
 cargo +stable test --manifest-path Native/AgentMemory/Cargo.toml --locked --release
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/entrega"
 ```

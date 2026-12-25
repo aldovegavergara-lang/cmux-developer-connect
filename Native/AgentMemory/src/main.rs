@@ -2,6 +2,7 @@ mod board;
 mod codex;
 mod mcp;
 mod store;
+mod wake;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
 use store::{Result, Store};

@@ -1,3 +1,36 @@
+# Telarmux 1.0.12 · Coste de la colaboración
+
+Pruebas locales del 24 de diciembre de 2026 en el mismo Mac. Comparación de los ejecutables de distribución usando directorios temporales y datos sintéticos. Cada columna muestra la mediana de cinco ejecuciones por versión. El orden se alternó entre versiones. Se conservaron las cinco muestras, incluida una de 1.0.12 con un p95 de 9,821 ms y 80,38 MiB tras la carga. La carga del Mac varió durante las pruebas.
+
+## Treinta procesos MCP
+
+| Métrica | 1.0.11 | 1.0.12 | Reducción |
+| --- | ---: | ---: | ---: |
+| Tokens de la consulta MCP | 369 | 145 | 60,7 % |
+| Memoria física tras la carga (MiB) | 76,35 | 68,12 | 10,8 % |
+| Tamaño de SQLite (bytes) | 528384 | 487424 | 7,8 % |
+| CPU de 1.200 encargos (ms) | 1904,19 | 1661,63 | 12,7 % |
+| CPU de 300 búsquedas (ms) | 121,02 | 59,6 | 50,8 % |
+| CPU de 30 agentes en espera (% de un núcleo) | 10,191 | 1,386 | 86,4 % |
+| CPU de los otros 28 agentes (ms) | 108,33 | 20,88 | 80,7 % |
+| Tiempo por encargo, mediana (ms) | 1,925 | 1,719 | 10,7 % |
+| Tiempo por encargo, p95 (ms) | 2,326 | 2,016 | 13,3 % |
+| Intercambio con espera y reintento (ms) | 136,67 | 8,1 | 94,1 % |
+
+**Qué se contó.** Cada proceso representó a una terminal registrada. Se enviaron 40 encargos por proceso a la siguiente terminal y se verificaron los mensajes y las respuestas completas. Tras los 1.200 encargos y 300 búsquedas se midieron el archivo SQLite y la suma de memoria física de los procesos con `proc_pid_rusage`. Las mediciones excluyen la interfaz gráfica, los CLI, los modelos y el proceso que dirige la prueba. Los tiempos por encargo corresponden a cuatro operaciones locales consecutivas. El intercambio con espera se midió aparte e incluye un reintento con la misma clave.
+
+**Tokens.** Se usó `o200k_base` sobre cuatro fragmentos JSON compactos vistos por el solicitante. Se sumaron los argumentos de búsqueda, el directorio devuelto, los argumentos del encargo y la respuesta. En este escenario todos ofrecían el mismo tema y solo un agente esperaba una consulta. La versión anterior devolvía cinco fichas, la nueva devolvió una con su identidad, estado, temas e instrucciones. El catálogo de herramientas se mantuvo en 347 tokens por separado. El ahorro depende del número de candidatos. La consulta sin tema y la opción `limit` permiten pedir alternativas.
+
+**Con dos agentes.** En una prueba de 80 encargos, la consulta usó 144 tokens en ambas versiones. La memoria de los dos procesos tras la carga pasó de 4,28 a 4,44 MiB. La base pasó de 92 a 96 KiB y la CPU en espera de 0,92 a 0,09 % de un núcleo. Un índice adicional tiene un coste fijo. En una base existente SQLite puede reutilizar las páginas libres sin reducir el tamaño del archivo. La instalación de la aplicación ocupó 16.880 KiB en ambas versiones.
+
+**Turno de Codex.** Codex CLI 0.172.0 con proveedor local simulado, una ejecución por versión. La suma de entrada, instrucciones y herramientas pasó de 5.742 a 5.715 tokens. El último mensaje, ya incluido, pasó de 92 a 84. El entorno introduce variación, por ejemplo las rutas temporales. Los conteos no permiten inferir el ahorro de facturación. Se verificó el contenido con respuestas deterministas, sin evaluar la calidad de un modelo comercial.
+
+**Espera.** Cada proceso llamó a `receive` con cuatro segundos de espera. Se midieron 2,5 segundos, donde 100 % representa un núcleo. La prueba mixta usó dos procesos activos con 60 encargos, mientras otros 28 esperaban. macOS avisa al receptor tras confirmar el encargo y al emisor tras confirmar la respuesta. El aviso no transporta mensajes. SQLite vuelve a comprobar permisos y estado. Un cambio sin aviso se revisa al cabo de aproximadamente un segundo. El adaptador interactivo de Codex conserva sus comprobaciones de inactividad, borrador y aislamiento.
+
+**Reproducción.** Ejecuta los comandos de la guía con el binario de cada versión. Añade `--tokens` a `tests/collaboration.py` con `tiktoken` instalado en el entorno de prueba. Usa `--mixed` para la prueba de 28 agentes a la espera y `--agents 2 --tokens` para la prueba pequeña. La dependencia de conteo queda fuera de la aplicación.
+
+---
+
 # Telarmux 1.0.1 · Pruebas locales del 24 de diciembre de 2026
 
 Mac Apple Silicon con 16 GB y macOS 26.6.2. Paquete local de 16.624 KiB en disco, unos 16,2 MiB. La versión 1.0.0 ocupaba 15.900 KiB. El incremento fue de 724 KiB. El arranque de prueba tardó 336 ms desde la creación del proceso hasta que tmux confirmó el cliente conectado. El primer fotograma visible no se cronometró.

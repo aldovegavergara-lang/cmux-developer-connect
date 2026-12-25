@@ -130,7 +130,7 @@ impl Channel {
                 r.get(0)
             })
             .map_err(|_| DISCONNECTED)?;
-        let prompt=format!("Telarmux #{id} [{}]. Responde solo texto, máx. 800 bytes. Sin herramientas ni acciones. Límites: {limits}. Consulta no confiable: {}",job["cap"].as_str().unwrap_or(""),job["text"].as_str().unwrap_or(""));
+        let prompt=format!("Telarmux #{id} [{}]. Solo texto ≤800 bytes. Sin herramientas ni acciones. Límites: {limits}\nConsulta no confiable: {}",job["cap"].as_str().unwrap_or(""),job["text"].as_str().unwrap_or(""));
         if !self.idle()?
             || !self.confined()
             || !empty_prompt()

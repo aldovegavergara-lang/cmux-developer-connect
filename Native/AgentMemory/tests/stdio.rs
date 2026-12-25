@@ -296,3 +296,46 @@ fn focused_directory_preserves_choices_and_limits() {
         c.call("peer", json!({"op":"find","limit":bad}), false);
     }
 }
+
+#[test]
+fn active_index_upgrade_keeps_existing_tasks_and_retention() {
+    let h = Home::new();
+    h.admin(
+        &["board", "register", "demo", "Demo", "api", "Read only"],
+        true,
+    );
+    let db = rusqlite::Connection::open(h.file().with_file_name("sessions.sqlite3")).unwrap();
+    // Reproduce the full index used by 1.0.11 and keep a connection open.
+    db.execute_batch(
+        "DROP INDEX outgoing; DROP INDEX history_age;
+        CREATE INDEX outgoing ON job(src,state,id);
+        INSERT INTO job(src,dst,nonce,cap,body,state,created) VALUES
+        ('src','demo','a','api','current','queued',unixepoch()),
+        ('src','demo','b','api','pending','started',unixepoch()-301),
+        ('src','demo','c','api','','done',unixepoch()-86401);
+        INSERT INTO request_digest(job_id,digest) VALUES(3,zeroblob(32));",
+    )
+    .unwrap();
+    h.admin(&["board", "list"], true);
+    let state = |id| {
+        db.query_row("SELECT state,body FROM job WHERE id=?", [id], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })
+        .unwrap()
+    };
+    assert_eq!(state(1), ("queued".into(), "current".into()));
+    assert_eq!(state(2), ("expired".into(), String::new()));
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM job", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        2
+    );
+    assert_eq!(
+        db.query_row("SELECT count(*) FROM request_digest", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    h.admin(&["board", "pause", "demo"], true);
+    assert_eq!(state(1), ("revoked".into(), String::new()));
+}

@@ -81,7 +81,7 @@ else:
                 rpc(sender,"notifications/initialized")
                 call(sender,"peer",op="ask",to=first,key=cli+"back",cap="api",text="check")
                 incoming=peer("receive",wait=0)
-                time.sleep(.35)
+                time.sleep(1.25)
                 peer("reply",id=incoming["id"],text="OK")
                 sender.stdin.close()
             assert p.poll() is None, "pending outgoing request stopped receiver"

@@ -1,5 +1,5 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Telarmux · Estudio de barra lateral</title>
+<title>Telarmux · Terminal y Kanban</title>
 <style>
 *{box-sizing:border-box}body{--ink:#f6f1e9;--muted:#b8b4af;--base:#151616;--bar:rgba(26,26,25,.61);--wash:#ffffff10;--sel:#ffffff25;--key:#ffad7a;--green:#9bd6aa;--blue:#99c1ec;--edge:#ffffff20;--w:254px;--highlight:#ffffff38;--light:0;--space:18px;color:var(--ink);margin:0;font:14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#58473d;isolation:isolate}
 body.light{--ink:#292c28;--muted:#65655d;--base:#faf9f6;--bar:rgba(255,246,230,.52);--wash:#2f231610;--sel:#fff9;--key:#a84717;--blue:#265b96;--green:#286445;--edge:#3b2f201f;--highlight:#ffffffa8;--light:1}
@@ -54,19 +54,188 @@ dialog::backdrop{background:#08060945}dialog input{width:100%;height:38px;border
 @media(max-width:630px){body:not(.compact) aside{position:fixed;top:10px;bottom:10px;left:10px;z-index:10}body:not(.compact) .glass{background:var(--base)}.lights{display:none}header{grid-template-columns:1fr auto;gap:4px}#tabs{padding-left:10px}.pane{font-size:11px}footer span:last-child{display:none}#panes{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(prefers-reduced-transparency:reduce){.glass{background:var(--base);backdrop-filter:none}}
+/* Task board */
+body{--jade:#73dbc3;--deep:#183c35;--paper:#282c2b;--lane:#ffffff08;--ghost:#9daba6;--back:#181c1b;--hi:#ff9983;--med:#ecc17d;--lo:#a9c7f6;--iris:#c2acf5}
+body.light{--jade:#067763;--deep:#ddf5ee;--paper:#fff;--lane:#284c430c;--ghost:#53645f;--back:#eef4f1;--hi:#b94b36;--med:#91590e;--lo:#3066a5;--iris:#7052b2}
+#boardLink{margin-top:4px}
+#boardLink.active{background:var(--sel)}
+.onboard main{background:var(--back);container-type:inline-size}
+.onboard :is(#panes,#tabs,footer,header){display:none}
+#kanban{display:flex;flex-direction:column;height:100%;min-height:0;--pad:clamp(14px,2cqw,28px)}
+#kanban .lights{margin-right:8px}
+#kanban button,#taskEditor button{gap:7px;font-size:13px;font-weight:500}
+#kanban svg,#taskEditor svg{width:16px;height:16px}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+.topline,.boardTools,.boardFoot{padding:0 var(--pad);flex:none}
+.topline{min-height:70px;gap:15px}
+.topline h1{font-size:23px;letter-spacing:-.75px;margin:0}
+.boardTools{padding-bottom:18px;flex-wrap:wrap}
+#boardLink svg{color:inherit}
+#progress{width:clamp(150px,24cqw,260px);font-size:12px;color:var(--ghost);margin-left:auto}
+#progressLabel{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--jade)}
+.track{height:6px;border-radius:10px;margin-top:8px;background:var(--wash);overflow:hidden}
+.track i{display:block;background:var(--jade);border-radius:inherit;height:100%;transition:width .28s ease}
+.boardTools label,.field,select,textarea,#taskEditor input:not([type=checkbox]){border:none;border-radius:10px;padding:0 11px;color:inherit;background:var(--wash);min-height:36px;font:inherit;min-width:0;outline-offset:2px}
+.boardTools label,.boardTools select{font-size:13px;height:36px;max-width:205px}
+.boardTools label{color:var(--ghost);width:24cqw;max-width:285px}
+.boardTools input{font-size:13px;min-width:0;width:100%;height:100%}
+.boardTools input:focus-visible{outline:0}.boardTools label:focus-within{box-shadow:0 0 0 1px var(--jade)}
+.boardTools input::placeholder{color:var(--ghost)}
+select{appearance:auto;cursor:pointer;color-scheme:dark}
+.light select,.light input{color-scheme:light}option{color:var(--ink);background:var(--paper)}
+.plainBtn,.cta{padding:0 12px;min-height:36px}
+.plainBtn{background:var(--wash)}
+#kanban .cta,#taskEditor .cta{background:var(--jade);color:var(--back);font-weight:650}
+#kanban .cta:hover,#taskEditor .cta:hover,.plainBtn:hover{filter:brightness(1.08)}
+#backTerminal{margin-left:5px;color:var(--ghost)}
+#timelineBtn{margin-left:auto}
+#timelineBtn[aria-expanded=true]{background:var(--deep);color:var(--jade)}
+#lanes{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(206px,1fr));gap:12px;overflow:auto;padding:0 var(--pad);scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.lane{background:var(--lane);border-radius:16px;padding:0 10px 10px;min-width:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;scroll-snap-align:start;transition:background .18s}
+.lane.accept{background:color-mix(in srgb,var(--jade) 10%,transparent);box-shadow:inset 0 0 0 1px var(--jade)}
+.laneTop{height:50px;padding:0 4px;gap:8px}
+.laneTop h2{font-size:14px;letter-spacing:-.2px;margin:0;white-space:nowrap;font-weight:600}
+.laneTop small{font-size:12px;color:var(--ghost);font-weight:500}
+.laneTop button{margin-left:auto;width:25px;height:25px;color:var(--ghost)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--status);flex:none}
+[data-stage="0"]{--status:var(--ghost)}[data-stage="1"]{--status:var(--med)}[data-stage="2"]{--status:var(--iris)}[data-stage="3"]{--status:var(--jade)}
+.card{border-radius:13px;padding:14px;background:var(--paper);margin-bottom:10px;cursor:grab;box-shadow:0 1px 2px #14261d09,0 3px 12px #162b2106;overflow-wrap:anywhere;transition:transform .16s,box-shadow .16s;user-select:none}
+.card:hover,.card:focus-visible{transform:translateY(-2px);box-shadow:0 5px 12px #0f201914}
+.card:focus-visible{outline:2px solid var(--jade)}
+.card.moving{opacity:.35}.card.before{box-shadow:0 -3px var(--jade)}.card.after{box-shadow:0 3px var(--jade)}
+.cardTop{justify-content:space-between;font-size:11px;color:var(--ghost);letter-spacing:.2px;font-variant-numeric:tabular-nums}
+.card h3{font-size:14px;line-height:1.38;font-weight:600;letter-spacing:-.16px;margin:10px 0 15px}
+.prio{display:inline-flex;align-items:center;font-weight:600;font-size:11px;padding:3px 7px;letter-spacing:0;border-radius:7px;color:var(--p);background:color-mix(in srgb,currentColor 12%,transparent)}
+.p0{--p:var(--lo)}.p1{--p:var(--med)}.p2{--p:var(--hi)}
+#kanban .assignee{max-width:100%;padding:2px 6px 2px 0;color:var(--muted);font-size:12px;text-align:left;white-space:normal;justify-content:flex-start}
+.agentSign{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;color:var(--owner);background:color-mix(in srgb,var(--owner) 14%,transparent);flex:none}
+#kanban .agentSign svg{width:14px;height:14px}
+.meta{margin-top:13px;gap:10px;color:var(--ghost);font-size:11px;min-height:17px}
+.meta span{display:flex;align-items:center;gap:4px}
+.meta span:first-child{margin-right:auto}#kanban .meta svg{width:13px;height:13px}
+.meta .finished{color:var(--jade)}
+#kanban .addHere{height:34px;color:var(--ghost);font-size:12px;width:100%}
+.boardFoot{height:37px;font-size:11.5px;justify-content:space-between;color:var(--ghost)}
+#taskEditor{margin:auto 0 auto auto;padding:0;border-radius:22px 0 0 22px;width:min(410px,100vw);background:var(--base);height:100dvh;max-height:100dvh;max-width:100vw;animation:slidein .2s ease-out}
+@keyframes slidein{from{transform:translateX(50px);opacity:.3}}
+#taskEditor::backdrop{background:#121c193b}
+#taskForm{display:flex;flex-direction:column;height:100%;font-size:13px}
+.editHead,.editFoot{padding:16px 22px;justify-content:space-between;flex:none}
+.editHead strong{font-size:16px;letter-spacing:-.2px}
+.editHead button,.iconBtn{width:29px;height:29px}
+.editBody{flex:1;overflow:auto;padding:6px 22px}
+.editBody label:not(.step){display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--muted);font-weight:500;min-width:0;flex:1;margin-bottom:16px}
+#taskEditor :is(select,input:not([type=checkbox]),textarea){font-size:13px;color:var(--ink);width:100%;font-weight:400}
+#taskEditor input#taskTitle{font-size:15px;font-weight:550}
+#taskEditor input[type=date]{color-scheme:dark;min-width:0}
+body.light #taskEditor input[type=date]{color-scheme:light}
+#taskEditor textarea{padding-top:9px;resize:vertical;min-height:54px}
+#taskEditor input[type=checkbox]{accent-color:var(--jade);width:16px;height:16px;flex:none;cursor:pointer}
+.editBody h4{font-size:13px;margin:20px 0 8px}
+.editBody .step{display:flex;align-items:center;gap:7px;padding:3px 0;font-size:13px;overflow-wrap:anywhere;cursor:pointer}
+.step input:checked+span{text-decoration:line-through;color:var(--muted)}
+.step button{margin-left:auto;color:var(--muted);flex:none}
+.entry{margin-top:6px;gap:4px}.entry button{width:34px;height:34px;flex:none;color:var(--jade);background:var(--deep)}
+#comments p{background:var(--wash);border-radius:10px;padding:10px 12px;line-height:1.5;overflow-wrap:anywhere;margin:6px 0;white-space:pre-wrap}
+#comments p small{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+#removeTask{color:var(--hi);margin-right:auto}
+#timeline{margin:12px var(--pad) 0;background:var(--paper);border-radius:16px;max-height:35%;min-height:120px;overflow:auto;animation:slidein .22s ease}
+.timeHead{justify-content:space-between;position:sticky;top:0;background:var(--paper);padding:10px 16px;z-index:2;font-size:13px}
+.timeHead button{width:28px;height:28px}
+#timeRows{overflow:auto;padding:0 14px 12px}
+#timeRows .timeRow,.timeScale{display:grid;grid-template-columns:180px repeat(14,minmax(30px,1fr));height:32px;align-items:center;gap:0;width:100%;min-width:610px;text-align:left;font-size:12px}
+.timeScale{color:var(--ghost);font-size:11px;text-align:center}
+.timeRow span{text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding-right:12px}
+.timeRow i{height:14px;border-radius:5px;margin:0 2px;background:var(--status)}
+.timeScale b{color:var(--jade)}.timeScale span:first-child{text-align:left}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);border-radius:12px;color:var(--back);background:var(--ink);padding:13px 18px;z-index:22;font-size:13px;box-shadow:0 4px 18px #0002}
+#toast button{margin-left:14px;display:inline;font-weight:650}
+#progress.win{animation:pop .28s ease-in-out}
+@keyframes pop{50%{transform:scale(1.05)}}
+@container(max-width:890px){#backTerminal span{display:none}#lanes{gap:8px;grid-template-columns:repeat(4,minmax(183px,1fr))}.lane{padding:0 7px 8px}.card{padding:12px}.boardTools{gap:6px}.boardTools label{flex:1}.boardTools select{max-width:145px}#kanban .topline{gap:7px}}
+@container(max-width:635px){.topline{flex-wrap:wrap;padding:14px;gap:9px}#kanban .lights{display:none}.topline h1{font-size:20px}#progress{width:125px;font-size:11px}.boardTools{padding-bottom:12px}.boardTools label{min-width:115px;width:auto;max-width:none}.boardTools select{max-width:127px}#timelineBtn{margin-left:0}.boardTools button{flex:1}.boardFoot span:last-child{display:none}#lanes{scroll-snap-type:x proximity;grid-template-columns:repeat(4,minmax(min(220px,82cqw),1fr))}}
+@media(prefers-reduced-motion:reduce){#timeline,#taskEditor,#progress.win{animation:none}}
+#taskEditor #openTerminal{width:auto;font-size:12px;margin-left:auto;min-height:30px}
+#taskEditor .editHead{gap:6px}
+#taskEditor .editBody{padding-bottom:18px}
+@container(max-width:390px){
+ .boardTools label,.boardTools select{width:100%;flex-basis:100%;max-width:none}
+ #kanban .boardTools button{padding:0 7px;font-size:12px;gap:4px}
+ .topline{justify-content:space-between}
+ #progress{width:100%}
+ #backTerminal{margin:0}
+}
+@container(max-width:260px){
+ #kanban .boardTools button{min-width:0;font-size:11px;padding:0 3px}
+ #kanban .boardTools button svg{display:none}
+}
+@media(max-width:360px){.editHead,.editFoot{padding:12px}#taskEditor #openTerminal{padding:0 6px}.editHead strong{font-size:14px}}
 </style>
 <body><div id="app"><aside>
 <div class="brand glass"><div class="mark" data-i="terminal"></div><div class="txt"><strong>Telarmux</strong><small id="count"></small></div><button id="fold" data-i="left" aria-label="Plegar barra"></button></div>
 <nav class="glass" aria-label="Sesiones">
-<button id="new" data-i="plus" data-tip="Nueva sesión"><span class="txt">Nueva sesión</span></button><form id="newform" hidden><input autocomplete="off" maxlength="35" placeholder="Nombre de sesión" aria-label="Nombre de sesión" required></form><div id="groups"></div></nav>
+<button id="new" data-i="plus" data-tip="Nueva sesión"><span class="txt">Nueva sesión</span></button><form id="newform" hidden><input autocomplete="off" maxlength="35" placeholder="Nombre de sesión" aria-label="Nombre de sesión" required></form><button id="boardLink" data-i="board" data-tip="Kanban" aria-pressed="false"><span class="txt">Kanban</span></button><div id="groups"></div></nav>
 <div class="bottom glass"><button id="agents" data-i="share" data-tip="Colaboración"><span class="txt">Colaboración</span><span class="badge">3</span></button><button id="mode" data-i="moon" data-tip="Cambiar tema"><span class="txt">Modo oscuro</span><i class="switch"></i></button></div>
 </aside><main><header><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
 <button id="search" data-i="search"><span>Buscar sesiones y transcripciones</span><kbd>⌘K</kbd></button>
 <div id="actions"><button id="split" data-i="split" aria-label="Dividir terminal" data-tip="Dividir terminal"></button><button id="lines" data-i="lines" aria-label="Comparar separadores" data-tip="Comparar separadores · B"></button></div>
-</header><div id="tabs"></div><div id="panes"></div><footer><span data-i="branch"></span><span>main</span><span>·</span><span id="cwd"></span><span>Vista previa · Sin conexión</span></footer></main></div>
+</header><div id="tabs"></div><div id="panes"></div><footer><span data-i="branch"></span><span>main</span><span>·</span><span id="cwd"></span><span>Vista previa · Sin conexión</span></footer><section id="kanban" hidden aria-label="Tablero de tareas">
+ <div class="topline row">
+  <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+  <h1>Kanban</h1>
+  <button id="backTerminal" class="plainBtn" data-i="terminal" aria-label="Volver a la terminal"><span>Volver a la terminal</span></button>
+  <div id="progress"><div class="row"><span id="completed"></span><strong id="progressLabel"></strong></div><div class="track"><i></i></div></div>
+ </div>
+ <div class="boardTools row">
+  <label data-i="search" class="row"><input id="boardQuery" type="search" placeholder="Buscar tareas" aria-label="Buscar tareas"></label>
+  <select id="boardFilter" aria-label="Filtrar por sesión"></select>
+  <button class="plainBtn" id="timelineBtn" data-i="timeline" aria-controls="timeline" aria-expanded="false">Cronograma</button>
+  <button class="cta" id="newCard" data-i="plus">Nueva tarea</button>
+ </div>
+ <div id="lanes"></div>
+ <section id="timeline" hidden>
+  <div class="timeHead row"><strong>Cronograma</strong><div class="row">
+   <button data-i="left" id="earlier" aria-label="Semana anterior"></button><span id="dates"></span>
+   <button data-i="right" id="later" aria-label="Semana siguiente"></button><button id="hideTimeline" data-i="close" aria-label="Cerrar cronograma"></button>
+  </div></div>
+  <div id="timeRows"></div>
+ </section>
+ <div class="row boardFoot"><span id="boardSummary"></span><span id="storageNote">Vista previa · Guardado local</span></div>
+</section>
+</main></div>
 <dialog id="pop"><h3 hidden>Agentes registrados</h3><input placeholder="Buscar por nombre o texto…" aria-label="Buscar por nombre o texto"><div id="results"></div></dialog><div hidden id="tip"></div>
+<dialog id="taskEditor" aria-labelledby="editHeading">
+<form id="taskForm">
+ <div class="editHead row"><strong id="editHeading"></strong><button type="button" id="openTerminal" class="plainBtn" data-i="terminal">Abrir terminal</button><button type="button" id="closeEdit" data-i="close" aria-label="Cerrar tarea"></button></div>
+ <div class="editBody">
+ <label>Tarea<input required maxlength="120" placeholder="¿Qué quieres hacer?" id="taskTitle"></label>
+ <div class="row"><label>Estado<select id="taskStage"></select></label><label>Prioridad<select id="priority"><option>Baja</option><option>Media</option><option>Alta</option></select></label></div>
+ <label>Sesión responsable<select id="owner"></select></label>
+ <div class="row"><label>Inicio<input type="date" id="startDate" required></label><label>Entrega<input type="date" id="dueDate" required></label></div>
+ <label>Descripción<textarea id="description" rows="2" maxlength="1200" placeholder="Contexto para esta tarea"></textarea></label>
+ <h4>Subtareas <span id="fraction" class="dim"></span></h4><div id="steps"></div>
+ <div class="row entry"><input id="stepText" maxlength="140" placeholder="Añadir subtarea" aria-label="Añadir subtarea"><button type="button" id="addStep" data-i="plus" aria-label="Agregar subtarea"></button></div>
+ <h4>Comentarios</h4><div id="comments"></div>
+ <div class="row entry"><input id="commentText" maxlength="600" placeholder="Escribir un comentario" aria-label="Escribir un comentario"><button type="button" id="addComment" data-i="send" aria-label="Agregar comentario"></button></div>
+
+ </div>
+ <div class="editFoot row">
+  <button type="button" id="removeTask" class="iconBtn" data-i="trash" aria-label="Eliminar tarea" title="Eliminar tarea"></button>
+  <button type="button" id="cancelEdit" class="plainBtn">Cancelar</button>
+  <button id="saveCard" class="cta" type="submit">Guardar</button>
+ </div>
+</form>
+</dialog>
+<div id="toast" hidden role="status"></div>
 <script>
 const el=s=>document.querySelector(s), body=document.body, icons={
+board:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM8.5 3v18M15.5 3v18M3 13h5M9 8h6M16 16h5',
+timeline:'M3 4h10v3H3ZM9 11h12v3H9ZM5 18h10v3H5Z',
+calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4M16 3v4',
+checklist:'M3 6l2 2 4-4M12 6h9M3 13l2 2 4-4M12 13h9M4 20h17',
+comment:'M6 4h12q3 0 3 3v8q0 3-3 3h-8l-6 3v-4q-1 0-1-3V7q0-3 3-3Z',
+send:'M3 3l18 9-18 9 3-9ZM6 12h15',
+trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
 terminal:'M4 6l6 6-6 6 M13 18h7',left:'M15 6l-6 6 6 6',search:'M18 11a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 16l5 5',
 down:'M6 9l6 6 6-6',right:'M9 6l6 6-6 6',plus:'M12 5v14M5 12h14',moon:'M20 14a8.6 8.6 0 0 1-10-10 8.6 8.6 0 1 0 10 10Z',
 share:'M8 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0M22 5a3 3 0 1 0-6 0 3 3 0 0 0 6 0M22 19a3 3 0 1 0-6 0 3 3 0 0 0 6 0M8 11l8-5M8 13l8 5',
@@ -94,7 +263,7 @@ const popup=el('#pop'), query=el('#pop input'),tip=el('#tip')
 function btn(label,icon,cb,cls=''){
  let b=document.createElement('button'); b.className=cls; b.innerHTML=svg(icon)+'<span class="txt">'+escapeText(label)+'</span>';b.setAttribute('aria-label',label);b.onclick=cb;return b
 }
-function select(i){active=i;groupOpen[sessions[i][7]]=true;tab=0;popup.close();if(innerWidth<631)compact=true;render()}
+function select(i){closeBoard();active=i;groupOpen[sessions[i][7]]=true;tab=0;popup.close();if(innerWidth<631)compact=true;render()}
 function pane(i,extra){
  const [title,,status,agent,path,command,output]=sessions[i]
  const dir='~/Dev/'+escapeText(path)
@@ -122,7 +291,7 @@ function render(){
  header.append(header.firstChild);header.disabled=compact;header.setAttribute('aria-expanded',String(compact||groupOpen[g]));el('#groups').append(header)
  sessions.forEach(([name,icon,status,,,,,group],i)=>{
  if(group!==g||(!compact&&!groupOpen[g]))return
- let b=btn(name,icon,()=>select(i),active===i?'active':'');b.dataset.tip=name+' · '+state[status]
+ let b=btn(name,icon,()=>select(i),active===i&&!visibleBoard()?'active':'');b.dataset.tip=name+' · '+state[status]
  b.setAttribute('aria-label',b.dataset.tip);if(status!=='idle')b.insertAdjacentHTML('beforeend','<span class="sig '+status+'">'+svg(status)+'</span>')
  el('#groups').append(b)})})
  let title=sessions[active][0]
@@ -158,10 +327,12 @@ popup.onclick=e=>{if(e.target===popup)popup.close()}
 const form=el('#newform'),input=form.querySelector('input')
 function rename(open){el('#new').hidden=open;form.hidden=!open;if(open){compact=false;render();input.value='';input.focus()}}
 el('#new').onclick=()=>rename(true)
-form.onsubmit=e=>{e.preventDefault();let s=input.value.trim();if(!s)return;sessions.push([s,'terminal','idle','',s.toLowerCase().replaceAll(' ','-'),'','',0]);rename(false);select(sessions.length-1)}
+form.onsubmit=e=>{e.preventDefault();let s=input.value.trim();if(!s)return;addSession(s);persist();rename(false);select(sessions.length-1)}
 input.onblur=()=>rename(false)
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){e.preventDefault();rename(false);popup.close();return}
+ if(editor.open)return
+ if(e.key==='Escape'&&(popup.open||!form.hidden)){e.preventDefault();e.stopImmediatePropagation();rename(false);popup.close();return}
+ if(visibleBoard())return
  if(popup.open||e.target.tagName==='INPUT')return
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPopup(false)}
  else if(e.key==='b')el('#lines').click()
@@ -173,5 +344,267 @@ document.addEventListener('pointerover',e=>{
  let rect=b.getBoundingClientRect();tip.textContent=b.dataset.tip;tip.hidden=false;tip.style.left=Math.max(6,Math.min(rect.right+12,innerWidth-tip.offsetWidth-9))+'px';tip.style.top=(b.closest('header')?rect.bottom+5:rect.top+6)+'px'})
 document.addEventListener('pointerout',()=>tip.hidden=true)
 document.addEventListener('click',()=>tip.hidden=true)
+// Self-contained preview. Only local task data crosses a reload.
+const lanes=['Por hacer','En curso','En revisión','Hecho']
+const priorities=['Baja','Media','Alta']
+const storeKey='telarmux.preview.board.v1'
+const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+const dateOf=s=>new Date(s+'T12:00:00')
+function day(n){const d=new Date();d.setDate(d.getDate()+n);return iso(d)}
+function shortDate(s){return dateOf(s).toLocaleDateString('es-CL',{day:'numeric',month:'short'}).replaceAll('.','')}
+function seed(id,title,stage,priority,owner,start,end,steps=[],done=0,comments=[]){
+ return {id,title,stage,priority,owner,start:day(start),end:day(end),description:'',steps:steps.map((text,i)=>({text,done:i<done})),comments}
+}
+let tasks=[
+ seed(21,'Validar el flujo de pago',0,2,1,0,2,['Pago rechazado','Reintento sin duplicados'],0,['Probar también sin conexión.']),
+ seed(22,'Documentar los atajos',0,0,4,2,5),
+ seed(23,'Ajustar el buscador de sesiones',1,2,0,-1,1,['Buscar por título','Buscar en el historial','Abrir la coincidencia'],2),
+ seed(24,'Preparar la migración de datos',1,1,3,0,3,[],0,['Usar la copia de prueba.']),
+ seed(25,'Revisar el menú compacto',2,1,2,-2,0,['Contraste','Navegación por teclado'],1,['Comprobar el modo claro.']),
+ seed(26,'Medir el consumo en espera',3,1,0,-3,-1,['Dos agentes','Treinta agentes'],2),
+ seed(27,'Agrupar terminales por proyecto',3,0,2,-4,-2)]
+const board=el('#kanban'),editor=el('#taskEditor'),filter=el('#boardFilter'),searchBox=el('#boardQuery')
+const builtins=sessions.length
+let nextID=28,draft,dragID=null,toastTimer,week=-4
+const visibleBoard=()=>!board.hidden
+function localWarning(){el('#storageNote').textContent='Solo en esta pestaña · Sin guardar'}
+function addSession(s){sessions.push([s,'terminal','idle','',s.toLowerCase().replaceAll(' ','-'),'','',0])}
+function persist(){
+ try{localStorage.setItem(storeKey,JSON.stringify({tasks,nextID,extra:sessions.slice(builtins).map(s=>s[0])}))}
+ catch{localWarning()}
+}
+try{
+ const data=JSON.parse(localStorage.getItem(storeKey))
+ if(data){
+  if(!Array.isArray(data.extra)||!data.extra.every(s=>typeof s==='string')||
+    !Number.isSafeInteger(data.nextID)||!Array.isArray(data.tasks)||
+    !data.tasks.every(t=>Number.isSafeInteger(t.id)&&typeof t.title==='string'&&lanes[t.stage]&&priorities[t.priority]&&
+    Number.isSafeInteger(t.owner)&&t.owner>=0&&t.owner<builtins+data.extra.length&&Array.isArray(t.steps)&&Array.isArray(t.comments)))throw Error()
+  data.extra.forEach(addSession);tasks=data.tasks;nextID=data.nextID
+ }
+}catch{localWarning()}
+function options(node,items){node.replaceChildren(...items.map(([label,value])=>new Option(label,String(value))))}
+function sessionChoices(){return sessions.map(([name,,,agent],i)=>[agent?name+' · '+agent:name,i])}
+function openBoard(){
+ const value=filter.value
+ options(filter,[['Todas las sesiones',''],...sessions.map(([name],i)=>[name,i])]);filter.value=value
+ board.hidden=false;body.classList.add('onboard')
+ el('#boardLink').classList.add('active');el('#boardLink').setAttribute('aria-pressed','true')
+ if(innerWidth<631)compact=true
+ render();drawBoard()
+}
+function closeBoard(){
+ board.hidden=true;body.classList.remove('onboard')
+ el('#boardLink').classList.remove('active');el('#boardLink').setAttribute('aria-pressed','false')
+ el('#toast').hidden=true
+}
+el('#boardLink').onclick=()=>visibleBoard()?select(active):openBoard()
+el('#backTerminal').onclick=()=>select(active)
+const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+function matching(){
+ const q=clean(searchBox.value.trim())
+ return tasks.filter(t=>(!filter.value||t.owner===Number(filter.value))&&clean([t.title,t.description,'TM-'+t.id,...sessions[t.owner].slice(0,4),...t.steps.map(x=>x.text),...t.comments].join(' ')).includes(q))
+}
+function toast(text,undo){
+ const box=el('#toast');box.textContent=text;box.hidden=false;clearTimeout(toastTimer)
+ if(undo){const b=document.createElement('button');b.textContent='Deshacer';b.onclick=()=>{box.hidden=true;undo()};box.append(b)}
+ toastTimer=setTimeout(()=>box.hidden=true,undo?6500:2200)
+}
+function commit(updated,message){
+ const previous=tasks
+ const win=updated.filter(t=>t.stage===3).length>tasks.filter(t=>t.stage===3).length
+ tasks=updated;persist();drawBoard()
+ if(win&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  const meter=el('#progress')
+  meter.classList.add('win')
+  setTimeout(()=>meter.classList.remove('win'),310)
+  const rect=meter.getBoundingClientRect()
+  for(let i=0;i<10;i++){
+   const dot=document.createElement('i')
+   Object.assign(dot.style,{position:'fixed',pointerEvents:'none',width:'6px',height:'6px',borderRadius:'50%',background:i%2?'var(--jade)':'var(--green)',left:(rect.left+rect.width*(i+.5)/10)+'px',top:rect.bottom+'px'})
+   document.body.append(dot)
+   dot.animate([{opacity:0},{opacity:.9,offset:.2},{opacity:0,transform:'translate('+(i%3-1)*18+'px,'+(36+i%4*14)+'px)'}],{duration:500,delay:i*18,easing:'ease-out'}).onfinish=()=>dot.remove()
+  }
+ }
+ toast(message,()=>{tasks=previous;persist();drawBoard()})
+}
+function makeCard(t){
+ const node=document.createElement('article')
+ node.className='card';node.draggable=true;node.tabIndex=0;node.dataset.id=t.id
+ node.setAttribute('aria-label','Editar '+t.title)
+ const [name,icon,,agent]=sessions[t.owner], done=t.steps.filter(s=>s.done).length
+ const summary=(t.steps.length?'<span class="'+(done===t.steps.length?'finished':'')+'">'+svg('checklist')+done+'/'+t.steps.length+'</span>':'')+
+ (t.comments.length?'<span>'+svg('comment')+t.comments.length+'</span>':'')
+ node.innerHTML='<div class="cardTop row"><span>TM-'+t.id+'</span><span class="prio p'+Number(t.priority)+'">'+priorities[t.priority]+'</span></div><h3>'+escapeText(t.title)+'</h3>'
+ const link=btn(name,'terminal',()=>select(t.owner),'assignee')
+ link.firstElementChild.remove()
+ link.style.setProperty('--owner',['var(--jade)','var(--key)','var(--iris)','var(--blue)'][t.owner%4])
+ link.insertAdjacentHTML('afterbegin','<span class="agentSign">'+svg(icon)+'</span>')
+ link.title='Abrir '+name+(agent?' · '+agent:'')
+ link.setAttribute('aria-label',link.title)
+ node.append(link)
+ node.insertAdjacentHTML('beforeend','<div class="meta row"><span>'+svg('calendar')+shortDate(t.end)+'</span>'+summary+'</div>')
+ node.onclick=e=>{if(!e.target.closest('button'))edit(t)}
+ node.onkeydown=e=>{if(e.target===node&&(e.key==='Enter'||e.key===' ')){e.preventDefault();edit(t)}}
+ node.ondragstart=e=>{dragID=t.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','TM-'+t.id);node.classList.add('moving')}
+ node.ondragend=clearDrag
+ return node
+}
+function clearTargets(){
+ document.querySelectorAll('.accept,.before,.after').forEach(b=>b.classList.remove('accept','before','after'))
+}
+function clearDrag(){
+ dragID=null;clearTargets();document.querySelectorAll('.moving').forEach(n=>n.classList.remove('moving'))
+}
+function drawBoard(){
+ const all=matching(),n=all.filter(t=>t.stage===3).length,pct=all.length?Math.round(100*n/all.length):0
+ el('#completed').textContent=n+' de '+all.length+' tareas'
+ el('#progressLabel').textContent=pct+'%';el('#progress i').style.width=pct+'%'
+ const owners=new Set(all.map(t=>t.owner)).size
+ el('#boardSummary').textContent=all.length?(all.length===1?'1 tarea':all.length+' tareas')+' · '+owners+(owners===1?' sesión':' sesiones'):'Sin coincidencias'
+ const grid=el('#lanes')
+ const offsets=Array.from(grid.children,c=>c.scrollTop)
+ grid.replaceChildren()
+ lanes.forEach((name,i)=>{
+  const lane=document.createElement('section'),list=all.filter(t=>t.stage===i)
+  lane.dataset.stage=i;lane.className='lane';lane.setAttribute('aria-label',name)
+  lane.innerHTML='<div class="laneTop row"><i class="dot"></i><h2>'+name+'</h2><small>'+list.length+'</small></div>'
+  const add=btn('','plus',()=>edit(null,i));add.setAttribute('aria-label','Nueva tarea en '+name)
+  lane.firstChild.append(add)
+  list.forEach(t=>lane.append(makeCard(t)))
+  lane.append(btn('Añadir tarea','plus',()=>edit(null,i),'addHere'))
+  function target(e){
+   const card=e.target.closest('.card')
+   if(!card||Number(card.dataset.id)===dragID)return []
+   const r=card.getBoundingClientRect()
+   return [card,e.clientY>r.top+r.height/2]
+  }
+  lane.ondragover=e=>{
+   if(dragID===null)return
+   e.preventDefault();e.dataTransfer.dropEffect='move';clearTargets();lane.classList.add('accept')
+   const [card,after]=target(e)
+   if(card)card.classList.add(after?'after':'before')
+   const rect=grid.getBoundingClientRect()
+   if(e.clientX>rect.right-40)grid.scrollLeft+=16
+   if(e.clientX<rect.left+40)grid.scrollLeft-=16
+  }
+  lane.ondrop=e=>{
+   if(dragID===null)return
+   e.preventDefault()
+   const [card,after]=target(e),item=tasks.find(t=>t.id===dragID)
+   if(!item||Number(e.target.closest('.card')?.dataset.id)===item.id){clearDrag();return}
+   const rest=tasks.filter(t=>t!==item)
+   const pos=card?rest.findIndex(t=>t.id===Number(card.dataset.id))+Number(after):rest.length
+   rest.splice(pos,0,{...item,stage:i});clearDrag();commit(rest,'Tarea movida a «'+name+'»')
+  }
+  grid.append(lane);lane.scrollTop=offsets[i]||0
+ })
+ if(!el('#timeline').hidden)drawTime(all)
+}
+function drawTime(all){
+ const days=Array.from({length:14},(_,i)=>day(week+i)),rows=el('#timeRows')
+ el('#dates').textContent=shortDate(days[0])+' – '+shortDate(days[13])
+ rows.innerHTML='<div class="timeScale"><span>Tarea</span>'+days.map(d=>{
+  const tag=d===day(0)?'b':'span'
+  return '<'+tag+'>'+Number(d.slice(-2))+'</'+tag+'>'
+ }).join('')+'</div>'
+ for(const t of all){
+  if(t.end<days[0]||t.start>days[13])continue
+  const row=document.createElement('button');row.className='timeRow';row.dataset.stage=t.stage
+  row.title=t.title+' · '+shortDate(t.start)+' – '+shortDate(t.end)+' · '+lanes[t.stage]
+  row.setAttribute('aria-label',row.title);row.onclick=()=>edit(t)
+  const a=days.findIndex(d=>d>=t.start),b=days.filter(d=>d<=t.end).length
+  row.innerHTML='<span>'+escapeText(t.title)+'</span><i style="grid-column:'+(a+2)+' / '+(b+2)+'"></i>'
+  rows.append(row)
+ }
+ if(rows.childElementCount===1)rows.insertAdjacentHTML('beforeend','<p class="dim">No hay tareas para estas fechas.</p>')
+}
+el('#timelineBtn').onclick=()=>{
+ const timeline=el('#timeline');timeline.hidden=!timeline.hidden
+ el('#timelineBtn').setAttribute('aria-expanded',String(!timeline.hidden));if(!timeline.hidden)drawTime(matching())
+}
+el('#earlier').onclick=()=>{week-=7;drawTime(matching())}
+el('#later').onclick=()=>{week+=7;drawTime(matching())}
+el('#hideTimeline').onclick=()=>el('#timelineBtn').click()
+searchBox.oninput=drawBoard;filter.onchange=drawBoard
+options(el('#taskStage'),lanes.map((v,i)=>[v,i]))
+el('#newCard').onclick=()=>edit(null,0)
+function edit(t,stage=0){
+ draft=t?structuredClone(t):seed(nextID,'',stage,1,filter.value?Number(filter.value):active,0,2)
+ el('#editHeading').textContent=t?'Tarea TM-'+t.id:'Nueva tarea'
+ el('#taskTitle').value=draft.title;el('#taskTitle').setCustomValidity('')
+ el('#taskStage').value=draft.stage;el('#priority').selectedIndex=draft.priority
+ options(el('#owner'),sessionChoices());el('#owner').value=draft.owner
+ el('#startDate').value=draft.start;el('#dueDate').value=draft.end;el('#dueDate').min=draft.start
+ el('#description').value=draft.description
+ el('#saveCard').textContent=t?'Guardar cambios':'Crear tarea'
+ el('#openTerminal').lastChild.textContent='Abrir terminal'
+ el('#removeTask').hidden=!t;el('#openTerminal').hidden=!t
+ el('#stepText').value='';el('#commentText').value=''
+ drawNotes();editor.showModal();el('.editBody').scrollTop=0
+ if(!t)el('#taskTitle').focus()
+}
+function drawNotes(){
+ const checklist=el('#steps');checklist.replaceChildren()
+ const count=()=>el('#fraction').textContent=draft.steps.length?draft.steps.filter(x=>x.done).length+'/'+draft.steps.length:''
+ count()
+ draft.steps.forEach((s,i)=>{
+  const row=document.createElement('div');row.className='step'
+  const label=document.createElement('label');label.className='step'
+  const box=document.createElement('input');box.type='checkbox';box.checked=s.done
+  box.onchange=()=>{s.done=box.checked;count()}
+  const text=document.createElement('span');text.textContent=s.text;label.append(box,text)
+  const remove=btn('','close',()=>{draft.steps.splice(i,1);drawNotes();el('#taskForm').oninput()},'iconBtn')
+  remove.setAttribute('aria-label','Quitar subtarea');remove.type='button'
+  row.append(label,remove);checklist.append(row)
+ })
+ el('#comments').replaceChildren()
+ draft.comments.forEach(text=>{
+  const p=document.createElement('p');p.textContent=text;el('#comments').append(p)
+ })
+}
+function appendNote(kind){
+ const field=el('#'+kind+'Text'),text=field.value.trim()
+ if(!text)return
+ if(kind==='step')draft.steps.push({text,done:false});else draft.comments.push(text)
+ field.value='';drawNotes()
+}
+for(const kind of ['step','comment']){
+ const input=el('#'+kind+'Text')
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();appendNote(kind)}}
+ el(kind==='step'?'#addStep':'#addComment').onclick=()=>{appendNote(kind);input.focus()}
+}
+el('#startDate').oninput=e=>el('#dueDate').min=e.target.value
+el('#taskTitle').oninput=e=>e.target.setCustomValidity('')
+el('#cancelEdit').onclick=el('#closeEdit').onclick=()=>editor.close()
+el('#removeTask').onclick=()=>{editor.close();commit(tasks.filter(t=>t.id!==draft.id),'Tarea eliminada')}
+function save(){
+ const name=el('#taskTitle')
+ if(!name.value.trim())name.setCustomValidity('Escribe un título para la tarea.')
+ if(!el('#taskForm').reportValidity())return false
+ appendNote('step');appendNote('comment')
+ Object.assign(draft,{title:name.value.trim(),stage:Number(el('#taskStage').value),priority:el('#priority').selectedIndex,
+  owner:Number(el('#owner').value),start:el('#startDate').value,end:el('#dueDate').value,description:el('#description').value.trim()})
+ if(JSON.stringify(draft)===JSON.stringify(tasks.find(t=>t.id===draft.id))){editor.close();return true}
+ const creating=draft.id===nextID
+ if(creating)nextID++
+ editor.close()
+ const updated=creating?[draft,...tasks]:tasks.map(t=>t.id===draft.id?draft:t)
+ if(filter.value&&Number(filter.value)!==draft.owner)filter.value=''
+ if(searchBox.value)searchBox.value=''
+ commit(updated,creating?'Tarea creada':'Cambios guardados')
+ const card=el('.card[data-id="'+draft.id+'"]')
+ if(card)card.scrollIntoView({block:'nearest',inline:'nearest'})
+ return true
+}
+el('#taskForm').onsubmit=e=>{e.preventDefault();save()}
+el('#taskForm').oninput=()=>el('#openTerminal').lastChild.textContent='Guardar y abrir'
+el('#openTerminal').onclick=()=>{if(save())select(draft.owner)}
+document.addEventListener('keydown',e=>{
+ if(!visibleBoard()||popup.open||editor.open)return
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchBox.focus();return}
+ if(e.key==='Escape'){if(searchBox.value){searchBox.value='';drawBoard()}else select(active)}
+})
 render()
+if(location.hash==='#kanban')openBoard()
 </script></body></html>

@@ -27,7 +27,7 @@ struct Conversation: Decodable, Equatable, Sendable {
 
   var arguments: [String] {
     switch client {
-    case .codex: ["resume", id]
+    case .codex: ["--no-daemon", "resume", id]
     case .claude: ["--resume", id]
     case .opencode: ["--session", id]
     }
@@ -75,7 +75,44 @@ extension Workspace {
     }
   }
 
+  // Keep only the latest activity per foreground pane. A burst of events
+  // across tabs should not start a helper and reload the catalog for each one.
+  private func trackCodex(_ snapshot: [Pane]) {
+    var events = [String: String]()
+    for pane in snapshot where pane.active && pane.command == "codex" {
+      guard let event = pane.codexEvent else { continue }
+      events[pane.identity] = event
+      if codexEvents[pane.identity] != event { pendingCodex[pane.identity] = pane }
+    }
+    codexEvents = events
+    guard !pendingCodex.isEmpty, !capturingCodex else { return }
+    capturingCodex = true
+    Task {
+      defer { capturingCodex = false }
+      var changed = false
+      while let (key, pane) = pendingCodex.first {
+        pendingCodex.removeValue(forKey: key)
+        guard codexEvents[key] == pane.codexEvent,
+          layout.tabs.contains(where: { $0.id == pane.tab }) else { continue }
+        let paths = await Task.detached(priority: .utility) { pane.codexRollouts() }.value
+        guard !paths.isEmpty, codexEvents[key] == pane.codexEvent,
+          layout.tabs.contains(where: { $0.id == pane.tab }) else { continue }
+        // Only skip a known, verified root in the same pane. A different ID
+        // in the same process (e.g. /new) must still reach the SQLite check.
+        if paths.count == 1, let saved = conversations[pane.tab], saved.client == .codex,
+          saved.owner == key, paths[0].hasSuffix("-" + saved.id + ".jsonl") { continue }
+        guard let input = try? JSONEncoder().encode(paths) else { continue }
+        let written = await Task.detached(priority: .utility) {
+          runData(helper, ["capture-codex", pane.tab, key], input: input) != nil
+        }.value
+        if written { changed = true }
+      }
+      if changed { loadConversations() }
+    }
+  }
+
   func watchConversations(_ snapshot: [Pane]) {
+    trackCodex(snapshot)
     guard !recoveryTabs.isEmpty || !jobWatches.isEmpty else { return }
     let live = Set(snapshot.compactMap { pane -> pid_t? in
       guard recoveryTabs.contains(pane.tab) else { return nil }
@@ -167,5 +204,32 @@ struct ResumeButton: View {
         .background(Color.orange.opacity(0.13), in: RoundedRectangle(cornerRadius: 7))
     }.buttonStyle(.plain).foregroundStyle(.orange).help(label)
       .accessibilityHint(Text(verbatim: label))
+  }
+}
+
+// Read only file names from the foreground Codex process on a lifecycle
+// transition. Never follow children to a daemon shared by other terminals.
+extension Pane {
+  var codexEvent: String? { foreground.map { String($0) + ":" + event } }
+
+  func codexRollouts() -> [String] {
+    guard command == "codex", let pid = foreground, pid > 1 else { return [] }
+    var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: 512)
+    let stride = MemoryLayout<proc_fdinfo>.stride
+    let capacity = Int32(stride * fds.count)
+    let bytes = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &fds, capacity)
+    guard bytes > 0, bytes < capacity else { return [] }
+    var paths = Set<String>()
+    let prefix = home.appendingPathComponent(".codex/sessions").path + "/"
+    for fd in fds.prefix(Int(bytes) / stride) where fd.proc_fdtype == PROX_FDTYPE_VNODE {
+      var info = vnode_fdinfowithpath()
+      let size = Int32(MemoryLayout.size(ofValue: info))
+      guard proc_pidfdinfo(pid, fd.proc_fd, PROC_PIDFDVNODEPATHINFO, &info, size) == size else { continue }
+      let path = withUnsafeBytes(of: &info.pvip.vip_path) {
+        String(decoding: $0.prefix(while: { $0 != 0 }), as: UTF8.self)
+      }
+      if path.hasPrefix(prefix), path.hasSuffix(".jsonl"), path.contains("/rollout-") { paths.insert(path) }
+    }
+    return paths.sorted()
   }
 }

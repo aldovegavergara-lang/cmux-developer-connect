@@ -113,19 +113,51 @@ with tempfile.TemporaryDirectory() as root:
         sp.run([sys.executable,here/"tools/connect-activity.py","codex","claude","opencode",*options],
                env=env,stdout=sp.DEVNULL,check=True)
 
+    rc = home/".zshrc"
+    rc.write_bytes(b"# existing setup")
+    shim = home/"codex"
+    shim.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+    shim.chmod(0o700)
     setup()
+    after = rc.read_bytes()
     setup()
+    assert after == rc.read_bytes()
+    def launch(args, **extra):
+        local = dict(env, PATH=root+":/usr/bin:/bin", ZDOTDIR=root, **extra)
+        return sp.check_output(["/bin/zsh","-ic","codex "+args],env=local,text=True).splitlines()
+    terminal = dict(TELARMUX_PROFILE="telarmux-test", TMUX_PANE="%1", TELARMUX_BIN=str(shim),
+                    TMUX="/tmp/example/telarmux-test,1234,0")
+    assert launch("") == [""]
+    assert launch("resume x", TMUX="/tmp/tmux-0/default,111,0", TMUX_PANE="%1") == ["resume","x"]
+    assert launch("resume x", **dict(terminal,TMUX="/tmp/default,1234,0")) == ["resume","x"]
+    assert launch("", **terminal) == ["--no-daemon"]
+    assert launch("resume 'two words'", **terminal) == ["--no-daemon","resume","two words"]
+    assert launch("exec test", **terminal) == ["exec","test"]
+    print("PASS stock zsh, unrelated tmux, inherited profile, Telarmux zsh and argument forwarding")
     assert plugin.read_bytes()==(here/"tools/opencode/tui.ts").read_bytes()
     for path in (codex,claude):
         cfg = json.loads(path.read_bytes())
+        prompts = cfg["hooks"].get("UserPromptSubmit", [])
+        if path == codex:
+            assert not prompts, "Shared Codex daemon cannot attribute prompts to panes"
+        else:
+            assert len(prompts) == 1
         assert len(cfg["hooks"]["SubagentStart"]) == 2
         assert len(cfg["hooks"]["SubagentStop"]) == 1
         assert ("SessionEnd" in cfg["hooks"]) == (path == codex)
         assert len(list(path.parent.glob(".telarmux-backup-*"))) == 1
     setup("--remove")
+    assert rc.read_bytes() == b"# existing setup"
     assert not plugin.exists()
     assert all(json.loads(p.read_bytes())==previous for p in [claude,codex])
-    print("PASS isolated installer, backup, idempotence and removal preserve unrelated hooks")
+    before_codex = codex.read_bytes()
+    setup("--resume-only")
+    assert codex.read_bytes() == before_codex
+    assert rc.read_bytes() == after
+    assert json.loads(claude.read_bytes())["hooks"]["SubagentStart"] == previous["hooks"]["SubagentStart"]
+    setup("--resume-only","--remove")
+    assert rc.read_bytes() == b"# existing setup"
+    print("PASS isolated installer, resume only, backup, idempotence and removal preserve unrelated hooks")
 
 # Refuse ambiguous paths before reading or editing a client's preferences.
 with tempfile.TemporaryDirectory() as tmp:

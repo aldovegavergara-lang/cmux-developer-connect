@@ -83,7 +83,10 @@ fn transcript(home: &Path, cli: &str, id: &str, p: &Path) -> bool {
 }
 
 pub fn remember(home: &Path, cli: &str) -> Result<()> {
-    if env::var_os("CMUX_SURFACE_ID").is_some() || env::var_os("TELARMUX_PROFILE").is_none() {
+    if !matches!(cli, "claude" | "opencode")
+        || env::var_os("CMUX_SURFACE_ID").is_some()
+        || env::var_os("TELARMUX_PROFILE").is_none()
+    {
         return Err(INVALID);
     }
     let mut buf = Vec::new();
@@ -136,6 +139,65 @@ pub fn remember(home: &Path, cli: &str) -> Result<()> {
     if !out.status.success() || !valid_tab(tab) {
         return Err(INVALID);
     }
+    save(home, tab, &owner, cli, id, cwd, file)
+}
+
+// The native app supplies only rollout paths open in this pane's foreground
+// process. A shared daemon, a title or a directory is never a session key.
+pub fn capture_codex(home: &Path, tab: &str, owner: &str) -> Result<()> {
+    if !valid_tab(tab)
+        || owner.split('-').count() != 3
+        || !owner.split('-').all(|v| v.parse::<u32>().is_ok())
+        || !env::var("TELARMUX_PROFILE").is_ok_and(|v| v.starts_with("telarmux-"))
+    {
+        return Err(INVALID);
+    }
+    let files: Vec<String> =
+        serde_json::from_reader(std::io::stdin().take(65537)).map_err(|_| INVALID)?;
+    if files.is_empty() || files.len() > 32 {
+        return Err(INVALID);
+    }
+    let db = database(&profile(home, "codex").join("state_5.sqlite"))?.ok_or(INVALID)?;
+    let mut root = None;
+    for file in files {
+        let Some(id) = file
+            .strip_suffix(".jsonl")
+            .and_then(|v| v.get(v.len().checked_sub(36)?..))
+        else {
+            continue;
+        };
+        if !uuid(id) || !transcript(home, "codex", id, Path::new(&file)) {
+            continue;
+        }
+        let cwd: String = match db.query_row(
+            "SELECT cwd FROM threads WHERE id=? AND rollout_path=? AND archived=0 AND agent_role IS NULL AND thread_source='user' AND source='cli'",
+            (id,&file),|r|r.get(0)) {
+            Ok(v)=>v,
+            Err(rusqlite::Error::QueryReturnedNoRows)=>continue,
+            Err(_)=>return Err(INVALID),
+        };
+        if root.is_some()
+            || !Path::new(&cwd).is_dir()
+            || !Path::new(&cwd).is_absolute()
+            || cwd.chars().any(char::is_control)
+        {
+            return Err(INVALID);
+        }
+        root = Some((id.to_owned(), cwd, file));
+    }
+    let (id, cwd, file) = root.ok_or(INVALID)?;
+    save(home, tab, owner, "codex", &id, &cwd, &file)
+}
+
+fn save(
+    home: &Path,
+    tab: &str,
+    owner: &str,
+    cli: &str,
+    id: &str,
+    cwd: &str,
+    file: &str,
+) -> Result<()> {
     let dest = folder(home);
     if !dest.parent().is_some_and(private) {
         return Err(ERROR);
@@ -155,7 +217,7 @@ pub fn remember(home: &Path, cli: &str) -> Result<()> {
         .map_err(|_| ERROR)?
         .as_micros() as u64;
     let record = json!({"tab":tab,"client":cli,"id":id,"cwd":cwd,"file":file,
-                      "owner":owner,"profile":profile(home,cli),"stamp":stamp});
+                      "direct":cli=="codex","owner":owner,"profile":profile(home,cli),"stamp":stamp});
     let tmp = dest.join(format!(".{tab}.{stamp}.{}", std::process::id()));
     let mut f = OpenOptions::new()
         .write(true)
@@ -170,7 +232,11 @@ pub fn remember(home: &Path, cli: &str) -> Result<()> {
         let _ = fs::remove_file(tmp);
         return Err(ERROR);
     }
-    crate::wake::local(c"cl.telarmux.recovery");
+    // The native caller reloads once after its Codex batch. External
+    // connectors still need to wake the app after their individual writes.
+    if cli != "codex" {
+        crate::wake::local(c"cl.telarmux.recovery");
+    }
     Ok(())
 }
 
@@ -194,7 +260,8 @@ impl Catalog {
         let cli = value["client"].as_str()?;
         let cwd = value["cwd"].as_str()?;
         let root = profile(home, cli);
-        if !valid_id(cli, id)
+        if (cli == "codex" && value["direct"] != true)
+            || !valid_id(cli, id)
             || value["tab"] != tab
             || value["profile"].as_str()? != root.to_str()?
             || !Path::new(cwd).is_absolute()

@@ -11,6 +11,7 @@ import tempfile
 import time
 import uuid
 
+burst = "--burst" in sys.argv
 app = Path(sys.argv[1]).resolve() / "Contents"
 tag = plistlib.loads((app / "Info.plist").read_bytes())["Profile"]
 assert tag.startswith("telarcheck-")
@@ -56,14 +57,114 @@ with tempfile.TemporaryDirectory() as tmp:
     def catalog():
         return json.loads(sp.check_output([binary / "telar", "resume-list"], env=env))
 
+    # Two Codex processes can share a cwd and title. Only the file held by
+    # each foreground process can identify it, even after app relaunch.
+    def check_direct_codex():
+        cli = home / ".local/bin/codex"
+        sp.run(["/usr/bin/cc","-x","c","-o",cli,"-"],input="""
+            #include <fcntl.h>
+            #include <unistd.h>
+            int main(int n,char **argv) {
+                if (n!=2 || open(argv[1],O_RDONLY)<0) return 1;
+                sleep(45);
+            }
+        """,text=True,check=True)
+        directory = home/".codex/sessions"
+        directory.mkdir(parents=True)
+        path = home/".codex/state_5.sqlite"
+        pairs = {uid():str(uuid.uuid4()) for _ in range(10 if burst else 2)}
+        spaces = []
+        proc = None
+        try:
+            with sqlite3.connect(path) as db:
+                db.execute("CREATE TABLE threads(id,name,updated_at,archived,rollout_path,agent_role,cwd,source,thread_source)")
+                for tab,sid in pairs.items():
+                    file = directory/f"rollout-test-{sid}.jsonl"
+                    file.write_text("PRIVATE")
+                    db.execute("INSERT INTO threads VALUES (?,'Same title',123,0,?,NULL,?,'cli','user')",
+                               (sid,str(file),str(home)))
+                    spaces.append(dict(id=uid(),name="Codex",tabs=[dict(id=tab,name="CLI")],selected=tab))
+                    tm("new-session","-d","-s",tab,"-c",str(home),str(cli),str(file))
+            db.close()
+            layout = dict(groups=[dict(id=uid(),name="QA",folded=False,spaces=spaces)],
+                          current=next(iter(pairs)),light=False,size=14,cursor="bar",alertsEnabled=False)
+            (state/"layout.json").write_text(json.dumps(layout))
+            assert not catalog()
+            proc = launch("live")
+            wait(proc,"CHECK ready")
+            assert {r["tab"]:r["id"] for r in catalog()} == pairs
+            print("PASS hook-free foreground Codex lookup, identical directories and titles")
+            # A pane may report many status changes for the same conversation.
+            # Test a real change in the same process as a positive control.
+            def change():
+                tab = next(iter(pairs))
+                old = directory/f"rollout-test-{pairs[tab]}.jsonl"
+                pairs[tab] = str(uuid.uuid4())
+                new = directory/f"rollout-test-{pairs[tab]}.jsonl"
+                old.rename(new)
+                with sqlite3.connect(path) as db:
+                    db.execute("INSERT INTO threads VALUES (?,'Next',234,0,?,NULL,?,'cli','user')",
+                               (pairs[tab],str(new),str(home)))
+                db.close()
+                status("done")
+                for _ in range(50):
+                    time.sleep(.1)
+                    if {r["tab"]:r["id"] for r in catalog()} == pairs:
+                        return
+                raise AssertionError("new conversation missed")
+
+            def status(kind):
+                mark = f"{kind}:{time.time_ns()//1000}"
+                args = []
+                for tab in pairs:
+                    if args:
+                        args.append(";")
+                    args.extend(["set-option","-p","-t",tab+":","@telar-event",mark])
+                tm(*args)
+                sp.run(["/usr/bin/notifyutil","-p","cl.telarmux.events"],check=True)
+                time.sleep(.45)
+
+            def stamps():
+                return [(state/"Recovery"/tab).stat().st_mtime_ns for tab in pairs]
+
+            time.sleep(.5)
+            baseline = stamps()
+            writes = 0
+            for kind in ["working","done"] * (5 if burst else 1):
+                status(kind)
+                current = stamps()
+                writes += sum(x!=y for x,y in zip(baseline,current))
+                baseline = current
+            print("Repeated status updates rewrote",writes,"bookmarks",flush=True)
+            change()
+            assert writes == 0, "unchanged Codex sessions should not rewrite bookmarks"
+            print("PASS status deduplication and new thread in the same process")
+
+        finally:
+            if proc:
+                proc.kill()
+                proc.wait(timeout=4)
+            stop()
+            cli.unlink()
+            path.unlink()
+            for tab in pairs:
+                (state/"Recovery"/tab).unlink(missing_ok=True)
+            for file in directory.glob("rollout-test-*"):
+                file.unlink()
+            directory.rmdir()
+
+    check_direct_codex()
+    if burst:
+        sys.exit(0)
+
     records = {}
     spaces = []
     project = home / "project with spaces"
     project.mkdir()
     try:
-        for client, action in [("codex","resume"),("claude","--resume"),("opencode","--session")]:
+        for client, action in [("codex","--no-daemon resume"),("claude","--resume"),("opencode","--session")]:
             cli = home / ".local/bin" / client
-            cli.write_text('#!/bin/sh\nprintf "%s %s %s %s\\n" "$0" "$1" "$2" "$PWD" >> "$HOME/calls"\nexec /bin/sleep 60\n')
+            cli.write_text('#!/bin/sh\nprintf "%s %s %s\\n" "$0" "$*" "$PWD" >> "$HOME/calls"\nexec /bin/sleep 60\n')
             cli.chmod(0o700)
             tab = uid()
             sid = "ses_a0123456789" if client == "opencode" else str(uuid.uuid4())
@@ -89,10 +190,18 @@ with tempfile.TemporaryDirectory() as tmp:
                 if client == "codex":
                     codex = file
                     with sqlite3.connect(home / ".codex/state_5.sqlite") as db:
-                        db.execute("CREATE TABLE threads(id,name,updated_at,archived,rollout_path,agent_role)")
-                        db.execute("INSERT INTO threads VALUES (?,'Build',123,0,?,NULL)",(sid,str(file)))
+                        db.execute("CREATE TABLE threads(id,name,updated_at,archived,rollout_path,agent_role,cwd,source,thread_source)")
+                        db.execute("INSERT INTO threads VALUES (?,'Build',123,0,?,NULL,?,'cli','user')",(sid,str(file),str(project)))
                     db.close()
-            for event, valid in [(data,True),(dict(data,agent_id="child"),False),
+                    def capture(paths):
+                        return sp.run([binary/"telar","capture-codex",tab,"42-24-1"],env=env,
+                                      input=json.dumps(paths),text=True,capture_output=True).returncode
+                    assert capture([]) and capture([str(file)]*2)
+                    assert capture([str(file)]) == 0
+                    saved = (state/"Recovery"/tab).read_bytes()
+                    assert capture([str(file)+".bak"])
+                    assert saved == (state/"Recovery"/tab).read_bytes()
+            for event, valid in [(data,client != "codex"),(dict(data,agent_id="child"),False),
                                  (dict(data,session_id="--last"),False),(dict(data,session_id=";echo unsafe"),False)]:
                 result = sp.run([binary/"telar","remember-session",client],input=json.dumps(event),
                                 env=local, text=True,capture_output=True)

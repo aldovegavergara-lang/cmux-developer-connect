@@ -10,12 +10,15 @@ La barra muestra solo los iconos de las acciones y mantiene visibles los título
 
 - Haz clic en la lupa o pulsa **⌘K** para buscar sesiones y transcripciones. **Esc** vuelve a la terminal o a Kanban.
 - Con **+** arriba abres una pestaña. Los dos botones a su derecha dividen la terminal.
-- El icono de tres nodos junto a los ajustes abre **Colaboración**. Al pasar el puntero verás cuántos agentes hay si tienes alguno registrado. También puedes usar **⇧⌘M**.
+- El icono de tres nodos en el extremo superior derecho abre **Colaboración**. Al pasar el puntero verás cuántos agentes hay si tienes alguno registrado. También puedes usar **⇧⌘M**.
 - El **+** de abajo a la izquierda abre el editor de **Nueva sesión** en el proyecto actual. Al pasar el puntero verás el nombre y el atajo **⌘N**. Confirma con **Enter** o cancela con **Esc**.
 - La carpeta con **+** al pie de la barra lateral crea un grupo.
+- El engranaje al pie del menú izquierdo abre **Ajustes**. También puedes pulsar **⌘,** para cambiar el tema, las alertas, el tamaño de letra o el cursor.
 - Al abrir Kanban se ocultan las pestañas y los controles de división. La búsqueda sigue disponible.
 
 ![El botón de nueva sesión se expande al pasar el puntero](barra-sesion.png)
+
+![Ajustes se abre desde el engranaje en la parte inferior del menú izquierdo](barra-ajustes.png)
 
 ## Ventana estrecha
 
@@ -23,6 +26,6 @@ Por debajo de 960 puntos de ancho se oculta el nombre de la aplicación para dej
 
 ![Ventana de 840 × 465 puntos con los dos títulos completos](barra-compacta.png)
 
-Si minimizas la barra lateral, el **+** permanece en la misma posición. El texto se despliega sobre el borde de la terminal sin cambiar su tamaño.
+Si minimizas la barra lateral, el engranaje queda debajo del **+**. Ambos botones muestran su nombre al pasar el puntero sin cambiar el tamaño de la terminal.
 
 Las capturas muestran la aplicación nativa con un proyecto ficticio en un perfil de prueba.

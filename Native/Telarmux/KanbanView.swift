@@ -42,7 +42,7 @@ struct BoardRail: View {
     VStack(spacing: 8) {
       InboxButton(w: w, compact: true)
       BoardButton(w: w, compact: true)
-      SessionIcons(w: w).padding(.bottom, 38)  // Reserve the shared New session button.
+      SessionIcons(w: w).padding(.bottom, 74)  // Leave room for New session and Settings.
     }.padding(.vertical, 7).frame(width: 44).background(
       .primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
   }

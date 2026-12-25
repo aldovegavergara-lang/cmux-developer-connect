@@ -66,7 +66,7 @@ private struct ToolbarAction: View {
             if !shortcut.isEmpty {
               Text(verbatim: shortcut).font(.caption.weight(.medium)).foregroundStyle(.secondary)
             }
-          }.fixedSize().padding(leading ? .trailing : .leading, 10)
+          }.lineLimit(1).minimumScaleFactor(0.8).padding(leading ? .trailing : .leading, 10)
             .transition(.opacity)
         }
         if !leading { symbol }
@@ -180,10 +180,7 @@ struct Sidebar: View {
           if let id { reader.scrollTo(id) }
         }
       }
-      Spacer(minLength: 0)
-      Glyph("folder.badge.plus", L("New group")) { w.beginName(.newGroup) }
-        .padding(.trailing, 10).frame(maxWidth: .infinity, minHeight: 42, alignment: .trailing)
-    }.frame(width: 218)
+    }.frame(width: 218).padding(.bottom, 42)
   }
   func suggestedName(_ base: String, _ existing: [String]) -> String {
     let names = Set(existing)
@@ -474,9 +471,7 @@ struct MainView: View {
       // The rail is only 44 points wide. Keep the whole expanded button clickable
       // above the terminal without resizing the rail or the underlying shell.
       .overlay(alignment: .bottomLeading) {
-        ToolbarAction("plus", L("New session"), "⌘N", leading: true,
-          backdrop: Color(rgb: w.layout.theme.chrome)) { w.newSession() }
-          .padding(.leading, 7).padding(.bottom, 6)
+        sidebarFooter.padding(.leading, 7).padding(.bottom, 6)
       }
       .padding(.horizontal, 8).padding(.bottom, 8)
     }.background(Color(rgb: w.layout.theme.chrome))
@@ -507,6 +502,27 @@ struct MainView: View {
         w.error, isPresented: Binding(get: { !w.error.isEmpty }, set: { if !$0 { w.error = "" } })
       ) { Button("OK") {} }
   }
+  private var sidebarFooter: some View {
+    let rail = !w.side || compactSidebar
+    let layout = rail
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+      : AnyLayout(HStackLayout(spacing: 0))
+    let chrome = Color(rgb: w.layout.theme.chrome)
+    return layout {
+      ToolbarAction("plus", L("New session"), "⌘N", leading: true, backdrop: chrome) {
+        w.newSession()
+      }
+      if !rail {
+        Spacer(minLength: 0)
+        Glyph("folder.badge.plus", L("New group")) { w.beginName(.newGroup) }
+        Spacer(minLength: 0)
+      }
+      ToolbarAction("gearshape", L("Settings"), "⌘,", leading: rail, backdrop: chrome) {
+        w.settings.toggle()
+      }.popover(isPresented: $w.settings, arrowEdge: .leading) { settings }
+    }.frame(width: rail ? nil : 204)
+  }
+
   private var titleBar: some View {
     let showName = !narrow && w.side && !compactSidebar
     let collaboration = w.agents.isEmpty ? L("Agents") : L("Agents") + " · \(w.agents.count)"
@@ -546,8 +562,6 @@ struct MainView: View {
         ToolbarAction("point.3.connected.trianglepath.dotted", collaboration, "⇧⌘M") {
           w.drawer.toggle()
         }.foregroundStyle(w.drawer ? w.layout.theme.accent : Color.primary)
-        ToolbarAction("gearshape", L("Settings"), "⌘,") { w.settings.toggle() }
-          .popover(isPresented: $w.settings) { settings }
       }.fixedSize()
     }.padding(.trailing, 12).frame(height: 44)
   }

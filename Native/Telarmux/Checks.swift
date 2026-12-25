@@ -70,14 +70,7 @@
           w.side = side
           await delay(180)
           let frame = w.terminal.convert(w.terminal.bounds, to: nil)
-          let settingsX: CGFloat = side ? 204 : 30
           let sessionY: CGFloat = side ? 30 : 66
-          await clickControl(settingsX, y: 30)
-          await delay(200)
-          require(w.settings && w.naming == nil && w.side == side,
-            "settings opens from the sidebar footer without creating a group, sidebar \(side)")
-          w.settings = false
-          await delay(300)
           pointAtControl(30, y: sessionY)
           await delay(420)
           require(w.terminal.convert(w.terminal.bounds, to: nil) == frame && w.side == side,
@@ -197,6 +190,26 @@
         try! w.load()
         require(w.layout.groups[0].spaces.compactMap(\.visibleTab) == [added, target, latest, before]
           && w.active == added, "newest first preserves manual order across reload")
+        let settingsItem = NSApp.mainMenu?.items.flatMap { $0.submenu?.items ?? [] }
+          .first { $0.keyEquivalent == "," && $0.keyEquivalentModifierMask == .command }
+        for side in [true, false] {
+          w.side = side
+          await delay(250)
+          let frame = w.terminal.convert(w.terminal.bounds, to: nil)
+          await clickControl(side ? 204 : 30, y: 30)
+          await delay(300)
+          require(w.settings && w.naming == nil && w.side == side,
+            "settings opens from the sidebar footer without creating a group, sidebar \(side)")
+          w.settings = false
+          await delay(350)
+          require(!w.settings && w.terminal.convert(w.terminal.bounds, to: nil) == frame,
+            "closing settings preserves the terminal frame")
+        }
+        if let item = settingsItem { NSApp.sendAction(item.action!, to: item.target, from: item) }
+        await delay(300)
+        require(w.settings && !w.side, "settings shortcut keeps compact sidebar")
+        w.settings = false
+        await delay(300)
         record("done")
         NSApp.terminate(nil)
         return

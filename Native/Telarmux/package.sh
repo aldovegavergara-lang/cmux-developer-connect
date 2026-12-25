@@ -12,7 +12,7 @@ if LC_ALL=C grep -aq 'CHECK SAMPLE' "$app/Contents/MacOS/Telarmux"; then exit 2;
 stage=$(mktemp -d "$out/pack.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$dest"
-ditto "$app" "$stage/Telarmux.app"
+ditto --noextattr --norsrc "$app" "$stage/Telarmux.app"
 ln -s /Applications "$stage/Applications"
 for folder in "$stage" "$dest"; do
   # Keep a single offline image set. The Spanish archive stays available in Git.
@@ -25,7 +25,12 @@ for folder in "$stage" "$dest"; do
   cp tools/opencode/tui.ts "$folder/tools/opencode/"
   cp tools/subagents.json tools/connect-activity.py "$folder/tools/"
 done
-name=Telarmux-1.1.5-arm64.dmg
+python3 check_guide.py "$stage"
+python3 tools/check-release.py "$stage"
+codesign --verify --strict --deep "$stage/Telarmux.app"
+version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+name="Telarmux-$version-arm64.dmg"
 hdiutil create -quiet -volname Telarmux -fs HFS+ -srcfolder "$stage" -format UDZO "$dest/$name"
 hdiutil verify "$dest/$name" | tail -1
 cd "$dest"

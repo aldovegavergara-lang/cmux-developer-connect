@@ -17,7 +17,14 @@ fi
 B="$app/Contents/MacOS"
 R="$app/Contents/Resources"
 mkdir -p "$B" "$R/Notices"
-cargo +stable build --manifest-path ../AgentMemory/Cargo.toml --release --locked
+# Rust embeds source paths in panic locations, even in stripped dependencies.
+# Cargo's encoded separator also works with spaces in checkout paths.
+flags=${RUSTFLAGS:-}
+flags=${CARGO_ENCODED_RUSTFLAGS:-${flags// /$'\x1f'}}
+for prefix in "$HOME" "${CARGO_HOME:-$HOME/.cargo}" "$(cd ../AgentMemory && pwd -P)" "$out" "$(cd "$out" && pwd -P)"; do
+  flags="${flags:+$flags$'\x1f'}--remap-path-prefix=$prefix=/build"
+done
+CARGO_ENCODED_RUSTFLAGS="$flags" cargo +stable build --manifest-path ../AgentMemory/Cargo.toml --release --locked
 cp "$out/target/release/cmux-memory" "$B/telar"
 bash tools/tmux.sh "$out/deps" "$B/tmux" "$R/Notices"
 for p in libevent/LICENSE ncurses/COPYING;do
@@ -45,8 +52,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleIconFile</key><string>Telarmux</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
-<key>CFBundleVersion</key><string>24</string>
-<key>CFBundleShortVersionString</key><string>1.1.5</string>
+<key>CFBundleVersion</key><string>25</string>
+<key>CFBundleShortVersionString</key><string>1.1.6</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>Profile</key><string>$tag</string>
@@ -58,5 +65,6 @@ swiftc -swift-version 6 -target arm64-apple-macos14.0 "${opts[@]}" -I "$G/Header
 strip -x "$B/Telarmux"
 for exe in "$B/tmux" "$B/telar" "$app";do codesign --force --options runtime --sign - "$exe" 2>/dev/null;done
 codesign --verify --deep --strict "$app"
+python3 tools/check-release.py "$app"
 "$B/tmux" -V
 du -sh "$app"

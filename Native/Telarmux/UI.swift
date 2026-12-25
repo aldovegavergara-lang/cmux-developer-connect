@@ -438,7 +438,8 @@ struct MainView: View {
   @ObservedObject var w: Workspace
   var body: some View {
     VStack(spacing: 0) {
-      titleBar
+      // Keep the compact row above the board’s scroll and drag hit regions.
+      titleBar.zIndex(1)
       HStack(spacing: 8) {
         if w.side && !w.compactSidebar {
           Sidebar(w: w).background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 15))

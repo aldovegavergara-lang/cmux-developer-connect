@@ -19,7 +19,8 @@ def main():
     for folder in (root / "scripts", app, root / "Native/AgentMemory/tests"):
         for script in folder.rglob("*.py"):
             ast.parse(script.read_text(), filename=str(script))
-    for script in app.rglob("*.sh"):
+    run(sys.executable, "scripts/dependencies.py")
+    for script in (root / "Native").rglob("*.sh"):
         run("bash", "-n", script)
     for doc in [*root.glob("*.md"), root / "llms.txt", *root.glob("docs/*.md"),
                 *root.glob("Native/AgentMemory/*.md")]:

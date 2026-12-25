@@ -7,8 +7,8 @@ publish = false
 
 [dependencies]
 libc = "0.2"
-# Pin SQLite and FTS5 independently of the installed macOS system library.
-rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled"] }
+# cargo.sh supplies the pinned static SQLite library with FTS5.
+rusqlite = { version = "=0.44.0", default-features = false, features = ["modern_sqlite"] }
 serde_json = "1.0"
 sha2 = { version = "=0.10.9", default-features = false }
 tungstenite = { version = "=0.28.0", default-features = false, features = ["handshake"] }

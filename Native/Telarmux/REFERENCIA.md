@@ -30,7 +30,7 @@ Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar t
 
 ## Instalar y actualizar
 
-La rama `main` genera **1.1.7** (compilación 26). El instalador publicado es **1.1.6**.
+Estas fuentes generan **1.1.8** (compilación 27). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
 
 [**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
@@ -343,7 +343,7 @@ Guarda cualquier trabajo en curso. Sal con **⌘Q** y vuelve a abrir Telarmux. L
 
 ## Compilación y pruebas locales
 
-La compilación requiere Zig 0.16.0, Xcode, Rust estable desde 1.89, Python 3 y las bibliotecas estáticas de libevent y ncurses de Homebrew en Apple Silicon. La compilación descarga tmux 3.8a y utf8proc 2.11.3 desde sus repositorios, verifica SHA-256 y enlaza estas dependencias de forma estática. Utiliza una carpeta de salida nueva para cada compilación con la misma etiqueta. Las pruebas de colaboración necesitan Codex CLI.
+La compilación requiere Zig 0.17.0, Xcode, Rust estable desde 1.89, Python 3 y las bibliotecas estáticas de libevent y ncurses de Homebrew en Apple Silicon. La compilación descarga tmux 3.8a y utf8proc 2.11.3 desde sus repositorios, verifica SHA-256 y enlaza estas dependencias de forma estática. Utiliza una carpeta de salida nueva para cada compilación con la misma etiqueta. Las pruebas de colaboración necesitan Codex CLI.
 
 ```sh
 python3 Native/Telarmux/check_guide.py
@@ -374,7 +374,7 @@ python3 Native/Telarmux/peers.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/Telarmux/responders.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/AgentMemory/tests/collaboration.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
 python3 Native/AgentMemory/tests/collaboration.py "$OUT/local/Telarmux.app/Contents/MacOS/telar" --mixed
-cargo +stable test --manifest-path Native/AgentMemory/Cargo.toml --locked --release
+Native/AgentMemory/cargo.sh test
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/entrega"
 python3 Native/Telarmux/check_guide.py "$OUT/entrega"
 ```

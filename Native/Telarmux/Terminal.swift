@@ -13,6 +13,7 @@ import GhosttyKit
     }
   }
   private nonisolated static let pulse = Pulse()
+  nonisolated static func signalOutput() { pulse.signal.add(data: 1) }
   private var running = false
   private lazy var idle: DispatchSourceTimer = {
     let timer = DispatchSource.makeTimerSource(queue: .main)
@@ -57,10 +58,15 @@ import GhosttyKit
   }
   static func checkedConfig(_ text: String) -> ghostty_config_t? {
     guard let cfg = ghostty_config_new() else { return nil }
-    ghostty_config_load_string(cfg, text, UInt(text.utf8.count), "/telarmux.conf")
+    guard ghostty_config_load_string(cfg, text, UInt(text.utf8.count)) else {
+      ghostty_config_free(cfg)
+      return nil
+    }
     ghostty_config_finalize(cfg)
     // Verify the effective policy, including failures that yield defaults.
+    var reportTitle = true
     guard ghostty_config_diagnostics_count(cfg) == 0,
+      ghostty_config_get(cfg, &reportTitle, "title-report", 12), !reportTitle,
       ["clipboard-read", "clipboard-write"].allSatisfy({ key in
         var value: UnsafePointer<CChar>?
         guard ghostty_config_get(cfg, &value, key, UInt(key.utf8.count)), let value else { return false }
@@ -97,37 +103,51 @@ import GhosttyKit
         }
         return false
       }
-      runtime.read_clipboard_cb = { _, kind, request in
+      runtime.read_clipboard_cb = { _, kind, request, types, count, list in
         MainActor.assumeIsolated {
-          guard kind == GHOSTTY_CLIPBOARD_STANDARD, let s = Terminal.shared.surface,
-            let text = NSPasteboard.general.string(forType: .string)
-          else { return false }
-          if Terminal.confirmPaste(text) {
-            let approved = Terminal.approvePaste()
-            guard Terminal.shared.surface == s else { return false }
-            ghostty_surface_complete_clipboard_request(s, approved ? text : "", request, true)
-          } else {
-            ghostty_surface_complete_clipboard_request(s, text, request, false)
+          guard kind == GHOSTTY_CLIPBOARD_STANDARD, !list, count == 1,
+            let type = types?.pointee, String(cString: type) == "text/plain",
+            let surface = Terminal.shared.surface else { return GHOSTTY_CLIPBOARD_READ_UNSUPPORTED }
+          guard let text = NSPasteboard.general.string(forType: .string) else {
+            return GHOSTTY_CLIPBOARD_READ_UNAVAILABLE
           }
-          return true
+          let unsafe = Terminal.confirmPaste(text)
+          if unsafe && !Terminal.approvePaste() { return GHOSTTY_CLIPBOARD_READ_UNAVAILABLE }
+          guard Terminal.shared.surface == surface else { return GHOSTTY_CLIPBOARD_READ_UNAVAILABLE }
+          text.withCString { bytes in
+            var item = ghostty_clipboard_content_s(mime: type, data: bytes, len: text.utf8.count)
+            withUnsafePointer(to: &item) { ptr in
+              var result = ghostty_clipboard_complete_s(contents: ptr, contents_len: 1,
+                available: nil, available_len: 0, confirmed: unsafe, remember: false)
+              ghostty_surface_complete_clipboard_request(surface, &result, request)
+            }
+          }
+          return GHOSTTY_CLIPBOARD_READ_STARTED
         }
       }
-      runtime.confirm_read_clipboard_cb = { _, p, request, kind in
+      runtime.confirm_read_clipboard_cb = { _, payload, request, kind in
         MainActor.assumeIsolated {
-          guard let s = Terminal.shared.surface else { return }
-          let approved = kind == GHOSTTY_CLIPBOARD_REQUEST_PASTE && Terminal.approvePaste()
-          guard Terminal.shared.surface == s else { return }
-          if approved {
-            ghostty_surface_complete_clipboard_request(s, p, request, true)
-          } else {
-            ghostty_surface_complete_clipboard_request(s, "", request, true)
+          guard let surface = Terminal.shared.surface else { return }
+          guard kind == GHOSTTY_CLIPBOARD_REQUEST_PASTE, let data = payload?.pointee,
+            Terminal.approvePaste() else {
+            if Terminal.shared.surface == surface {
+              ghostty_surface_deny_clipboard_request(surface, request)
+            }
+            return
           }
+          guard Terminal.shared.surface == surface else { return }
+          var result = ghostty_clipboard_complete_s(contents: data.contents,
+            contents_len: data.contents_len, available: nil, available_len: 0,
+            confirmed: true, remember: false)
+          ghostty_surface_complete_clipboard_request(surface, &result, request)
         }
       }
       runtime.write_clipboard_cb = { _, kind, items, count, confirm in
-        guard !confirm, kind == GHOSTTY_CLIPBOARD_STANDARD, count > 0, let raw = items?.pointee.data
+        guard !confirm, kind == GHOSTTY_CLIPBOARD_STANDARD, count > 0,
+          let item = items?.pointee, let mime = item.mime, String(cString: mime) == "text/plain",
+          let raw = item.data,
+          let value = String(bytes: UnsafeRawBufferPointer(start: raw, count: item.len), encoding: .utf8)
         else { return }
-        let value = String(cString: raw)
         DispatchQueue.main.async {
           NSPasteboard.general.clearContents()
           NSPasteboard.general.setString(value, forType: .string)
@@ -145,7 +165,6 @@ import GhosttyKit
     opt.platform.macos.nsview = ptr
     opt.userdata = ptr
     _ = Self.pulse
-    opt.pty_tee_cb = { _, _, _ in Terminal.pulse.signal.add(data: 1) }
     opt.scale_factor = Double(window?.backingScaleFactor ?? 2)
     surface = command.withCString {
       opt.command = $0
@@ -169,10 +188,9 @@ import GhosttyKit
     guard let cfg = Self.checkedConfig(text) else { return false }
     defer { ghostty_config_free(cfg) }
     setScheme(light: light)
-    ghostty_app_update_config_without_surface_propagation(app, cfg)
+    ghostty_app_update_config(app, cfg)
     if let surface {
       wake()
-      ghostty_surface_update_config(surface, cfg)
       ghostty_surface_refresh(surface)
     }
     return true
@@ -274,7 +292,8 @@ import GhosttyKit
     if translating {
       inserted = (inserted ?? "") + s
     } else if let surface {
-      ghostty_surface_text_input(surface, s, UInt(s.utf8.count))
+      let input = s.replacingOccurrences(of: "\n", with: "\r")
+      _ = ghostty_surface_commit_text(surface, input, UInt(input.utf8.count))
     }
   }
   func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
@@ -346,3 +365,6 @@ import GhosttyKit
     }
   }
 }
+
+@_cdecl("telarmux_output_ready")
+public func telarmuxOutputReady() { Terminal.signalOutput() }

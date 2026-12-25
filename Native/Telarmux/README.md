@@ -1,6 +1,6 @@
 # Telarmux for Mac
 
-The `main` branch builds **1.1.7** (build 26). The published installer is **1.1.6**.
+These sources build **1.1.8** (build 27). The older 1.1.6 installer lacks these dependency updates.
 
 [**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 

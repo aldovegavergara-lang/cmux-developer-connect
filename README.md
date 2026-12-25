@@ -6,11 +6,11 @@
 
 Apple Silicon · macOS 26 · Swift · Ghostty · tmux · Rust · SQLite FTS5
 
-The `main` branch builds **1.1.7** (build 26). The published installer is **1.1.6**.
+These sources build **1.1.8** (build 27). The older 1.1.6 installer lacks these dependency updates.
 
 [**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
-[**Start here**](Native/Telarmux/README.md) · [Install](Native/Telarmux/REFERENCE.md#install-and-update) · [Build](docs/telarmux-development.md) · [MCP](Native/AgentMemory/README.md) · [Agent index](llms.txt) · [Español](README.es.md)
+[**Start here**](Native/Telarmux/README.md) · [Install](Native/Telarmux/REFERENCE.md#install-and-update) · [Build](docs/telarmux-development.md) · [MCP](Native/AgentMemory/README.md) · [Dependencies](docs/dependencies.md) · [Agent index](llms.txt) · [Español](README.es.md)
 
 [![Telarmux 1.1.6 with a unified title bar, terminal tabs and live session badges](Native/Telarmux/guide/terminal.png)](Native/Telarmux/README.md)
 

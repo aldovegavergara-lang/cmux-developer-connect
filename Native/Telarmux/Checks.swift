@@ -1060,6 +1060,7 @@
       }
       require(Terminal.checkedConfig("clipboard-read = deny") == nil
         && Terminal.checkedConfig("clipboard-write = deny") == nil
+        && Terminal.checkedConfig(w.terminalConfig + "\ntitle-report = true") == nil
         && Terminal.checkedConfig(w.terminalConfig + "\nunknown-telarmux-key = invalid") == nil,
         "reject missing clipboard restrictions and invalid settings")
       for theme in [Theme.fjord, .mocha, .daylight, .graphite] {

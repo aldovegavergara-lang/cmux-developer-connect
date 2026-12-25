@@ -19,6 +19,15 @@ class ReleaseTests(unittest.TestCase):
                     (root / "executable").write_bytes(b"\x00" + marker + b"\x00")
                     check(root)
 
+    def test_reject_other_sqlite_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            exe = root / "Contents/MacOS/telar"
+            exe.parent.mkdir(parents=True)
+            exe.write_bytes(b"older sqlite")
+            with self.assertRaisesRegex(ValueError, "SQLite"):
+                check(root)
+
     def test_allow_font_glyph_names(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

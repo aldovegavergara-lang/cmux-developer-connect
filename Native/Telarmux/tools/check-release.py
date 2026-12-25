@@ -56,6 +56,10 @@ def check(root):
             data = path.read_bytes()
             if any(marker in data for marker in markers):
                 raise ValueError("Local path embedded in a release file")
+            if path.parts[-3:] == ("Contents", "MacOS", "telar") and (
+                b"a2fd5c54594b009f857200e6fb41e4d5e4823df7efeceadcd56d1b50f25da8fe" not in data
+            ):
+                raise ValueError("Unreviewed SQLite source in telar")
             data = data.lower()
             if any(part in data for part in INSTRUMENTATION):
                 raise ValueError("Unexpected instrumentation in release file")

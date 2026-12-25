@@ -2,6 +2,8 @@
 
 [User guide](README.md) · [Configuration](REFERENCE.md) · [Spanish review history](SEGURIDAD.md)
 
+[Dependency inventory and advisory review](https://github.com/aldovegavergara-lang/telarmux/blob/main/docs/dependencies.md)
+
 ## Before connecting an agent
 
 - Use a separate receiver pane for each role. Check the executable, credentials, model and provider. A local installation can still make paid provider calls through the selected CLI.

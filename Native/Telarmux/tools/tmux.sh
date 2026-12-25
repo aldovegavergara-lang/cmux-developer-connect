@@ -18,6 +18,15 @@ patch -s -F 0 -p0 < "$tools/tmux-notify.patch"
 export MACOSX_DEPLOYMENT_TARGET=26.0
 export CFLAGS="-Os -fstack-protector-strong -ffile-prefix-map=$work=."
 export LDFLAGS="-Wl,-dead_strip"
+# Require at least the stable 2.1.13 security fixes in the linked core.
+python3 - <<'CHECK'
+from pathlib import Path
+import re
+config = Path("/opt/homebrew/opt/libevent/include/event2/event-config.h").read_text()
+match = re.search(r'(?m)^#define EVENT__VERSION "(\d+)\.(\d+)\.(\d+)-stable"', config)
+if not match or tuple(map(int, match.groups())) < (2, 1, 13):
+    raise SystemExit("Install stable libevent 2.1.13 or newer")
+CHECK
 export LIBEVENT_CORE_CFLAGS="-I/opt/homebrew/opt/libevent/include"
 export LIBEVENT_CORE_LIBS=/opt/homebrew/opt/libevent/lib/libevent_core.a
 export LIBTINFOW_CFLAGS="-I/opt/homebrew/opt/ncurses/include"

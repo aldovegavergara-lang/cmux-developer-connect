@@ -391,6 +391,7 @@ enum NameTarget: Hashable {
       window-padding-x = 12
       window-padding-y = 10
       scrollback-limit = 1048576
+      title-report = false
       clipboard-read = deny
       clipboard-write = deny
       copy-on-select = false

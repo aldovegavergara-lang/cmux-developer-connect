@@ -6,7 +6,7 @@ The [build script](../Native/Telarmux/build.sh) and [packager](../Native/Telarmu
 
 ## Prepare a trusted checkout
 
-Use Apple Silicon with macOS 26, full Xcode and Metal, Git, Python 3, Homebrew at `/opt/homebrew`, rustup with stable Rust 1.89 or newer, and [Zig 0.16.0](https://ziglang.org/download/). Put that Zig version on PATH. Review the [repository instructions](../AGENTS.md) before running scripts.
+Use Apple Silicon with macOS 26, full Xcode and Metal, Git, Python 3, Homebrew at `/opt/homebrew`, rustup with stable Rust 1.89 or newer, and [Zig 0.17.0](https://ziglang.org/download/). Put that Zig version on PATH. Review the [repository instructions](../AGENTS.md) before running scripts.
 
 ```sh
 git clone --depth 1 https://github.com/aldovegavergara-lang/telarmux.git telarmux
@@ -20,7 +20,7 @@ zig version
 
 The offline checks cover scripts, guide links, localization and package safeguards. They do not compile or launch the app.
 
-The first build fetches [pinned Ghostty sources](../Native/Telarmux/tools/ghostty.sh), verifies SHA-256 and builds only the native Apple Silicon library with Zig’s `ReleaseSmall` profile. The selected fork provides the grid and input APIs used by the terminal. Crash reporting is disabled at compile time. The build keeps the headers, static library and license in the output directory for later tags. Removing that directory clears this build cache. No Git submodules, prebuilt framework, cmux server or account are needed.
+The first build fetches [pinned Ghostty sources](../Native/Telarmux/tools/ghostty.sh), verifies SHA-256 and builds only the native Apple Silicon library with Zig’s `ReleaseSmall` profile. A small local patch adds the grid and keyboard APIs to upstream Ghostty 1.4.0. Use the [dependency inventory](dependencies.md) to review pinned versions. The Rust helper builds the reviewed SQLite snapshot with Make, Clang and Tcl. Use `cargo.sh` for every build and test so Cargo links this exact static library. Crash reporting is disabled at compile time. The build keeps the headers, static library and license in the output directory for later tags. Removing that directory clears this build cache. No Git submodules, prebuilt framework, cmux server or account are needed.
 
 The [tmux build](../Native/Telarmux/tools/tmux.sh) checks archive hashes, applies a status-event patch and links private dependencies statically. The app requires macOS 26 even though Swift uses a 14.0 deployment target. The `CMUX_TAG` environment variable remains compatible with existing build commands.
 
@@ -45,7 +45,7 @@ Expect tmux 3.8a and a valid local signature. **Isolation matters.** The tag sel
 
 ```sh
 python3 Native/Telarmux/check_guide.py
-cargo +stable test --manifest-path Native/AgentMemory/Cargo.toml --locked --release
+Native/AgentMemory/cargo.sh test
 python3 Native/AgentMemory/tests/kanban_queue.py "$BIN"
 python3 Native/AgentMemory/tests/collaboration.py "$BIN" --mixed
 python3 Native/Telarmux/alerts.py "$APP/Contents/MacOS"
@@ -144,7 +144,7 @@ Update the marketing and build versions in the build script, the guide and the g
 ```sh
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/delivery"
 python3 Native/Telarmux/check_guide.py "$OUT/delivery"
-(cd "$OUT/delivery" && shasum -a 256 -c Telarmux-1.1.7-arm64.dmg.sha256)
+(cd "$OUT/delivery" && shasum -a 256 -c Telarmux-1.1.8-arm64.dmg.sha256)
 ```
 
 Mount the image read-only, verify the app signature, run the guide checker against the mounted volume and open the offline tour. The delivery carries one English screenshot set. The Spanish material stays in the repository. Keep test profiles, personal data, credentials and transcripts out of commits and packages.

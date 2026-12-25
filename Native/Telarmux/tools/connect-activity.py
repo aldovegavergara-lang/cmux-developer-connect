@@ -12,6 +12,8 @@ home = Path.home()
 cli = argparse.ArgumentParser(description=__doc__)
 cli.add_argument("clients", choices=("codex", "claude", "opencode"), nargs="+")
 cli.add_argument("--remove", action="store_true")
+cli.add_argument("--resume-only", action="store_true",
+                 help="Set up manual resume without adding subagent hooks to Codex or Claude")
 args = cli.parse_args()
 
 
@@ -64,16 +66,50 @@ def pairs(items):
     return result
 
 
+# Install once, never from shell startup. A non-Telarmux shell doesn't define
+# the function, even inside an unrelated tmux server. Keep utility subcommands
+# and explicit remote connections on the original CLI path.
+zsh_block = b"""
+# >>> Telarmux Codex >>>
+if [[ -o interactive && ${TELARMUX_PROFILE:-} == telarmux-?* &&
+      ${${TMUX:-}%%,*} == */"${TELARMUX_PROFILE}" && ${TMUX_PANE:-} == %<-> &&
+      -x ${TELARMUX_BIN:-} ]] && (( ! $+aliases[codex] && ! $+functions[codex] && $+commands[codex] )); then
+  function codex {
+    case "${1:-}" in
+      ""|resume|fork) command codex --no-daemon "$@" ;;
+      *) command codex "$@" ;;
+    esac
+  }
+fi
+# <<< Telarmux Codex <<<
+"""
+
+
+def setup_zsh():
+    path = Path(os.environ.get("ZDOTDIR", home)) / ".zshrc"
+    previous = read_settings(path)
+    body = previous or b""
+    if zsh_block in body:
+        if args.remove:
+            write(path, previous, body.replace(zsh_block, b"", 1))
+    elif b"# >>> Telarmux Codex >>>" in body:
+        raise SystemExit("Custom Telarmux section in .zshrc, left unchanged")
+    elif not args.remove:
+        write(path, previous, body + zsh_block)
+
+
 for client in dict.fromkeys(args.clients):
     if client == "opencode":
         base = Path(os.environ.get("XDG_CONFIG_HOME", home/".config"))
         path = base/"opencode/plugins/telarmux/tui.ts"
         data = (here/"opencode/tui.ts").read_bytes()
         previous = read_settings(path)
-        # Only upgrade a byte-for-byte match for the 1.0.16 connector.
+        # Upgrade only byte-for-byte matches for earlier published connectors.
         if previous is not None and previous != data and (
-            args.remove or hashlib.sha256(previous).hexdigest() !=
-            "6dfe0fb0912de493c019f31a4cbeeb5151d7e37edc753acd83db65946382cdad"
+            args.remove or hashlib.sha256(previous).hexdigest() not in {
+                "6dfe0fb0912de493c019f31a4cbeeb5151d7e37edc753acd83db65946382cdad",
+                "bf9c3e197bdc3c0b7070376ae7d6ba510e975d14d2226c1ea59fa4d51ca1a634",
+            }
         ):
             raise SystemExit(f"Hay otro complemento en {path}. Se conserva sin cambios.")
         if args.remove:
@@ -89,20 +125,32 @@ for client in dict.fromkeys(args.clients):
         cfg = json.loads(raw, object_pairs_hook=pairs) if raw is not None else {}
         hooks = cfg.setdefault("hooks", {})
         changed = False
-        for event, groups in json.loads((here/"subagents.json").read_bytes())["hooks"].items():
+        additions = json.loads((here/"subagents.json").read_bytes())["hooks"]
+        command = ('case "${TELARMUX_PROFILE:-}:${TMUX_PANE:-}" in telarmux-*:%*) '
+                   f'"$HOME/.local/bin/telar" remember-session {client} 2>/dev/null '
+                   "|| printf '{}' ;; *) printf '{}' ;; esac")
+        additions["UserPromptSubmit"] = [{"hooks":[{"type":"command","command":command,"timeout":3}]}]
+        for event, groups in additions.items():
+            if args.resume_only and event != "UserPromptSubmit":
+                continue
             if event == "SessionEnd" and client != "codex":
                 continue
             entries = hooks.get(event, [])
             if not isinstance(entries, list):
                 raise SystemExit(f"Formato desconocido en {path}")
-            if args.remove and groups[0] in entries:
+            # A shared Codex daemon may inherit another tab's environment.
+            # Retire only our exact previous prompt hook, including on upgrade.
+            remove = args.remove or (client == "codex" and event == "UserPromptSubmit")
+            if remove and groups[0] in entries:
                 entries.remove(groups[0])
                 if not entries:
                     del hooks[event]
                 changed = True
-            elif not args.remove and groups[0] not in entries:
+            elif not remove and groups[0] not in entries:
                 hooks[event] = entries + groups
                 changed = True
         if changed:
             write(path, raw, (json.dumps(cfg, ensure_ascii=False, indent=2)+"\n").encode())
+    if client == "codex":
+        setup_zsh()
     print(client, path)

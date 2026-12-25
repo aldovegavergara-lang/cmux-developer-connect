@@ -256,6 +256,10 @@ struct Sidebar: View {
               in: RoundedRectangle(cornerRadius: 7)).accessibilityHidden(true)
           Text(verbatim: s.name).fontWeight(selected ? .semibold : .regular).lineLimit(1).truncationMode(.middle).help(s.name)
           Spacer(minLength: 0)
+          if w.canResume(s) {
+            Image(systemName: "arrow.clockwise").font(.caption).foregroundStyle(.orange)
+              .accessibilityLabel(L("Resume")).help(L("Resume"))
+          }
           if !selected && s.tabs.count > 1 { Text("\(s.tabs.count)").font(.caption).foregroundStyle(.secondary) }
         }.padding(.leading, 7).padding(.trailing, status == nil ? 12 : 3)
           .frame(height: 36).contentShape(Rectangle())
@@ -459,7 +463,7 @@ struct MainView: View {
             }.padding(.horizontal, 10).padding(.vertical, 4)
           }
           Host().frame(maxWidth: .infinity, maxHeight: .infinity)
-        }.frame(minWidth: w.drawer ? 270 : 320)
+        }.frame(minWidth: (w.drawer || w.automations) ? 270 : 320)
           .allowsHitTesting(!w.showingBoard)
           .accessibilityHidden(w.showingBoard)
           .overlay {
@@ -467,6 +471,8 @@ struct MainView: View {
           }
         if w.drawer {
           Directory(w: w)
+        } else if w.automations {
+          AutomationDrawer(w: w)
         }
       }
       // The rail is only 44 points wide. Keep the whole expanded button clickable
@@ -551,6 +557,9 @@ struct MainView: View {
         tabs
       }
       HStack(spacing: 4) {
+        if !w.showingBoard, let item = w.resumable(w.active) {
+          ResumeButton(w: w, item: item)
+        }
         ToolbarAction("magnifyingglass", L("Quick search"), "⌘K") { w.finding = true }
           .accessibilityLabel(L("Search"))
         if !w.showingBoard {

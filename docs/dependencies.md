@@ -1,6 +1,6 @@
 # Telarmux dependency inventory
 
-Scope covers the Apple Silicon source build of 1.1.9 (28), reviewed on 2026-12-25. Older installers have different dependencies. This is a build inventory. Some entries are used only by build tools, tests or other targets. Static linking and dead stripping can omit code from the final executable.
+Scope covers the Apple Silicon source build of 1.3.2 (32), reviewed on 2026-12-25. Older installers have different dependencies. This is a build inventory. Some entries are used only by build tools, tests or other targets. Static linking and dead stripping can omit code from the final executable.
 
 ## Findings and changes
 

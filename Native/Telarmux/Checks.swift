@@ -32,6 +32,124 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      if let mode = ProcessInfo.processInfo.environment["TELARMUX_CHECK_RESUME"] {
+        let win = w.terminal.window as! MainWindow
+        let tab = w.active
+        let tabs = w.layout.tabs
+        let count = tabs.count
+        for _ in 0..<60 {
+          if w.conversations.count == count && w.pane != nil { break }
+          await delay(50)
+        }
+        require(w.conversations.count == count, "verified bookmarks loaded")
+        if mode == "live" {
+          require(w.resumable(tab) == nil, "live client hides Resume")
+          record("ready")
+          return
+        }
+        let initial = Pane.list().count
+        for t in tabs {
+          w.select(t.id)
+          await delay(90)
+        }
+        w.select(tab)
+        w.didWake()
+        w.toggleSidebar()
+        w.toggleSidebar()
+        await delay(450)
+        require(Pane.list().count <= initial + count - 1 &&
+          Pane.list().allSatisfy(\.idleShell), "wake and navigation start shells only")
+        guard let saved = w.resumable(tab) else { record("FAIL missing Resume"); exit(2) }
+        require(w.canResume(w.currentSpace!), "sidebar indicates recovery")
+        let target = w.pane!
+        let draft = "echo Draft"
+        tm(["send-keys", "-t", target.id, "-l", draft])
+        record("ready")
+        await delay(1200)
+        if mode == "browse" { return }
+        let size = win.contentView!.bounds.size
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+          let event = NSEvent.mouseEvent(with: kind,
+            location: NSPoint(x: size.width - 239, y: size.height - 20), modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
+            context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+          NSApp.sendEvent(event)
+          await delay(55)
+        }
+        await delay(600)
+        require((tm(["capture-pane","-p","-t",target.id]) ?? "").contains(draft),
+          "resume preserves unsubmitted input")
+        if mode == "deleted" {
+          require(Pane.list().count == count && w.error == L("Resume unavailable"),
+            "deleted session cannot launch a replacement")
+          record("done")
+          return
+        }
+        require(w.pane?.id != target.id, "new pane focused")
+        require(Pane.list().count == count+1, "click launches exactly one " + saved.client.name)
+        require(w.resumable(tab) == nil, "no second resume for the launched job")
+        record("resumed")
+        return
+      }
+      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_AUTOMATIONS"] == "1" {
+        let win = w.terminal.window!
+        let client = tm(["list-clients", "-F", "#{client_pid}"])
+        guard let menu = NSApp.windowsMenu,
+          let entry = menu.items.first(where: { $0.title == L("Automations") }) else { exit(2) }
+        func toggle() { menu.performActionForItem(at: menu.index(of: entry)) }
+        let original = w.terminal.frame.width
+        let tab = w.active
+        toggle()
+        await delay(500)
+        require(w.automations && !w.drawer && w.terminal.frame.width < original,
+          "Window menu opens Automations next to the terminal")
+        let snapshot = AutomationSnapshot.load()
+        require(snapshot?.codex?.count == 3 && snapshot?.opencode?.count == 2,
+          "Codex and OpenCode profiles stay separate")
+        require(snapshot?.claude.count == 1 && snapshot?.codex?.first?.followUp == true,
+          "Claude definitions stay outside active counts and follow-ups are identified")
+        let detail = RunDetail.read(RunDetail.self, args: ["codex","b","2"])
+        require(detail?.count == 12 && detail?.runs?.count == 10 &&
+          detail?.runs?.first?.status == "PENDING_REVIEW", "drawer reads latest ten and retained count")
+        require(RunDetail.read(RunDetail.self, args: ["codex","a","1"])?.count == nil &&
+          RunDetail.read(RunDetail.self, args: ["opencode","aut_x","4"])?.count == 0,
+          "distinguish missing history from zero")
+        record("AUTOMATIONS idle")
+        await delay(3500)
+        let size = win.contentView!.bounds.size
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+          let event = NSEvent.mouseEvent(with: kind,
+            location: NSPoint(x: size.width - 165, y: size.height - 205), modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
+            context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+          NSApp.sendEvent(event)
+          await delay(80)
+        }
+        await delay(400)
+        record("AUTOMATIONS details")
+        await delay(700)
+        win.setContentSize(NSSize(width: 840, height: 465))
+        await delay(350)
+        require(w.compactSidebar && w.terminal.frame.width >= 270, "narrow drawer keeps the terminal visible")
+        record("AUTOMATIONS narrow")
+        await delay(600)
+        w.toggleDirectory()
+        require(!w.automations && w.drawer, "collaboration and automations share one drawer")
+        toggle()
+        require(w.automations && !w.drawer, "opening automations closes collaboration")
+        w.openBoard()
+        require(w.showingBoard && !w.automations, "Kanban releases the drawer")
+        w.focus()
+        toggle()
+        await delay(180)
+        toggle()
+        await delay(150)
+        require(!w.automations && w.active == tab && win.firstResponder === w.terminal &&
+          tm(["list-clients", "-F", "#{client_pid}"]) == client, "close keeps client, tab and focus")
+        record("done")
+        NSApp.terminate(nil)
+        return
+      }
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_EXPERIENCE"] == "1" {
         let win = w.terminal.window as! MainWindow
         let client = tm(["list-clients", "-F", "#{client_pid}"])

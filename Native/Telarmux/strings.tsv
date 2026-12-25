@@ -163,3 +163,23 @@ Sessions only|Show sessions only|Mostrar solo sesiones|Nur Sitzungen anzeigen|Af
 Restore window|Restore window|Restaurar ventana|Fenster wiederherstellen|Restaurer la fenêtre|ウインドウを復元|창 복원|恢复窗口|還原視窗|استعادة النافذة
 Sessions|Sessions|Sesiones|Sitzungen|Sessions|セッション|세션|会话|工作階段|الجلسات
 History|Terminal history|Historial de terminal|Terminalverlauf|Historique du terminal|ターミナル履歴|터미널 기록|终端历史记录|終端機歷史記錄|سجل الطرفية
+Automations|Automations|Automatizaciones|Automatisierungen|Automatisations|自動化|자동화|自动化|自動化|الأتمتة
+Reload tasks|Refresh automations|Actualizar automatizaciones|Automatisierungen aktualisieren|Actualiser les automatisations|自動化を更新|자동화 새로 고침|刷新自动化|重新整理自動化|تحديث الأتمتة
+Active tasks|Active|Activas|Aktiv|Actives|有効|활성|已启用|已啟用|نشطة
+Next run|Next|Próxima|Nächster Lauf|Prochaine|次回|다음 실행|下次|下次|التالي
+Last run|Last run|Última ejecución|Letzter Lauf|Dernière exécution|前回の実行|마지막 실행|上次运行|上次執行|آخر تشغيل
+Follow up|Conversation follow-up|Seguimiento de conversación|Gesprächsfolgeaufgabe|Suivi de conversation|会話のフォローアップ|대화 후속 작업|对话跟进|對話追蹤|متابعة المحادثة
+Manage Codex|Edit in Scheduled in Codex.|Edita en Programadas en Codex.|In Codex unter „Geplant“ bearbeiten.|Modifier dans les tâches planifiées de Codex.|Codex のスケジュールで編集できます。|Codex의 예약 작업에서 편집하세요.|请在 Codex 的计划任务中编辑。|請在 Codex 的排程工作中編輯。|حرّر في المهام المجدولة في Codex.
+Other sources|Other sources|Otras fuentes|Weitere Quellen|Autres sources|その他のソース|기타 소스|其他来源|其他來源|مصادر أخرى
+Verify Claude|Check status in Claude. Local files may remain after deletion.|Comprueba el estado en Claude. Los archivos pueden quedar tras eliminar una tarea.|Status in Claude prüfen. Dateien können nach dem Löschen erhalten bleiben.|Vérifiez l’état dans Claude. Les fichiers peuvent subsister après suppression.|状態は Claude で確認してください。削除後もファイルが残る場合があります。|상태는 Claude에서 확인하세요. 삭제 후에도 파일이 남을 수 있습니다.|请在 Claude 中查看状态。删除任务后文件可能保留。|請在 Claude 中查看狀態。刪除工作後可能仍有檔案。|تحقق من الحالة في Claude. قد تبقى الملفات بعد الحذف.
+Change failed|Change unconfirmed. Check in OpenCode.|Cambio sin confirmar. Comprueba en OpenCode.|Änderung unbestätigt. In OpenCode prüfen.|Modification non confirmée. Vérifiez dans OpenCode.|変更を確認できません。OpenCode で確認してください。|변경을 확인하지 못했습니다. OpenCode에서 확인하세요.|更改未确认。请在 OpenCode 中检查。|變更未確認。請在 OpenCode 中檢查。|لم يتم تأكيد التغيير. تحقق في OpenCode.
+Task limit|Showing up to 200 tasks per source.|Se muestran hasta 200 tareas por fuente.|Bis zu 200 Aufgaben pro Quelle.|Jusqu’à 200 tâches par source.|ソースごとに最大200件を表示。|소스별 최대 200개 작업 표시.|每个来源最多显示 200 项任务。|每個來源最多顯示 200 項工作。|تظهر حتى 200 مهمة لكل مصدر.
+Recorded runs|Recorded runs|Ejecuciones registradas|Erfasste Läufe|Exécutions enregistrées|実行記録|기록된 실행|已记录的运行|已記錄的執行|عمليات التشغيل المسجلة
+Recent runs|Latest 10 records|Últimos 10 registros|Letzte 10 Einträge|10 derniers enregistrements|最新の10件|최근 기록 10개|最近 10 条记录|最近 10 筆紀錄|آخر 10 سجلات
+No run count|Run count unavailable|Recuento no disponible|Anzahl nicht verfügbar|Nombre indisponible|実行回数は不明です|실행 횟수 확인 불가|运行次数不可用|無法取得執行次數|عدد مرات التشغيل غير متاح
+Instructions|Instructions|Instrucciones|Anweisungen|Instructions|指示|지침|指令|指示|التعليمات
+Pending review|Pending review|Pendiente de revisión|Prüfung ausstehend|En attente de révision|確認待ち|검토 대기|待审核|待審核|بانتظار المراجعة
+Archived|Archived|Archivada|Archiviert|Archivée|アーカイブ済み|보관됨|已归档|已封存|مؤرشفة
+Daily|Daily|A diario|Täglich|Chaque jour|毎日|매일|每天|每天|يوميًا
+Last activity|Last activity|Última actividad|Letzte Aktivität|Dernière activité|最終アクティビティ|마지막 활동|上次活动|上次活動|آخر نشاط
+Resume unavailable|Cannot resume. Check the saved session, folder and CLI.|No se puede reanudar. Revisa la sesión, la carpeta y la CLI.|Sitzung, Ordner und CLI prüfen.|Vérifiez la session, le dossier et la CLI.|セッション、フォルダ、CLI を確認してください。|세션, 폴더 및 CLI를 확인하세요.|请检查会话、文件夹和 CLI。|請檢查工作階段、資料夾及 CLI。|تحقق من الجلسة والمجلد وواجهة الأوامر.

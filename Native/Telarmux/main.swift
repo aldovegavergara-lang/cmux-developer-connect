@@ -113,6 +113,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     }
     let windows = menu(L("Window"))
     NSApp.windowsMenu = windows
+    item(windows, "Automations", "") { self.w.toggleAutomations() }
     let stripItem = windows.addItem(withTitle: L("Sessions only"), action: #selector(toggleStrip),
       keyEquivalent: "")
     stripItem.target = self
@@ -203,6 +204,11 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       }, "cl.telarmux.kanban" as CFString, nil, .deliverImmediately)
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
+    CFNotificationCenterAddObserver(
+      CFNotificationCenterGetDarwinNotifyCenter(), nil,
+      { _, _, _, _, _ in DispatchQueue.main.async { Workspace.shared.loadConversations() } },
+      "cl.telarmux.recovery" as CFString, nil, .deliverImmediately)
+    w.loadConversations()
     w.board.refreshReviews()
     menus()
     let win = MainWindow(

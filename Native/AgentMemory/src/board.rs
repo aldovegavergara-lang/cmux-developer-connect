@@ -71,7 +71,9 @@ fn context() -> Result<String> {
         .ok_or(fail)?
         .parse::<u32>()
         .map_err(|_| fail)?;
-    let bin = env::current_exe().map_err(|_| fail)?.with_file_name("tmux");
+    let bin = crate::executable()
+        .map_err(|_| fail)?
+        .with_file_name("tmux");
     let proc = Command::new(bin)
         .args([
             "display-message",
@@ -94,6 +96,7 @@ fn setup(s: &Store) -> Result<()> {
     s.db.execute_batch("PRAGMA cache_size=-96;")
         .map_err(|_| DB)?;
     s.db.execute_batch(SETUP).map_err(|_| DB)?;
+    s.db.execute_batch(crate::activity::SETUP).map_err(|_| DB)?;
     // Older databases have a full outgoing index. Rebuild only that
     // index, retaining its name for clients already running on the Mac.
     let full: bool = s.db.query_row(
@@ -117,6 +120,7 @@ fn expire(s: &Store) -> Result<()> {
     let due: bool =
         s.db.query_row(
             "SELECT EXISTS(SELECT 1 FROM job WHERE created<=unixepoch()-86400)
+         OR EXISTS(SELECT 1 FROM child_activity WHERE updated<=unixepoch()-86400)
          OR EXISTS(SELECT 1 FROM job INDEXED BY outgoing
            WHERE state IN ('queued','started') AND created<=unixepoch()-300)",
             [],
@@ -125,6 +129,7 @@ fn expire(s: &Store) -> Result<()> {
         .map_err(|_| DB)?;
     if due {
         s.db.execute_batch("UPDATE job SET state='expired',body='' WHERE state IN ('queued','started') AND created<=unixepoch()-300;
+        DELETE FROM child_activity WHERE updated<=unixepoch()-86400;
         DELETE FROM job WHERE created<=unixepoch()-86400;").map_err(|_|DB)?;
     }
     Ok(())
@@ -163,7 +168,9 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
             .duration_since(std::time::UNIX_EPOCH)
             .map_err(|_| fail)?
             .as_micros();
-        let bin = env::current_exe().map_err(|_| fail)?.with_file_name("tmux");
+        let bin = crate::executable()
+            .map_err(|_| fail)?
+            .with_file_name("tmux");
         let status = Command::new(bin)
             .args([
                 "set-option",
@@ -200,6 +207,7 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
     }
     let mut items = tail.to_vec();
     match first.as_str() {
+        "subagent" if tail.is_empty() => return crate::activity::record(&mut s),
         "codex" if tail.is_empty() => {
             s.session = Some(generation(&s)?);
             s.adapter = true;
@@ -218,6 +226,7 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
         _ => return Err("invalid_arguments"),
     }
     match items.as_slice() {
+        [op, owner] if op == "activity" => return crate::activity::show(&s, owner),
         [op] if op == "list" => println!("{}", directory(&s, "", true, None)?),
         [op, id, name, cap, limits] if op == "register" => {
             identifier(id)?;
@@ -577,6 +586,17 @@ pub fn call(s: &mut Store, args: &Value) -> Result<String> {
             || answer.as_ref().is_some_and(|a| a["from"] == "@kanban")
         {
             crate::wake::local(c"cl.telarmux.kanban");
+        }
+        if op == "ask" && notify.is_some() || op == "cancel" {
+            crate::activity::changed(me);
+        } else if op == "receive" {
+            if let Some(src) = answer.as_ref().and_then(|v| v["from"].as_str()) {
+                crate::activity::changed(src);
+            }
+        } else if op == "reply" {
+            if let Some(src) = &notify {
+                crate::activity::changed(src)
+            }
         }
         if let Some(owner) = notify {
             crate::wake::post(&owner);

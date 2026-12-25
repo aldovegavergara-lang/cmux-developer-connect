@@ -2,6 +2,21 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Actividad en 1.0.16
+
+Pulsa **⇧⌘M** o abre **Colaboración**. La actividad sigue al panel seleccionado. El directorio completo queda plegado bajo **Agentes registrados**. Para volver a la terminal, cierra Colaboración.
+
+- **Agentes consultados** agrupa los encargos enviados por esta terminal mediante Telarmux en las últimas 24 horas. Cada fila muestra el nombre, el número de encargos, la hora y el tema del encargo activo o del último registrado. Pulsa la flecha para saltar a la terminal si sigue abierta. Buscar agentes, recibir solicitudes, reintentar la misma clave o enviar desde Kanban no suma consultas.
+- **Subagentes creados** muestra los avisos de inicio y fin del CLI. La sangría indica una relación explícita entre los agentes. Sin padre conocido, el subagente se muestra directamente bajo la sesión. La duración de un trabajo terminado se mide entre avisos. Si un CLI se cierra sin enviar el aviso final, el último estado conocido puede quedar visible hasta 24 horas. Los subagentes internos pueden compartir terminal.
+
+La aplicación lee el historial de consultas local sin instalar nada extra. Para registrar también los subagentes futuros, conecta los clientes que uses. Desde la carpeta de la entrega puedes ejecutar lo siguiente, omitiendo los clientes que no necesites.
+
+```sh
+python3 tools/connect-activity.py codex opencode claude
+```
+
+La herramienta agrega solo los eventos de inicio y fin a las configuraciones de [Codex](https://developers.openai.com/codex/hooks/) y [Claude Code](https://code.claude.com/docs/en/hooks#subagentstart). Guarda una copia privada antes de cambiar un archivo existente. En OpenCode instala el complemento de esta entrega y conserva cualquier versión distinta que ya esté instalada. Los conectores usan el enlace `~/.local/bin/telar` y requieren una terminal de Telarmux. Vuelve a abrir el cliente y revisa los avisos de confianza de Codex en `/hooks`. Para retirar las entradas añadidas, usa el mismo comando con `--remove`. El adaptador dedicado `telar codex` mantiene desactivada la creación de subagentes.
+
 ## Atención y cola de tareas en 1.0.15
 
 **Atención** aparece encima de Kanban. Pulsa ⌘J para ir al panel que te necesita. Primero aparecen los permisos, luego las preguntas, los demás avisos y las tareas terminadas. Dentro de cada grupo va primero el aviso más antiguo. Cada panel muestra su último evento reconocido. La bandeja funciona aunque hayas desactivado los avisos de macOS.
@@ -188,6 +203,7 @@ OUT="$(mktemp -d)"
 export CMUX_DEV_BACKEND_MODE=local CARGO_TARGET_DIR="$OUT/target"
 CMUX_TAG=telarcheck CHECK=1 Native/Telarmux/build.sh "$OUT"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app"
+python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app" --activity
 python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app" --inbox
 python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app" --board
 CMUX_TAG=local Native/Telarmux/build.sh "$OUT"
@@ -196,6 +212,9 @@ python3 Native/AgentMemory/tests/kanban_queue.py "$OUT/local/Telarmux.app/Conten
 python3 Native/AgentMemory/tests/kanban_stress.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
 python3 Native/AgentMemory/tests/kanban_bench.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
 python3 Native/AgentMemory/tests/queue_bench.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
+python3 Native/AgentMemory/tests/activity.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
+# La prueba del complemento de OpenCode requiere Bun.
+python3 Native/Telarmux/activity_hooks.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/Telarmux/alerts.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/Telarmux/peers.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/AgentMemory/tests/collaboration.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"

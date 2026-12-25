@@ -115,7 +115,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     CFNotificationCenterAddObserver(
       CFNotificationCenterGetDarwinNotifyCenter(), nil,
       { _, _, _, _, _ in
-        DispatchQueue.main.async { Workspace.shared.refresh() }
+        DispatchQueue.main.async { Workspace.shared.refresh(); Workspace.shared.activity.changed() }
       }, "cl.telarmux.members" as CFString, nil, .deliverImmediately)
     CFNotificationCenterAddObserver(
       CFNotificationCenterGetDarwinNotifyCenter(), nil,

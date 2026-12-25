@@ -150,3 +150,10 @@ Mark read|Mark as read|Marcar como leído|Als gelesen markieren|Marquer comme lu
 Queue|Queue|Cola|Warteschlange|File|キュー|대기열|队列|佇列|قائمة الانتظار
 Enqueue|Add to queue|Añadir a la cola|Einreihen|Mettre en file|キューに追加|대기열에 추가|加入队列|加入佇列|إضافة إلى قائمة الانتظار
 Queue full|This agent already has 8 tasks waiting.|Este agente ya tiene 8 tareas en espera.|Bei diesem Agenten warten bereits 8 Aufgaben.|Cet agent a déjà 8 tâches en attente.|このエージェントにはすでに8件のタスクが待機中です。|이 에이전트에 이미 8개의 대기 작업이 있습니다.|该代理已有 8 个待处理任务。|此代理已有 8 個待處理任務。|لدى هذا الوكيل 8 مهام قيد الانتظار.
+Activity|Activity|Actividad|Aktivität|Activité|アクティビティ|활동|活动|活動|النشاط
+Consulted|Agents contacted|Agentes consultados|Kontaktierte Agenten|Agents consultés|問い合わせたエージェント|요청한 에이전트|已联系的代理|已聯絡的代理|الوكلاء الذين تم التواصل معهم
+Children|Subagents created|Subagentes creados|Erstellte Unteragenten|Sous-agents créés|作成したサブエージェント|생성한 하위 에이전트|已创建的子代理|已建立的子代理|الوكلاء الفرعيون المنشؤون
+Subagent|Subagent|Subagente|Unteragent|Sous-agent|サブエージェント|하위 에이전트|子代理|子代理|وكيل فرعي
+Activity failed|Failed|Falló|Fehlgeschlagen|Échec|失敗|실패|失败|失敗|فشل
+Retry activity|Reload activity|Volver a cargar actividad|Aktivität neu laden|Recharger l’activité|再読み込み|활동 다시 로드|重新加载活动|重新載入活動|إعادة تحميل النشاط
+No activity|No activity reported in this pane.|Sin actividad registrada en este panel.|Keine Aktivität in diesem Bereich.|Aucune activité dans ce volet.|このペインに記録はありません。|이 창에 기록된 활동이 없습니다.|此窗格中暂无活动。|此窗格中暫無活動。|لا يوجد نشاط مسجل في هذه اللوحة.

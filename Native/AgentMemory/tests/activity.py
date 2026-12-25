@@ -1,6 +1,5 @@
 """Exercise pane isolation, hierarchy and privacy against real local MCP clients."""
 import json
-import os
 import sqlite3
 import statistics
 import subprocess
@@ -73,6 +72,9 @@ with tempfile.TemporaryDirectory() as home, ExitStack() as stack:
     with db:
         db.execute("UPDATE child_activity SET updated=unixepoch()-86401 WHERE owner=?", (a,))
     assert not activity(a)["children"] and activity(b)["children"]
+    for i in range(68):
+        hook(c,"SubagentStart",f"worker-{i}")
+    assert len(activity(c)["children"]) == 64
     assert "PRIVATE_REPLY" not in "\n".join(db.iterdump())
     _, replacement = connect(stack, home, tool, 2)
     assert all(r["id"] != b for r in activity(a)["calls"])
@@ -90,5 +92,5 @@ with tempfile.TemporaryDirectory() as home, ExitStack() as stack:
         row = activity(a)
         times.append((time.monotonic()-t)*1000)
         assert row["calls"][0]["count"] == 500
-    print("10k jobs, 500 relevant, signed helper p50/p95 ms", round(statistics.median(times),2),
+    print("10k jobs, 500 relevant, helper p50/p95 ms", round(statistics.median(times),2),
           round(sorted(times)[94],2), "response bytes", len(json.dumps(row).encode()))

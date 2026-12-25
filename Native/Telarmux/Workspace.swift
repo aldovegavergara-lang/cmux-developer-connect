@@ -251,6 +251,7 @@ enum NameTarget: Hashable {
   @Published var drawer = false { didSet { if drawer && showingBoard { focus() } } }
   @Published private(set) var showingBoard = false
   let board = TaskBoard()
+  let activity = ActivityFeed()
   func openBoard() {
     finding = false
     drawer = false
@@ -659,7 +660,7 @@ enum NameTarget: Hashable {
     }
   }
   @discardableResult func manage(_ args: [String]) -> Bool {
-    defer { refresh() }
+    defer { refresh(); activity.changed() }
     guard run(helper, ["board"] + args) != nil else {
       error = L("Invalid")
       return false

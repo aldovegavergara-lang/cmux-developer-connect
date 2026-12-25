@@ -1,3 +1,22 @@
+# Telarmux 1.0.16 · Actividad de la terminal
+
+Pruebas del 24 de diciembre de 2026 en Apple Silicon con perfiles privados y datos sintéticos. El paquete local firmado ocupa 17.368 KiB, 68 KiB más que 1.0.15.
+
+## Coste de la vista
+
+- En tres ejecuciones optimizadas se midió el proceso de la aplicación en segundo plano, con el mismo panel de Colaboración abierto y dos agentes registrados. Pasar de una lista vacía a dos consultas agrupadas y dos subagentes agregó 1,45, 1,56 y 1,72 MiB físicos. La mediana fue 1,56 MiB. Al incluir también el alta de los dos agentes en la comparación, la mediana fue 3,02 MiB. Son muestras de estos casos y dependen del estado de las cachés.
+- La CPU de la aplicación con la lista visible y sin cambios varió entre 0,004 % y 0,006 % de un núcleo en ventanas de 3,2 segundos. La prueba verificó que no se releyera el historial a los tres segundos. Al cerrar la vista se descartaron sus filas y no hubo nuevas lecturas al emitir otro evento. La lista de agentes registrados mantiene su propia actualización de disponibilidad solo cuando se despliega.
+- Con 10.000 encargos locales y 500 dirigidos al mismo agente por el panel consultado, la mediana de 100 consultas fue 5,2 ms y el percentil 95 fue 6,05 ms. Incluye lanzar el ejecutable, abrir SQLite y decodificar la respuesta. El resumen de ese caso ocupó 165 bytes al volver a codificarlo en Python.
+- Con 30 terminales, la interfaz ocupó 77,49 MiB físicos. El eco del teclado tardó 3,97 ms de mediana. Otra prueba con 1.200 encargos MCP entre 30 agentes dio una mediana de 1,73 ms y un percentil 95 de 2,14 ms.
+
+## Cobertura
+
+La vista no solicita inferencia. El catálogo mantuvo 347 tokens estimados y el intercambio de búsqueda, directorio, consulta y respuesta conservó los 145 de 1.0.15, medidos con `o200k_base`. Los turnos de los propios agentes tienen un coste aparte.
+
+Se probaron cambios de panel, recuento de reintentos, caducidad, sustitución del destinatario, límite de 64 subagentes, descarte de campos privados, eventos sin terminal y uso del enlace simbólico de instalación. La prueba nativa combinó dos conexiones MCP reales y eventos sintéticos de subagentes en un servidor tmux privado.
+
+Las pruebas de conectores usaron el formato de inicio y fin de Codex y Claude Code y ejecutaron el complemento de OpenCode con Bun y un emisor simulado. Se verificaron jerarquía, cancelación, error, finalización y conservación de integraciones previas al instalar y retirar los conectores en un perfil temporal. La prueba aparte de Codex CLI con proveedor local cubre la colaboración restringida. No prueba la creación real de subagentes internos.
+
 # Telarmux 1.0.15 · Atención y cola
 
 Pruebas del 24 de diciembre de 2026 en Apple Silicon con perfiles temporales, terminales y conexiones MCP reales y datos sintéticos. El paquete firmado ocupa 17.300 KiB, 64 KiB más que 1.0.14.

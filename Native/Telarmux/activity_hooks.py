@@ -85,3 +85,33 @@ if (listeners.size) throw Error("listener leak")
         print("PASS OpenCode TUI fixture with nested children, ordered fast stops, one top-level notice")
     finally:
         tm("kill-server")
+
+# Repeated setup and removal preserve third-party entries and unrelated preferences.
+with tempfile.TemporaryDirectory() as root:
+    home = Path(root)
+    env = dict(HOME=root, PATH="/usr/bin:/bin")
+    codex = home/".codex/hooks.json"
+    claude = home/".claude/settings.json"
+    plugin = home/".config/opencode/plugins/telarmux/tui.ts"
+    previous = {"hooks":{"SubagentStart":[{"hooks":[{"type":"command","command":"true"}]}]},
+                "other":{"name":"fixture"}}
+    for path in (codex,claude):
+        path.parent.mkdir()
+        path.write_text(json.dumps(previous))
+
+    def setup(*options):
+        sp.run([sys.executable,here/"tools/connect-activity.py","codex","claude","opencode",*options],
+               env=env,stdout=sp.DEVNULL,check=True)
+
+    setup()
+    setup()
+    assert plugin.read_bytes()==(here/"tools/opencode/tui.ts").read_bytes()
+    for path in (codex,claude):
+        cfg = json.loads(path.read_bytes())
+        assert len(cfg["hooks"]["SubagentStart"]) == 2
+        assert len(cfg["hooks"]["SubagentStop"]) == 1
+        assert len(list(path.parent.glob(".telarmux-backup-*"))) == 1
+    setup("--remove")
+    assert not plugin.exists()
+    assert all(json.loads(p.read_bytes())==previous for p in [claude,codex])
+    print("PASS isolated installer, backup, idempotence and removal preserve unrelated hooks")

@@ -179,7 +179,7 @@ fn pending(s: &Store, id: &Value) -> Result<bool> {
 }
 fn prompt() -> Option<String> {
     let pane = env::var("TMUX_PANE").ok()?;
-    let bin = env::current_exe().ok()?.with_file_name("tmux");
+    let bin = crate::executable().ok()?.with_file_name("tmux");
     let tm = |args: &[&str]| {
         let output = Command::new(&bin).args(args).output().ok()?;
         if !output.status.success() {
@@ -207,7 +207,7 @@ pub fn run(s: &mut Store) -> Result<()> {
     if env::var_os("TMUX_PANE").is_none() {
         return Err("requires_tmux");
     }
-    let exe = env::current_exe().map_err(|_| DISCONNECTED)?;
+    let exe = crate::executable().map_err(|_| DISCONNECTED)?;
     let nonce: String =
         s.db.query_row("SELECT lower(hex(randomblob(12)))", [], |r| r.get(0))
             .map_err(|_| DISCONNECTED)?;

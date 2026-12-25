@@ -32,6 +32,51 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_ACTIVITY"] == "1" {
+        let feed = w.activity
+        let source = Pane.list().first!
+        let split = tm(["split-window","-dhP","-F","#{pane_id}"])!
+        let destination = Pane.list().first { $0.id == split }!
+        @MainActor func wait(_ ready: () -> Bool) async {
+          for _ in 0..<140 { if ready() {return}; await delay(30) }
+        }
+        w.refresh()
+        await delay(200)
+        w.drawer = true
+        await wait { feed.owner == source.identity && feed.snapshot != nil }
+        require(feed.snapshot?.calls.isEmpty == true, "activity follows first pane")
+        await delay(1700)
+        record("ACTIVITY events")
+        await wait { feed.snapshot?.children.count == 2 && feed.snapshot?.calls.first?.state == "done" }
+        require(feed.snapshot?.calls.first?.id == destination.identity, "MCP activity reaches drawer")
+        require(feed.snapshot?.calls.first?.count == 2, "two calls in one row")
+        require(feed.snapshot?.tree.map(\.depth) == [0,1], "parent above child")
+        await delay(400)
+        let baseline = feed.reads
+        record("ACTIVITY idle")
+        await delay(3900)
+        require(feed.reads == baseline, "activity has no three-second poll")
+        w.reveal(destination)
+        await wait { feed.owner == destination.identity && feed.snapshot != nil }
+        require(w.pane?.identity == destination.identity && feed.snapshot?.calls.isEmpty == true &&
+          feed.snapshot?.children.isEmpty == true, "jump to destination without mixing activity")
+        w.reveal(source)
+        await wait { feed.snapshot?.children.count == 2 }
+        require(feed.owner == source.identity && feed.snapshot?.children.count == 2, "return to source")
+        record("ACTIVITY stop")
+        await wait { feed.snapshot?.children.allSatisfy { $0.state == "done" } == true }
+        require(feed.snapshot?.children.filter { $0.state == "done" }.count == 2, "live child completion")
+        w.drawer = false
+        await delay(250)
+        require(feed.owner == nil && feed.snapshot == nil, "close releases activity")
+        let closed = feed.reads
+        record("ACTIVITY closed")
+        await delay(600)
+        require(feed.reads == closed && feed.owner == nil, "closed drawer stays asleep")
+        record("done")
+        NSApp.terminate(nil)
+        return
+      }
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_INBOX"] == "1" {
         Alerts.shared.enable(false)
         let startPane = Pane.list().first!

@@ -1,6 +1,7 @@
 """Run only on an isolated CHECK build. Uses a fresh home and a private tmux server."""
 import sys, subprocess as sp, tempfile, os, time, plistlib, json
 from pathlib import Path
+from contextlib import ExitStack
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent/"AgentMemory/tests"))
 from measure import sample,rpc,call
@@ -15,6 +16,8 @@ with tempfile.TemporaryDirectory() as tmp:
     home=Path(tmp)
     (home/".zshrc").write_text("unset HISTFILE\nPROMPT='telarmux %~ ❯ '\n")
     env=dict(HOME=tmp,ZDOTDIR=tmp,SHELL="/bin/zsh",USER=os.environ["USER"],LANG="en_US.UTF-8",PATH="/usr/bin:/bin",TMPDIR=os.environ.get("TMPDIR","/tmp"))
+    if "--activity" in sys.argv:
+        env["TELARMUX_CHECK_ACTIVITY"]="1"
     if "--inbox" in sys.argv:
         env["TELARMUX_CHECK_INBOX"]="1"
     if "--board" in sys.argv:
@@ -31,6 +34,44 @@ with tempfile.TemporaryDirectory() as tmp:
                 print("first shell title ms",round(elapsed*1000),flush=True)
                 # Include title resolution, which can stall long after tmux attaches.
                 assert elapsed < 10, "startup stalled before first shell title"
+            if line.startswith("CHECK ACTIVITY events"):
+                def local_env(pane):
+                    addr=sp.check_output(mux+["display-message","-p","-t",pane,"#{socket_path},#{pid},0"],text=True).strip()
+                    return dict(env,TELARMUX_PROFILE="telarmux-"+tag,TMUX=addr,TMUX_PANE=pane)
+                def hook(event,child,**kw):
+                    data=dict(hook_event_name="Subagent"+event,agent_id=child,agent_type="reviewer",**kw)
+                    assert json.loads(sp.check_output([bin/"telar","subagent"],env=local_env("%0"),
+                                      input=json.dumps(data),text=True))=={}
+                with ExitStack() as stack:
+                    def connect(pane):
+                        e=local_env(pane)
+                        owner=sp.check_output([bin/"telar","join","API "+pane,"api","Read only"],env=e,text=True).strip()
+                        client=stack.enter_context(sp.Popen([bin/"telar","mcp"],env=e,stdin=sp.PIPE,stdout=sp.PIPE,text=True))
+                        rpc(client,"initialize",{"protocolVersion":"2025-11-25"})
+                        rpc(client,"notifications/initialized")
+                        return owner,client
+                    _,src=connect("%0")
+                    owner,dst=connect("%1")
+                    # Keep both agents registered on both sides of the comparison.
+                    time.sleep(2)
+                    baseline=sample(p)
+                    for n in ["one","two"]:
+                        call(src,"peer",op="ask",to=owner,cap="api",key=n,text="Private")
+                        job=json.loads(call(dst,"peer",op="receive",wait=0))
+                        call(dst,"peer",op="reply",id=job["id"],text="OK")
+                    hook("Start","a")
+                    hook("Start","b",parent_agent_id="a")
+            if line.startswith("CHECK ACTIVITY idle"):
+                t=time.monotonic()
+                first=sample(p)
+                time.sleep(3.2)
+                last=sample(p)
+                print("Drawer physical MiB empty/populated/delta, idle CPU %",*[round(x,3) for x in
+                    (baseline[1],last[1],last[1]-baseline[1],100*(last[0]-first[0])/(time.monotonic()-t))],flush=True)
+            if line.startswith("CHECK ACTIVITY stop"):
+                for child in ["b","a"]:hook("Stop",child)
+            if line.startswith("CHECK ACTIVITY closed"):
+                hook("Start","c")
             if line.startswith("CHECK MCP review"):
                 addr,pane=sp.check_output(mux+["list-panes","-F","#{socket_path},#{pid},0 #{pane_id}"],text=True).split()
                 local=dict(env,TELARMUX_PROFILE="telarmux-"+tag,TMUX=addr,TMUX_PANE=pane)

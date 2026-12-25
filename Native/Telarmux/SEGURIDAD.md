@@ -1,5 +1,13 @@
 # Telarmux · Seguridad y casos de uso
 
+## Actividad en 1.0.16
+
+El resumen se consulta solo con el ejecutable local. No amplía las herramientas MCP. Consulta el origen exacto y descarta registros anteriores a un cambio de identidad observado desde la actualización. Los títulos de tareas, mensajes y respuestas no forman parte del resumen. La pantalla muestra hasta 64 destinos y hasta 64 subagentes por panel. Los avisos de macOS para esta vista solo indican qué panel necesita actualizarse. No contienen mensajes.
+
+Los hooks reciben JSON por entrada estándar. Se acepta un máximo de 1 MiB por evento. Solo se conservan el panel, identificadores abreviados derivados con SHA-256, el tipo, las horas y el estado. Nunca se abre la ruta de transcripción. Los registros de subagentes caducan al cabo de 24 horas desde su última actualización y se purgan al usar el servicio. Un cliente local puede informar un estado incorrecto. El evento nunca ejecuta instrucciones del mensaje ni toma decisiones de autorización.
+
+Los conectores son optativos. El instalador se prueba sobre perfiles sintéticos, rechaza claves JSON duplicadas y guarda copias privadas junto al archivo original. Los hooks existentes y sus respaldos pueden incluir información sensible. Mantenlos fuera de los repositorios.
+
 ## Atención y cola en 1.0.15
 
 La bandeja descarta eventos inválidos, futuros fuera de tolerancia y paneles cerrados. Al saltar desde un aviso se vuelve a comprobar la identidad del panel y el evento. Marcarlo como leído guarda el identificador, el tipo de evento y su marca de tiempo en la configuración local. Esta acción carece de efectos sobre permisos, respuestas y entrada del terminal.

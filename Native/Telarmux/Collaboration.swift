@@ -62,6 +62,7 @@ struct Directory: View {
   @State private var project: String?
   @State private var form = AgentForm()
   @State private var showSteps = false
+  @State private var showDirectory = false
   @FocusState private var naming: Bool
 
   var body: some View {
@@ -72,28 +73,32 @@ struct Directory: View {
         Spacer()
         Glyph("xmark", L("Close")) { w.drawer = false; w.focus() }
       }
-      hint(L("Collaborate"))
-      Divider().opacity(0.25)
       ScrollView {
         VStack(alignment: .leading, spacing: 15) {
           if let pane = w.pane {
             current(pane)
           }
           if editing == nil && !w.agents.isEmpty {
-            Divider().opacity(0.25)
-            Text(L("Registered")).font(.headline)
-            ForEach(w.agents) { agent in
-              entry(agent)
-              Divider().opacity(0.2)
+            DisclosureGroup(isExpanded: $showDirectory) {
+              ForEach(w.agents) { agent in
+                entry(agent).padding(.vertical, 6)
+              }
+            } label: {
+              Text(L("Registered") + " · " + String(w.agents.count)).font(.headline)
             }
           }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 3).padding(.horizontal, 3)
       }
     }.padding(14).frame(width: 300)
-      .task {
+      .onAppear { w.refresh() }
+      .onChange(of: w.pane?.identity, initial: true) { _, id in w.activity.follow(id) }
+      .onDisappear { w.activity.follow(nil) }
+      .task(id: showDirectory && editing == nil) {
+        // Ready leases can change without a job. Only inspect them while visible.
+        guard showDirectory && editing == nil else { return }
         while !Task.isCancelled {
           w.refresh()
-          try? await Task.sleep(for: .seconds(3))
+          do { try await Task.sleep(for: .seconds(3)) } catch { return }
         }
       }
       .onChange(of: w.pane?.target) { _, target in
@@ -125,7 +130,7 @@ struct Directory: View {
     if let editing, editing.target == pane.target {
       editor(editing)
     } else {
-      if existing == nil { hint(client == nil ? L("No agent") : L("Choose terminal")) }
+      ActivityView(w: w, feed: w.activity).id(pane.identity)
       Button {
         guard let current = w.validateTarget(pane) else { return }
         let draft = AgentSuggestion(pane: current, label: w.label(current),

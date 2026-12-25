@@ -1,3 +1,4 @@
+mod activity;
 mod board;
 mod codex;
 mod kanban;
@@ -7,6 +8,12 @@ mod wake;
 
 use std::{env, io, path::PathBuf, process::ExitCode};
 use store::{Result, Store};
+
+// macOS may return the launch symlink. Resolve it before locating the
+// bundled tmux or starting an MCP transport from an adapter.
+fn executable() -> io::Result<PathBuf> {
+    env::current_exe()?.canonicalize()
+}
 
 fn main() -> ExitCode {
     match run() {
@@ -32,7 +39,7 @@ fn run() -> Result<()> {
     let root = home.join("Library/Application Support/Telarmux/Memory");
     if matches!(
         args.first().map(String::as_str),
-        Some("board" | "codex" | "mcp" | "join" | "notify")
+        Some("board" | "codex" | "mcp" | "join" | "notify" | "subagent")
     ) {
         return board::cli(&root, &args);
     }

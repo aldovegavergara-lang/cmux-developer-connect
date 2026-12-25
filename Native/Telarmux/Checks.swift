@@ -348,6 +348,14 @@
         w.addSpace(0, "Recuperación")
         await delay(450)
         let original = w.layout
+        let reads = w.directoryReads
+        for i in 1...8 {
+          w.select(original.tabs[i % 2].id)
+          await delay(100)
+        }
+        record("directory reads during switches \(w.directoryReads - reads)")
+        require(w.active == original.current && w.directoryReads == reads,
+          "eight tab switches without an agent directory read")
         w.terminal.window?.setContentSize(NSSize(width: 840, height: 465))
         let win = w.terminal.window!
         let toggle = NSApp.mainMenu?.items.flatMap { $0.submenu?.items ?? [] }

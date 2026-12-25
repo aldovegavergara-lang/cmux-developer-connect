@@ -733,6 +733,9 @@ enum NameTarget: Hashable {
   func publishPanes(_ snapshot: [Pane], revision: Int) {
     if revision == paneRevision && panes != snapshot { panes = snapshot }
   }
+  #if CHECK
+    private(set) var directoryReads = 0
+  #endif
   private var refreshID = 0
   func refresh() {
     let id = active
@@ -741,6 +744,9 @@ enum NameTarget: Hashable {
     let revision = titleRevision
     let snapshotID = nextPaneRevision()
     Task {
+      #if CHECK
+        directoryReads += 1
+      #endif
       let (list, front) = await Task.detached {
         let panes = Pane.list()
         let data = runData(helper, ["board", "list"]) ?? Data()

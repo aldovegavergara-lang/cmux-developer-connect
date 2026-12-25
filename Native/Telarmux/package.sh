@@ -25,6 +25,8 @@ for folder in "$stage" "$dest"; do
   cp -X tools/opencode/tui.ts "$folder/tools/opencode/"
   cp -X tools/subagents.json tools/connect-activity.py "$folder/tools/"
 done
+python3 tools/package-notices.py "$stage/THIRD_PARTY_NOTICES.txt"
+cp -X "$stage/THIRD_PARTY_NOTICES.txt" "$dest/"
 python3 check_guide.py "$stage"
 python3 tools/check-release.py "$stage"
 codesign --verify --strict --deep "$stage/Telarmux.app"

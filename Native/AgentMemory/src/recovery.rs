@@ -232,7 +232,11 @@ fn save(
         let _ = fs::remove_file(tmp);
         return Err(ERROR);
     }
-    crate::wake::local(c"cl.telarmux.recovery");
+    // The native caller reloads once after its Codex batch. External
+    // connectors still need to wake the app after their individual writes.
+    if cli != "codex" {
+        crate::wake::local(c"cl.telarmux.recovery");
+    }
     Ok(())
 }
 

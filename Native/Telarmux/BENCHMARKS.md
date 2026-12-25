@@ -2,6 +2,33 @@
 
 [User guide](README.md) · [Reproduce the checks](https://github.com/aldovegavergara-lang/telarmux/blob/main/docs/telarmux-development.md) · [Historical results in Spanish](MEDICIONES.md)
 
+## Codex memory with multiple terminals
+
+Measured on Apple M1 Pro, 16 GiB, macOS 26.6.2, Codex CLI and server 0.172.0. Each additional terminal ran a real CLI in the same working directory, with its own synthetic conversation. A loopback provider returned a short, fixed reply. These numbers exclude Telarmux, the shell, tmux and the provider. They cover Codex processes after a reply.
+
+| Open Codex sessions | Shared server, MiB | Isolated, MiB | Isolated minus shared, MiB |
+| ---: | ---: | ---: | ---: |
+| 1 | 64.0 | 36.7 | −27.3 |
+| 3 | 116.5 | 110.5 | −6.0 |
+| 5 | 167.4 | 188.6 | +21.2 |
+| 10 | 295.4 | 397.2 | +101.8 |
+
+**Method.** Start with the server package already installed. In a separate test home for each run, open 116 × 34 panes in stages of 1, 3, 5 and 10. Keep earlier clients open. Submit one unique synthetic message to each new client. Verify the replies, distinct local thread IDs and the process tree. Use bare Codex for shared mode and `codex --no-daemon` for isolated mode. Count the two background processes in shared mode. Wait four seconds after each stage and use the median of five summed physical footprint samples 550 ms apart, via the macOS `proc_pid_rusage` helper in `Native/AgentMemory/tests/measure.py`. The table averages two runs per mode. Adding the RSS of every process would count shared pages repeatedly.
+
+**Trade-off.** Isolated mode keeps the foreground process linked to the correct conversation. The shared server used less memory with five or ten clients, but previously assigned a different terminal's prompt to the first tab. Keeping two runtime workers per client brought the ten-client sample down to 337 MiB. A synthetic shell tool confirmed that it inherited the worker limit, so Telarmux leaves child tool settings alone. Long histories, MCP servers, plugins, tool output and client versions can change these totals.
+
+## Bookmark updates in 1.3.2
+
+Run `python3 Native/Telarmux/recovery.py "$QA" --burst` with an isolated tagged check build. The fixture starts ten synthetic foreground clients with identical titles and directories, sends ten status changes per client, then changes the conversation ID in one process.
+
+| Median of three runs | 1.3.1 | 1.3.2 |
+| --- | ---: | ---: |
+| Rewrites of unchanged bookmarks | 100 | 0 |
+| Peak sampled footprint of app and direct telar helpers | 87.4 MiB | 82.5 MiB |
+| App CPU time over the scenario | 0.88 s | 0.79 s |
+
+The harness sampled the tagged app and direct telar child processes approximately every 3–5 ms. Short-lived peaks can be missed. The CPU figure covers the app process only. The check still requires a new conversation in the same process to replace its bookmark. The improvement comes from skipping repeated writes, serializing captures and refreshing the catalog once per batch. It does not reduce the resident cost of an open Codex CLI.
+
 ## Transcript search in 1.1.6
 
 The previous search decoded and split a whole batch into strings before scanning the first pane. Version 1.1.6 checks pane boundaries in the raw bytes, decodes one pane at a time and stops decoding after 120 matches. Search also skips the foreground process lookup used for agent registration.

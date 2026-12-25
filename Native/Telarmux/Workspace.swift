@@ -460,6 +460,8 @@ enum NameTarget: Hashable {
   @Published var conversations = [String: Conversation]()
   @Published var startingTab: String?
   var codexEvents = [String: String]()
+  var pendingCodex = [String: Pane]()
+  var capturingCodex = false
   var recoveryTabs = Set<String>()
   var recoveryRevision = 0
   var jobWatches = [pid_t: DispatchSourceProcess]()

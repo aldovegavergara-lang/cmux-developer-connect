@@ -30,17 +30,17 @@ Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar t
 
 ## Instalar y actualizar
 
-Estas fuentes generan **1.3.1** (compilación 31). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
+**Versión estable · 1.3.2 · Compilación 32**
 
-[**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+[**Descargar Telarmux 1.3.2 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg.sha256)
 
-Telarmux 1.1.6 (compilación 25) requiere **Apple Silicon y macOS 26**. Incluye GhosttyKit, tmux y `telar`. Para abrir terminales, buscar y usar Kanban no necesitas Xcode, Rust, una cuenta de Telarmux ni un proveedor de IA.
+Telarmux 1.3.2 (compilación 32) requiere **Apple Silicon y macOS 26**. Incluye GhosttyKit, tmux y `telar`. Para abrir terminales, buscar y usar Kanban no necesitas Xcode, Rust, una cuenta de Telarmux ni un proveedor de IA.
 
 **Si recibiste la imagen de disco**, comprueba su procedencia. Desde la carpeta que contiene la imagen y el archivo de suma de la misma entrega, ejecuta lo siguiente.
 
 ```sh
-shasum -a 256 -c Telarmux-1.1.6-arm64.dmg.sha256
-hdiutil verify Telarmux-1.1.6-arm64.dmg
+shasum -a 256 -c Telarmux-1.3.2-arm64.dmg.sha256
+hdiutil verify Telarmux-1.3.2-arm64.dmg
 ```
 
 El primer comando debe indicar `OK` y el segundo debe terminar sin errores. La suma permite detectar cambios respecto al archivo de referencia. Comprueba quién te entregó ambos archivos. La firma es local y la imagen carece de notarización de Apple. Si el origen es dudoso o falla una comprobación, detente.
@@ -49,7 +49,7 @@ El primer comando debe indicar `OK` y el segundo debe terminar sin errores. La s
 2. Abre la copia instalada desde Finder. Comprueba en **Obtener información** que es la versión esperada. Si macOS pide autorización, revisa el origen antes de aprobarla y conserva activadas las protecciones del sistema.
 3. Abre una terminal nueva y ejecuta `pwd` y `command -v telar`. Prueba `telar notify question`, comprueba la burbuja en la barra y limpia la prueba con `telar notify idle`. Esto verifica la señal local aunque las notificaciones de macOS estén apagadas.
 
-**Si solo tienes el código**, la etiqueta Git `telarmux-v1.1.6` identifica las fuentes.
+**Si solo tienes el código**, la etiqueta Git `telarmux-v1.3.2` identifica las fuentes.
 
 **Para actualizar**, guarda el trabajo y revisa las tareas en curso. Conserva una copia de la aplicación anterior y un respaldo de los datos. Sal con **⌘Q**, sustituye la aplicación en la misma ubicación y abre la copia nueva. Comprueba las sesiones, una tarjeta y los conectores antes de retirar la copia anterior. Un servidor tmux o un receptor que ya estaba en ejecución conserva su versión. Reinicia los clientes cuando acaben su tarea. Espera a que finalice la última sesión para renovar el servidor sin interrumpir procesos.
 

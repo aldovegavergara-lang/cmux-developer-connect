@@ -11,6 +11,7 @@ import tempfile
 import time
 import uuid
 
+burst = "--burst" in sys.argv
 app = Path(sys.argv[1]).resolve() / "Contents"
 tag = plistlib.loads((app / "Info.plist").read_bytes())["Profile"]
 assert tag.startswith("telarcheck-")
@@ -71,7 +72,7 @@ with tempfile.TemporaryDirectory() as tmp:
         directory = home/".codex/sessions"
         directory.mkdir(parents=True)
         path = home/".codex/state_5.sqlite"
-        pairs = {uid():str(uuid.uuid4()) for _ in range(2)}
+        pairs = {uid():str(uuid.uuid4()) for _ in range(10 if burst else 2)}
         spaces = []
         proc = None
         try:
@@ -93,6 +94,52 @@ with tempfile.TemporaryDirectory() as tmp:
             wait(proc,"CHECK ready")
             assert {r["tab"]:r["id"] for r in catalog()} == pairs
             print("PASS hook-free foreground Codex lookup, identical directories and titles")
+            # A pane may report many status changes for the same conversation.
+            # Test a real change in the same process as a positive control.
+            def change():
+                tab = next(iter(pairs))
+                old = directory/f"rollout-test-{pairs[tab]}.jsonl"
+                pairs[tab] = str(uuid.uuid4())
+                new = directory/f"rollout-test-{pairs[tab]}.jsonl"
+                old.rename(new)
+                with sqlite3.connect(path) as db:
+                    db.execute("INSERT INTO threads VALUES (?,'Next',234,0,?,NULL,?,'cli','user')",
+                               (pairs[tab],str(new),str(home)))
+                db.close()
+                status("done")
+                for _ in range(50):
+                    time.sleep(.1)
+                    if {r["tab"]:r["id"] for r in catalog()} == pairs:
+                        return
+                raise AssertionError("new conversation missed")
+
+            def status(kind):
+                mark = f"{kind}:{time.time_ns()//1000}"
+                args = []
+                for tab in pairs:
+                    if args:
+                        args.append(";")
+                    args.extend(["set-option","-p","-t",tab+":","@telar-event",mark])
+                tm(*args)
+                sp.run(["/usr/bin/notifyutil","-p","cl.telarmux.events"],check=True)
+                time.sleep(.45)
+
+            def stamps():
+                return [(state/"Recovery"/tab).stat().st_mtime_ns for tab in pairs]
+
+            time.sleep(.5)
+            baseline = stamps()
+            writes = 0
+            for kind in ["working","done"] * (5 if burst else 1):
+                status(kind)
+                current = stamps()
+                writes += sum(x!=y for x,y in zip(baseline,current))
+                baseline = current
+            print("Repeated status updates rewrote",writes,"bookmarks",flush=True)
+            change()
+            assert writes == 0, "unchanged Codex sessions should not rewrite bookmarks"
+            print("PASS status deduplication and new thread in the same process")
+
         finally:
             if proc:
                 proc.kill()
@@ -107,6 +154,8 @@ with tempfile.TemporaryDirectory() as tmp:
             directory.rmdir()
 
     check_direct_codex()
+    if burst:
+        sys.exit(0)
 
     records = {}
     spaces = []

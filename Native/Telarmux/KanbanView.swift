@@ -19,20 +19,22 @@ struct BoardButton: View {
   @ObservedObject var w: Workspace
   var compact = false
   var body: some View {
-    Button {
+    let title = w.showingBoard ? L("Back to terminal") : "Kanban"
+    return Button {
       if w.showingBoard { w.focus() } else { w.openBoard() }
     } label: {
       HStack(spacing: 9) {
-        Image(systemName: "rectangle.split.3x1").foregroundStyle(w.layout.theme.accent)
+        Image(systemName: w.showingBoard ? "terminal" : "rectangle.split.3x1")
+          .foregroundStyle(w.layout.theme.accent)
         if !compact {
-          Text("Kanban").fontWeight(.medium)
+          Text(title).fontWeight(.medium).lineLimit(1)
           Spacer()
         }
       }.padding(.horizontal, compact ? 8 : 12).frame(height: 32).contentShape(Rectangle())
         .background(
           w.layout.theme.accent.opacity(w.showingBoard ? 0.16 : 0),
           in: RoundedRectangle(cornerRadius: 9))
-    }.buttonStyle(.plain).accessibilityLabel("Kanban").help("Kanban")
+    }.buttonStyle(.plain).accessibilityLabel(title).help(title)
   }
 }
 
@@ -158,11 +160,6 @@ struct KanbanView: View {
     let ratio = Double(done) / Double(max(1, total))
     return HStack(spacing: 12) {
       Text("Kanban").font(.title2.bold())
-      Button {
-        w.focus()
-      } label: {
-        Label(L("Back to terminal"), systemImage: "terminal")
-      }.buttonStyle(TaskButton())
       Spacer()
       TaskQueue(w: w, board: board)
       if let undo = board.undo {
@@ -226,7 +223,6 @@ struct KanbanView: View {
         Text(String(rows.count)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
           .padding(.horizontal, 5).padding(.vertical, 2).background(.primary.opacity(0.065), in: Capsule())
         Spacer(minLength: 0)
-        Glyph("plus", L("Add task") + " · " + laneTitles[stage]) { board.add(stage) }
       }.padding(.leading, 4).padding(.vertical, 4)
       ScrollView {
         LazyVStack(spacing: 9) {
@@ -251,13 +247,6 @@ struct KanbanView: View {
                     else { return }
                     board.drop(row.id, stage: stage, before: before)
                   })
-          }
-          if rows.isEmpty {
-            Button { board.add(stage) } label: {
-              Label(L("Add task"), systemImage: "plus").foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity).frame(height: 38)
-                .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 9))
-            }.buttonStyle(.plain)
           }
         }.padding(.bottom, 8)
       }

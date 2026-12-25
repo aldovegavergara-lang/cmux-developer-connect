@@ -28,7 +28,7 @@ Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar t
 
 Abre Telarmux con Spotlight. Para instalar desde la imagen de disco, arrastra el icono a Aplicaciones. Esta compilación tiene firma local. No se ha notarizado para distribución pública.
 
-- Crea un grupo en la barra izquierda y pulsa **+** junto al grupo para añadir una sesión. Arrastra sesiones para cambiar su posición o grupo. Al volver a una sesión se abre la última pestaña utilizada. El menú contextual permite renombrar y ordenar. Los grupos vacíos se pueden retirar.
+- Crea un grupo con la carpeta al pie de la barra izquierda. Usa el **+** de esa barra para añadir sesiones. Arrastra sesiones para cambiar su posición o grupo. Al volver a una sesión se abre la última pestaña utilizada. El menú contextual permite renombrar y ordenar. Los grupos vacíos se pueden retirar.
 - **⌘N** crea una sesión. **⌘T** crea una pestaña y **⌘1** a **⌘9** cambian de pestaña. Para mover una pestaña arrástrala sobre otra.
 - **Clic derecho → Abrir en Finder** abre la carpeta local actual del panel pulsado. En una pestaña se usa su panel activo. En una sesión de la barra lateral se usa la última pestaña seleccionada. En una conexión SSH, Finder solo puede abrir la carpeta local desde la que se inició el cliente.
 - **⌘D** divide a la derecha y **⇧⌘D** divide hacia abajo. Pulsa un panel para enfocarlo. **⌘]** cambia de panel, **⇧⌘S** intercambia paneles y **⌥⌘flechas** mueve el borde. También puedes arrastrarlo.
@@ -39,7 +39,7 @@ Abre Telarmux con Spotlight. Para instalar desde la imagen de disco, arrastra el
 
 ## Crear y renombrar
 
-Pulsa **Nueva sesión**, **⌘N** o el **+** de un grupo. El nombre sugerido aparece seleccionado al principio del grupo. Cada sesión nueva queda arriba. Cambiar de terminal o renombrarla conserva el orden. Si arrastras sesiones, se guarda la posición que elijas. Escribe otro o acepta la sugerencia con **Enter** o **✓**. La terminal nueva se abre al confirmar. **Esc** o **×** cancelan sin iniciar un proceso. Puedes crear grupos y renombrar grupos, sesiones y pestañas en el mismo lugar.
+Pulsa **⌘N** o el **+** inferior para crear una sesión en el grupo activo. Para elegir otro grupo, incluso uno vacío, haz clic derecho en ese mismo **+** y elige su nombre. El nombre sugerido aparece seleccionado al principio del grupo. Cada sesión nueva queda arriba. Cambiar de terminal o renombrarla conserva el orden. Si arrastras sesiones, se guarda la posición que elijas. Escribe otro o acepta la sugerencia con **Enter** o **✓**. La terminal nueva se abre al confirmar. **Esc** o **×** cancelan sin iniciar un proceso. Puedes crear grupos y renombrar grupos, sesiones y pestañas en el mismo lugar.
 
 ## Títulos de pestañas
 
@@ -133,9 +133,9 @@ Tras actualizar, sal con ⌘Q y abre Telarmux. Para entregar tareas diferidas a 
 
 ## Kanban
 
-Abre **Kanban** en la barra izquierda. La terminal sigue conectada mientras usas el tablero. Vuelve con **Volver a la terminal**, con ⌘W o eligiendo una sesión. El tablero empieza vacío.
+Abre **Kanban** en la barra izquierda. La terminal sigue conectada mientras usas el tablero. El mismo botón cambia a **Volver a la terminal**. También puedes volver con ⌘W o eligiendo una sesión. El tablero empieza vacío.
 
-- **Trabajo personal.** Pulsa **Nueva tarea**, escribe el título y guarda con ⌘S. **Sin sesión** es el valor inicial. Puedes completar el trabajo, poner fechas, agregar subtareas y comentarios sin abrir otro CLI. Las fechas también son opcionales.
+- **Trabajo personal.** Pulsa **Nueva tarea**, escribe el título, elige la columna en **Estado** y guarda con ⌘S. **Sin sesión** es el valor inicial. Puedes completar el trabajo, poner fechas, agregar subtareas y comentarios sin abrir otro CLI. Las fechas también son opcionales.
 - **Organización.** Arrastra una tarjeta a una columna o suéltala sobre otra para colocarla antes. También puedes cambiar el estado con el menú contextual o en el editor. La flecha de deshacer revierte el último cambio local mientras el tablero siga abierto. Un envío al agente se gestiona aparte.
 - **Búsqueda.** Filtra por sesión o por **Sin sesión**. Busca por código, título, descripción, sesión, subtareas, comentarios o respuesta. El buscador superior conserva la búsqueda de terminales y transcripciones. **Cronograma** muestra las tareas con fechas en una ventana de catorce días.
 - **Vincular.** En el editor, elige una terminal o panel y guarda. Desde la tarjeta puedes saltar al panel. Si lo cierras la tarjeta permanece, puedes elegir otro destino o volver a **Sin sesión**. No se reasigna a otra terminal por tener el mismo nombre.

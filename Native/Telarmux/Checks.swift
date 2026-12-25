@@ -64,11 +64,6 @@
         win.acceptsMouseMovedEvents = true
         let initial = w.layout.tabs
         let projectID = w.layout.groups[0].id
-        await clickControl(204, y: content.bounds.height - 140)
-        require(w.naming == nil && w.layout.groups[0].folded,
-          "the project header folds instead of showing a second New session button")
-        await clickControl(204, y: content.bounds.height - 140)
-        require(!w.layout.groups[0].folded, "the full project header reopens the project")
         await clickControl(96, y: 30)
         require(w.naming == nil, "collapsed New session leaves the footer empty beside the plus")
         for side in [true, false] {
@@ -95,6 +90,11 @@
         require(w.naming == .newSession(projectID), "immediate click on New session icon")
         type("\u{1b}")
         await delay(180)
+        await clickControl(204, y: content.bounds.height - 140)
+        require(w.naming == nil && w.layout.groups[0].folded,
+          "the project header folds instead of showing a second New session button")
+        await clickControl(204, y: content.bounds.height - 140)
+        require(!w.layout.groups[0].folded, "the full project header reopens the project")
         let size = content.bounds.size
         for width in [CGFloat(1140), 840] {
           win.setContentSize(NSSize(width: width, height: 465))
@@ -126,6 +126,18 @@
           await delay(200)
           require(w.finding && win.firstResponder is NSTextView, "search focuses its own editor")
         }
+        await clickControl(46, y: content.bounds.height - 99)
+        await delay(250)
+        require(w.showingBoard, "sidebar opens Kanban")
+        await clickControl(content.bounds.width - 88, y: content.bounds.height - 117)
+        await delay(250)
+        require(w.board.draft?.stage == 0 && w.board.draft?.pane == "",
+          "single New task button opens an unassigned draft")
+        w.board.draft = nil
+        await delay(160)
+        await clickControl(46, y: content.bounds.height - 99)
+        require(!w.showingBoard && win.firstResponder === w.terminal,
+          "same sidebar button returns to the terminal")
         w.openBoard()
         await delay(250)
         let before = w.active

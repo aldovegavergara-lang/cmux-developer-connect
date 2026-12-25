@@ -34,7 +34,6 @@ struct TaskEditor: View {
             Label(L("Terminal"), systemImage: "terminal")
           }.buttonStyle(TaskButton())
         }
-        Glyph("xmark", L("Cancel")) { close() }
       }
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {

@@ -9,9 +9,9 @@ La barra muestra solo los iconos de las acciones y mantiene visibles los título
 ![Al pasar el puntero sobre la lupa aparecen Buscar y el atajo ⌘K](barra-buscar.png)
 
 - Haz clic en la lupa o pulsa **⌘K** para buscar sesiones y transcripciones. **Esc** vuelve a la terminal o a Kanban.
-- Con **+** arriba abres una pestaña. Los dos botones a su derecha dividen la terminal.
-- El icono de tres nodos en el extremo superior derecho abre **Colaboración**. Al pasar el puntero verás cuántos agentes hay si tienes alguno registrado. También puedes usar **⇧⌘M**.
-- El **+** de abajo a la izquierda abre el editor de **Nueva sesión** en el proyecto actual. Al pasar el puntero verás el nombre y el atajo **⌘N**. Confirma con **Enter** o cancela con **Esc**.
+- Con el icono de ventana junto a la lupa abres una pestaña (**⌘T**). La **×** cierra la pestaña activa. Para cerrar otra, haz clic derecho en ella y selecciona **Cerrar**. Los dos botones a su derecha dividen la terminal.
+- El icono de tres nodos en el extremo superior derecho abre y cierra **Colaboración**. Al pasar el puntero verás cuántos agentes hay si tienes alguno registrado. También puedes usar **⇧⌘M**.
+- El **+** de abajo a la izquierda abre el editor de **Nueva sesión** en el proyecto actual. Haz clic derecho en ese mismo botón para elegir otro grupo, aunque esté vacío. Al pasar el puntero verás el nombre y el atajo **⌘N**. Confirma con **Enter** o cancela con **Esc**.
 - La carpeta con **+** al pie de la barra lateral crea un grupo.
 - El engranaje al pie del menú izquierdo abre **Ajustes**. También puedes pulsar **⌘,** para cambiar el tema, las alertas, el tamaño de letra o el cursor.
 - Al abrir Kanban se ocultan las pestañas y los controles de división. La búsqueda sigue disponible.
@@ -19,6 +19,12 @@ La barra muestra solo los iconos de las acciones y mantiene visibles los título
 ![El botón de nueva sesión se expande al pasar el puntero](barra-sesion.png)
 
 ![Ajustes se abre desde el engranaje en la parte inferior del menú izquierdo](barra-ajustes.png)
+
+## Kanban
+
+El botón **Kanban** de la izquierda cambia a **Volver a la terminal**. Para crear una tarjeta usa **Nueva tarea** arriba a la derecha. Elige la columna en **Estado**. Puedes dejarla **Sin sesión**.
+
+![Tablero vacío con un único botón para crear tareas](barra-kanban.png)
 
 ## Ventana estrecha
 

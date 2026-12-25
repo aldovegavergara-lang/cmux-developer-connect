@@ -71,7 +71,6 @@ struct Directory: View {
         Image(systemName: "point.3.connected.trianglepath.dotted").foregroundStyle(w.layout.theme.accent)
         Text(L("Agents")).font(.headline)
         Spacer()
-        Glyph("xmark", L("Close")) { w.drawer = false; w.focus() }
       }
       ScrollView {
         VStack(alignment: .leading, spacing: 15) {

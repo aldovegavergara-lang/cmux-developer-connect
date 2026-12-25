@@ -252,6 +252,10 @@ enum NameTarget: Hashable {
   @Published private(set) var showingBoard = false
   let board = TaskBoard()
   let activity = ActivityFeed()
+  func toggleDirectory() {
+    drawer.toggle()
+    if !drawer && !finding && naming == nil { terminal.window?.makeFirstResponder(terminal) }
+  }
   func openBoard() {
     finding = false
     drawer = false

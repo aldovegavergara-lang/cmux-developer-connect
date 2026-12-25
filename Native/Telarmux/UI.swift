@@ -213,7 +213,6 @@ struct Sidebar: View {
         }.contentShape(Rectangle())
       }.buttonStyle(.plain)
       if let status { indicator(status) }
-      Glyph("plus", L("New session")) { w.beginName(.newSession(g.id)) }
     }.foregroundStyle(.secondary).padding(.leading, 7).padding(.top, 7)
       .dropDestination(for: String.self) { values, _ in
         guard let id = values.first else { return false }
@@ -511,6 +510,10 @@ struct MainView: View {
     return layout {
       ToolbarAction("plus", L("New session"), "⌘N", leading: true, backdrop: chrome) {
         w.newSession()
+      }.contextMenu {
+        ForEach(w.layout.groups) { project in
+          Button(project.name) { w.beginName(.newSession(project.id)) }
+        }
       }
       if !rail {
         Spacer(minLength: 0)
@@ -550,7 +553,7 @@ struct MainView: View {
           .accessibilityLabel(L("Search"))
         if !w.showingBoard {
           HStack(spacing: 4) {
-            ToolbarAction("plus", L("Tab"), "⌘T") { w.addTab() }
+            ToolbarAction("macwindow.badge.plus", L("Tab"), "⌘T") { w.addTab() }
             ToolbarAction("rectangle.split.2x1", L("Split"), "⌘D") {
               w.command(["split-window", "-h", "-c", "#{pane_current_path}"])
             }
@@ -560,11 +563,15 @@ struct MainView: View {
           }.padding(.horizontal, 6)
         }
         ToolbarAction("point.3.connected.trianglepath.dotted", collaboration, "⇧⌘M") {
-          w.drawer.toggle()
+          w.toggleDirectory()
         }.foregroundStyle(w.drawer ? w.layout.theme.accent : Color.primary)
       }.fixedSize()
     }.padding(.trailing, 12).frame(height: 44)
   }
+  private func closeTab(_ tab: Tab, _ title: String) {
+    confirm(title) { w.removeTab(tab.id) }
+  }
+
   var tabs: some View {
     ScrollViewReader { reader in
       ScrollView(.horizontal, showsIndicators: false) {
@@ -593,9 +600,10 @@ struct MainView: View {
                   .anchorPreference(key: TitleAnchor.self, value: .bounds) { bounds in
                     hoveredTab == t.id ? TitleAnchor.Item(title: title, bounds: bounds) : nil
                   }
-                Glyph("xmark", L("Close")) { confirm(title) { w.removeTab(t.id) } }.font(
-                  .system(size: 10))
-              }.frame(height: 30).background(
+                if t.id == w.active {
+                  Glyph("xmark", L("Close")) { closeTab(t, title) }.font(.system(size: 10))
+                }
+              }.padding(.trailing, t.id == w.active ? 0 : 12).frame(height: 30).background(
                 t.id == w.active ? w.layout.theme.accent.opacity(0.12) : .clear,
                 in: RoundedRectangle(cornerRadius: 8)
               ).id(t.id)
@@ -608,6 +616,9 @@ struct MainView: View {
                 }
                 if t.hasAlias {
                   Button(L("Use CLI title")) { w.followCLI(t.id) }
+                }
+                if t.id != w.active {
+                  Button(L("Close")) { closeTab(t, title) }
                 }
               }.draggable(t.id)
               .dropDestination(for: String.self) { values, _ in

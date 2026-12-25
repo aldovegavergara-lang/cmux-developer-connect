@@ -132,7 +132,7 @@ struct KanbanView: View {
         }
       }
       GeometryReader { proxy in
-        let width = max(182, (proxy.size.width - 30) / 4)
+        let width = max(174, (proxy.size.width - 30) / 4)
         ScrollView(.horizontal) {
           HStack(spacing: 10) {
             ForEach(0..<4, id: \.self) { stage in

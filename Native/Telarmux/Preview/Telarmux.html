@@ -313,9 +313,17 @@ el('#mode').onclick=e=>{
 }
 function list(agents=false){
  query.hidden=agents;el('dialog h3').hidden=!agents;const results=el('#results');results.replaceChildren()
+ const q=clean(query.value.trim())
+ const ranked=[]
  sessions.forEach(([title,icon,status,agent,dir,cmd,output],i)=>{
- if(agents?!agent:![title,agent,dir,cmd,output].join(' ').toLowerCase().includes(query.value.toLowerCase()))return
- let b=btn((agents?agent+' · ':'')+title,icon,()=>select(i));b.insertAdjacentHTML('beforeend','<small>'+state[status]+'</small>');results.append(b)})
+  const label=clean(title)
+  const rank=agents||label===q?0:label.startsWith(q)?1:label.includes(q)?2:3
+  if(agents?!agent:rank===3&&!clean([agent,dir,cmd,output].join(' ')).includes(q))return
+  const button=btn((agents?agent+' · ':'')+title,icon,()=>select(i))
+  button.insertAdjacentHTML('beforeend','<small>'+state[status]+'</small>')
+  ranked.push({rank,button})
+ })
+ ranked.sort((a,b)=>a.rank-b.rank).forEach(item=>results.append(item.button))
  if(!results.childElementCount)results.textContent='Sin coincidencias'
 }
 function openPopup(agents){query.value='';list(agents);popup.showModal();if(!agents)query.focus()}

@@ -112,6 +112,10 @@ struct Directory: View {
       .fixedSize(horizontal: false, vertical: true)
   }
 
+  static func locationLine(_ location: String, client: String?) -> String? {
+    client == nil ? nil : location
+  }
+
   @ViewBuilder private func current(_ pane: Pane) -> some View {
     let existing = w.agents.first { $0.id == pane.identity }
     let client = pane.clientName
@@ -120,8 +124,10 @@ struct Directory: View {
       Text(L("Current terminal")).font(.caption).foregroundStyle(.secondary)
       Label(client ?? location, systemImage: "terminal")
         .font(.system(size: 14, weight: .semibold)).lineLimit(2).help(client ?? location)
+      if let line = Self.locationLine(location, client: client) {
+        Text(verbatim: line).lineLimit(2).help(line)
+      }
       if client != nil {
-        Text(verbatim: location).lineLimit(2).help(location)
         if let title = pane.title, title != location, title != client {
           Text(verbatim: title).font(.callout).foregroundStyle(.secondary).lineLimit(2).help(title)
         }

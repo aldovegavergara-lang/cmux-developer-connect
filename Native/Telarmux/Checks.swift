@@ -33,6 +33,10 @@
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_ACTIVITY"] == "1" {
+        require(Directory.locationLine("Claude Code", client: "Claude Code") == nil
+          && Directory.locationLine("Backend", client: nil) == nil
+          && Directory.locationLine("Backend", client: "Codex") == "Backend",
+          "show only distinct terminal and agent names")
         let feed = w.activity
         let source = Pane.list().first!
         let split = tm(["split-window","-dhP","-F","#{pane_id}"])!

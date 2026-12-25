@@ -343,7 +343,7 @@
             await delay(230)
             require(w.side && !w.drawer && !w.showingBoard && w.terminal.bounds.width > 550
               && w.terminal.bounds.width < 650 && win.firstResponder === w.terminal,
-              "restore sidebar at minimum width, Kanban \\(board), keyboard \\(keyboard)")
+              "restore sidebar at minimum width, Kanban \(board), keyboard \(keyboard)")
           }
         }
         w.drawer = true

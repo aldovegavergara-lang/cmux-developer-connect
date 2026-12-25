@@ -434,15 +434,13 @@ struct ThemeTile: View {
   }
 }
 struct MainView: View {
-  @State private var narrow = false
-  private var compactSidebar: Bool { narrow && (w.drawer || w.showingBoard) && w.naming == nil }
   @State private var hoveredTab: String?
   @ObservedObject var w: Workspace
   var body: some View {
     VStack(spacing: 0) {
       titleBar
       HStack(spacing: 8) {
-        if w.side && !compactSidebar {
+        if w.side && !w.compactSidebar {
           Sidebar(w: w).background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 15))
         } else {
           BoardRail(w: w)
@@ -496,13 +494,13 @@ struct MainView: View {
           }
         }
       }.ignoresSafeArea().tint(w.layout.theme.accent)
-      .onGeometryChange(for: Bool.self) { $0.size.width < 960 } action: { narrow = $0 }
+      .onGeometryChange(for: Bool.self) { $0.size.width < 960 } action: { w.narrow = $0 }
       .alert(
         w.error, isPresented: Binding(get: { !w.error.isEmpty }, set: { if !$0 { w.error = "" } })
       ) { Button("OK") {} }
   }
   private var sidebarFooter: some View {
-    let rail = !w.side || compactSidebar
+    let rail = !w.side || w.compactSidebar
     let layout = rail
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
       : AnyLayout(HStackLayout(spacing: 0))
@@ -527,7 +525,7 @@ struct MainView: View {
   }
 
   private var titleBar: some View {
-    let showName = !narrow && w.side && !compactSidebar
+    let showName = !w.narrow && w.side && !w.compactSidebar
     let collaboration = w.agents.isEmpty ? L("Agents") : L("Agents") + " · \(w.agents.count)"
     return HStack(spacing: 8) {
       HStack(spacing: 4) {
@@ -536,7 +534,7 @@ struct MainView: View {
             .padding(.trailing, 8)
         }
         ToolbarAction("sidebar.left", L("Sidebar"), "⌘B", leading: true) {
-          if compactSidebar { w.drawer = false; w.focus(); w.side = true } else { w.side.toggle() }
+          w.toggleSidebar()
         }
         ToolbarAction("pip.enter", L("Sessions only"), leading: true) {
           (NSApp.delegate as? Delegate)?.toggleStrip()
@@ -634,7 +632,7 @@ struct MainView: View {
           }
         }
       }.onChange(of: w.active, initial: true) { _, id in reader.scrollTo(id) }
-        .onChange(of: narrow) { reader.scrollTo(w.active) }
+        .onChange(of: w.narrow) { reader.scrollTo(w.active) }
         .onChange(of: w.side) { reader.scrollTo(w.active) }
         .onChange(of: w.naming) { _, target in
           if case .tab(let id) = target { reader.scrollTo(id) }

@@ -104,7 +104,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     }
     item(edit, "Search", "k") { self.w.finding = true }
     item(edit, "Next attention", "j") { self.w.nextAttention() }
-    item(edit, "Sidebar", "b") { self.w.side.toggle() }
+    item(edit, "Sidebar", "b") { self.w.toggleSidebar() }
     item(edit, "Agents", "m", [.command, .shift]) { self.w.toggleDirectory() }
     for i in 1...9 {
       item(t, "Terminal \(i)", String(i)) {

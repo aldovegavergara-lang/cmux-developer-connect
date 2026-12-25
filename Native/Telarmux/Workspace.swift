@@ -252,6 +252,19 @@ enum NameTarget: Hashable {
   @Published private(set) var showingBoard = false
   let board = TaskBoard()
   let activity = ActivityFeed()
+  @Published var narrow = false
+  var compactSidebar: Bool { narrow && (drawer || showingBoard) && naming == nil }
+
+  func toggleSidebar() {
+    if compactSidebar {
+      drawer = false
+      focus()
+      side = true
+    } else {
+      side.toggle()
+    }
+  }
+
   func toggleDirectory() {
     drawer.toggle()
     if !drawer && !finding && naming == nil { terminal.window?.makeFirstResponder(terminal) }

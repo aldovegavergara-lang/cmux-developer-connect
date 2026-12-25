@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS history_age ON job(created);
 pub(crate) fn valid(s: &str, max: usize) -> bool {
     !s.trim().is_empty() && s.len() <= max && !s.chars().any(|c| c.is_control() && c != '\n')
 }
-fn context() -> Result<String> {
+pub(crate) fn context() -> Result<String> {
     let fail = "outside_terminal";
     if let Ok(surface) = env::var("CMUX_SURFACE_ID") {
         if env::var_os("CMUX_WORKSPACE_ID").is_none()

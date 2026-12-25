@@ -2,7 +2,9 @@
 
 The [project license](LICENSE) preserves the upstream notice. Its references to separate server directories concern the historical tree. These services are absent from this checkout.
 
-The application bundles the Ghostty engine, tmux, utf8proc, libevent and ncurses. Their notices are copied into the application under Contents/Resources/Notices. The Rust helper uses the locked dependencies listed in [Cargo.lock](Native/AgentMemory/Cargo.lock), including SQLite via rusqlite. See [Ghostty build](Native/Telarmux/tools/ghostty.sh) and [tmux build](Native/Telarmux/tools/tmux.sh) for source revisions and hashes.
+The application bundles the Ghostty engine, Oniguruma, tmux, utf8proc, libevent and ncurses. Their notices are copied into the application under Contents/Resources/Notices. The Rust helper uses the locked dependencies listed in [Cargo.lock](Native/AgentMemory/Cargo.lock), including SQLite via rusqlite. See [Ghostty build](Native/Telarmux/tools/ghostty.sh) and [tmux build](Native/Telarmux/tools/tmux.sh) for source revisions and hashes.
+
+The disk image includes `THIRD_PARTY_NOTICES.txt` with [additional engine notices](Native/Telarmux/tools/engine-notices.txt), including simdutf, and notices for the Rust dependencies selected by Cargo for Apple Silicon. [Source revisions and versions](docs/dependencies.md) identify the build inputs. The [packager](Native/Telarmux/package.sh) collects the Rust notices offline from the locked dependency sources.
 
 ## Ghostty
 

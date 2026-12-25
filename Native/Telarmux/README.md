@@ -1,8 +1,8 @@
 # Telarmux for Mac
 
-These sources build **1.2.0** (build 29). The older 1.1.6 installer lacks these dependency updates.
+**Stable release · 1.3.2 · Build 32**
 
-[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+[**Download Telarmux 1.3.2 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg.sha256)
 
 [Install or update](REFERENCE.md#install-and-update) · [Agent setup](#connect-an-agent) · [Keyboard shortcuts](#keyboard-shortcuts) · [Troubleshooting](REFERENCE.md#troubleshooting) · [Security](SECURITY.md) · [Benchmarks](BENCHMARKS.md) · [Español](README.es.md)
 
@@ -49,6 +49,18 @@ Press **⌘J** to visit permissions first, then questions, other alerts, finishe
 | No badge | Idle or no signal | `telar notify idle` |
 
 [Set up macOS notifications and client hooks](REFERENCE.md#notifications-and-subagents)
+
+## Resume a conversation
+
+Follow the [one-time setup](REFERENCE.md#set-up-resume-on-a-new-mac) for each Mac. Open a new Telarmux terminal and use Codex, Claude Code or OpenCode as usual. Codex Resume works without a prompt hook. Keep one main conversation per tab for independent recovery.
+
+![Resume at the top right, with passive indicators beside three synthetic sessions](guide/resume.png)
+
+- **Still running** — Telarmux reconnects to the live tmux process. The Resume button stays hidden.
+- **After a cold restart** — Select a session with the orange arrow, then the tab you want. Hover over **Resume** to check the provider, conversation or local session name and last activity. Only pressing **Resume** launches the saved conversation.
+- **After a click** — The CLI opens in a zoomed pane at the saved directory. The original shell keeps any unsubmitted text. Exit the resumed CLI to return to the shell.
+
+A missing conversation, CLI or directory can prevent recovery. Selecting tabs, opening the floating strip, waking the Mac and receiving notifications never send a prompt. The provider may charge for activity after you resume. [Recovery and limits](REFERENCE.md#manual-cli-resume)
 
 ## Inspect automations
 

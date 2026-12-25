@@ -4,19 +4,19 @@
 
 ## Install and update
 
-These sources build **1.2.0** (build 29). The older 1.1.6 installer lacks these dependency updates.
+**Stable release · 1.3.2 · Build 32**
 
-[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+[**Download Telarmux 1.3.2 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg.sha256)
 
-Version 1.1.6 (build 25) requires macOS 26 and Apple Silicon. The app includes GhosttyKit, tmux and the Rust `telar` executable. You can open terminals, search and use Kanban without a CLI account, compiler or model provider.
+Version 1.3.2 (build 32) requires macOS 26 and Apple Silicon. The app includes GhosttyKit, tmux and the Rust `telar` executable. You can open terminals, search and use Kanban without a CLI account, compiler or model provider.
 
-**From source:** follow the [developer guide](https://github.com/aldovegavergara-lang/telarmux/blob/main/docs/telarmux-development.md).
+Build from the [tagged source](https://github.com/aldovegavergara-lang/telarmux/tree/telarmux-v1.3.2) using the [developer guide](https://github.com/aldovegavergara-lang/telarmux/blob/telarmux-v1.3.2/docs/telarmux-development.md).
 
-**From a local disk image:** obtain the image and its checksum from a source you trust. Run these commands in their directory.
+To install from the disk image, download the DMG and checksum from the same release. Run these commands in their directory.
 
 ```sh
-shasum -a 256 -c Telarmux-1.1.6-arm64.dmg.sha256
-hdiutil verify Telarmux-1.1.6-arm64.dmg
+shasum -a 256 -c Telarmux-1.3.2-arm64.dmg.sha256
+hdiutil verify Telarmux-1.3.2-arm64.dmg
 ```
 
 Expect `OK` and successful verification. Both checks validate integrity against the supplied data. They cannot establish who provided the files. The app has an ad hoc signature and has not been notarized by Apple. Stop if verification fails or the origin is unclear.
@@ -72,9 +72,21 @@ test -x "$dest" && cmp "$TELARMUX_BIN" "$dest" && echo "Helper verified"
 
 If the check fails, inspect the existing link and the app location before changing anything.
 
+### Set up Resume on a new Mac
+
+Set up each account once after installing the app and the CLIs. Telarmux never installs hooks on startup or on each login. From the installer folder or this source directory, run the following after linking the helper above.
+
+```sh
+python3 tools/connect-activity.py --resume-only codex claude opencode
+```
+
+Open a new terminal in Telarmux. With zsh, type `codex` as usual. This installer adds a marked function to `${ZDOTDIR:-$HOME}/.zshrc`. It checks the Telarmux socket and pane, leaves existing aliases and functions alone, and uses `--no-daemon` for bare Codex, resume and fork. Other shells, customized launch commands and existing panes can use `codex --no-daemon` directly. Check support with `codex --help`. Each isolated client runs its own session and can use more memory than a shared server.
+
+Codex Resume needs no prompt hook or helper link on its own. The installer retires the exact old Telarmux Codex prompt hook. Claude Code uses a guarded prompt hook. OpenCode uses its local plugin. Both check the terminal environment. For other terminals these client integrations can load, but they do not save bookmarks. To reverse the setup, repeat the command with `--remove`. Removing a connector does not delete client history.
+
 ### Install or remove hooks
 
-Run from the delivery folder or `Native/Telarmux` in a checkout. Include only the clients you want to configure.
+For subagent events as well as Resume, run from the delivery folder or `Native/Telarmux` in a checkout. Include only the clients you want to configure.
 
 ```sh
 python3 tools/connect-activity.py codex claude opencode
@@ -139,6 +151,20 @@ Save a linked card and reopen it. Select a matching topic. **Send to agent** req
 
 Pausing, removing or replacing a registration revokes its requests. After editing a registration, reconnect the client. Review active jobs before changing a receiver. Direct peer requests have a five-minute deadline. A retry must keep the original key, recipient, topic and text.
 
+## Manual CLI resume
+
+Telarmux associates a conversation with the stable tab ID from tmux. After a restart the new server can reuse pane numbers. They never determine which conversation to open. While Telarmux is open, a Codex activity event lets the app match open rollout filenames from the foreground process to one local main thread in the default profile. It skips shared servers and ambiguous matches. Earlier hook-based Codex records are ignored. Open a saved thread in isolated Codex to associate it again. Claude Code records a top-level submission. OpenCode records a visible root execution. Existing sessions without a recorded event cannot be inferred from a directory.
+
+| Provider | Check before launch | Arguments on explicit click |
+| --- | --- | --- |
+| Codex | Matching non-archived thread and rollout file | `codex --no-daemon resume <UUID>` |
+| Claude Code | Matching transcript in the local Claude projects directory | `claude --resume <UUID>` |
+| OpenCode | Matching root session and directory in the local database | `opencode --session <ID>` |
+
+Install clients in `~/.local/bin`, `~/.opencode/bin`, `/opt/homebrew/bin` or `/usr/local/bin`. Keep the provider profile and account consistent. CLI aliases and shell initialization commands are not replayed. Provider storage layouts can change. Refresh by reopening the app after reinstalling a client. If the source is missing, check the provider's own history. Telarmux never guesses a session by recency.
+
+A sidebar arrow is informational. A live status badge takes precedence in compact mode. The toolbar action validates the saved record again, checks the attached shell and starts the CLI using separate arguments in a new tmux pane. There is no automatic retry. After a complete restart the split layout is not reconstructed. For several agents in one tab, only the latest recorded main conversation is recoverable.
+
 ## Backup and recovery
 
 Reopening a surviving tmux client reconnects to the same running process. After server loss, Telarmux restores the saved layout with fresh shells. Selecting a tab never sends a CLI resume command or replays terminal input. The Resume action under Automations applies only to the selected OpenCode schedule.
@@ -147,6 +173,7 @@ In Finder press **⇧⌘G** and enter `~/Library/Application Support/Telarmux`.
 
 | Data | Location and lifetime |
 | --- | --- |
+| Recovery | Private files in `Recovery/` store a provider ID, local paths, tab and pane identity and a timestamp. Closing a tab removes its bookmark. Back up provider history separately. |
 | Layout and preferences | `layout.json` contains groups, tabs, ordering and appearance. The standalone build generates terminal settings in memory. Older copies of `terminal.conf` are ignored. |
 | Tasks and registered agents | `Memory/sessions.sqlite3` holds Kanban, registrations, activity, peer jobs and memory for the internal sessions project. |
 | Standalone memory | `Memory/<project>.sqlite3` stores facts for a named project. |

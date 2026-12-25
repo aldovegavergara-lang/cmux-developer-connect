@@ -1,8 +1,8 @@
 # Telarmux para Mac
 
-Estas fuentes generan **1.2.0** (compilación 29). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
+**Versión estable · 1.3.2 · Compilación 32**
 
-[**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+[**Descargar Telarmux 1.3.2 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg.sha256)
 
 [English](README.md) · La galería muestra la interfaz en inglés. Para elegir el idioma de Telarmux usa **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
 
@@ -96,6 +96,12 @@ En el ejemplo, pulsa **Pa** para volver al panel de Payments. La mano indica que
 | Sin símbolo | La sesión está en reposo o el cliente no informó de su estado. |
 
 **⌘J** recorre primero los permisos, luego las preguntas, los demás avisos y las tareas terminadas. Haz clic derecho en la sesión y elige **Marcar como leído** para descartar solo ese aviso. [Configurar las notificaciones de macOS](REFERENCIA.md#avisos-nativos).
+
+## Reanudar una conversación
+
+Configura los conectores una vez por usuario y Mac. Abre una terminal nueva de Telarmux. En zsh escribe `codex` como siempre. En otros shells usa `codex --no-daemon`. Cada pestaña recuerda su última conversación principal compatible. Codex ya no requiere un hook de mensajes para reanudar.
+
+Al abrir la app, una sesión de tmux que siga viva conserva sus procesos. Tras reiniciar el Mac, la flecha naranja indica que hay una conversación recuperable. Elige su pestaña y acerca el puntero a **Reanudar** para comprobar la identidad y la última actividad. Solo ese botón abre el CLI. Se usa un panel ampliado para conservar el texto sin enviar de la terminal original.
 
 ## Consultar automatizaciones
 

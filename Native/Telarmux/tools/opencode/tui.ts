@@ -29,6 +29,17 @@ export default {
         child.stdin?.end(body)
       })).catch(() => {})
     }
+    const remember = (id: string, cwd: string) => {
+      // A service may deliver events for other sessions. Only bind the visible root.
+      const route = context.ui?.router?.current()
+      if (route?.type !== "session" || route.sessionID !== id || !cwd) return
+      const body = JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: id, cwd })
+      writes = writes.then(() => new Promise<void>(resolve => {
+        const child = execFile(helper, ["remember-session", "opencode"], { timeout: 2500 }, () => resolve())
+        child.stdin?.on("error", () => {})
+        child.stdin?.end(body)
+      })).catch(() => {})
+    }
     // The execution event can precede the session cache. Retry only that
     // missing record, retaining even a stop that arrived in the meantime.
     const identify = (id: string, lookup: Lookup, step = 0) => {
@@ -39,7 +50,11 @@ export default {
         return
       }
       lookups.delete(id)
-      if (!session?.parentID) return
+      if (!session) return
+      if (!session.parentID) {
+        remember(id, session.location?.directory)
+        return
+      }
       const name = typeof session.agent === "string" && /^[a-zA-Z0-9_:-]{1,64}$/.test(session.agent)
         ? session.agent : "OpenCode"
       report(id, session.parentID, undefined, name)

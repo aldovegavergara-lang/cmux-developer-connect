@@ -6,19 +6,21 @@
 
 Apple Silicon · macOS 26 · Swift · Ghostty · tmux · Rust · SQLite FTS5
 
-These sources build **1.2.0** (build 29). The older 1.1.6 installer lacks these dependency updates.
+**Stable release · 1.3.2 · Build 32**
 
-[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+[**Download Telarmux 1.3.2 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg.sha256)
 
 [**Start here**](Native/Telarmux/README.md) · [Install](Native/Telarmux/REFERENCE.md#install-and-update) · [Build](docs/telarmux-development.md) · [MCP](Native/AgentMemory/README.md) · [Dependencies](docs/dependencies.md) · [Agent index](llms.txt) · [Español](README.es.md)
 
-[![Telarmux 1.2.0 with a unified title bar, terminal tabs and live session badges](Native/Telarmux/guide/terminal.png)](Native/Telarmux/README.md)
+[![Telarmux 1.3.2 with a unified title bar, terminal tabs and live session badges](Native/Telarmux/guide/terminal.png)](Native/Telarmux/README.md)
 
 </div>
 
 Run Codex, Claude Code, OpenCode or a plain shell in real terminal panes. Group sessions by project, search their output, and return to the pane that needs a decision. Keep a private task board even if you never connect a model.
 
-**New in 1.1.6** — Transcript search decodes one pane at a time to reduce peak memory use. [See the measurements](Native/Telarmux/BENCHMARKS.md). The disk image is ad hoc signed and has not been notarized by Apple. [Verify it before installing](Native/Telarmux/REFERENCE.md#install-and-update).
+**New in 1.3.2** — [Resume a saved conversation](Native/Telarmux/README.md#resume-a-conversation) when you choose. Inspect local automations and see which terminals need attention. [Read the memory measurements](Native/Telarmux/BENCHMARKS.md).
+
+The app is signed locally and has not been notarized by Apple. [Verify the download before installing](Native/Telarmux/REFERENCE.md#install-and-update).
 
 ## Our three pillars
 
@@ -41,6 +43,8 @@ When trade-offs arise, we make decisions in this order.
 | --- | --- |
 | [![Kanban board with linked and personal tasks](Native/Telarmux/guide/kanban.png)](Native/Telarmux/guide/kanban.png) | [![Permission and question badges on the compact sidebar](Native/Telarmux/guide/compact.png)](Native/Telarmux/guide/compact.png) |
 | Queue a request or keep the task local. | **⌘J** takes you to the original pane. |
+
+After a restart, [resume a saved conversation](Native/Telarmux/README.md#resume-a-conversation) with the orange **Resume** button. Selecting a tab never runs a CLI resume command.
 
 Open **Window → [Automations](Native/Telarmux/README.md#inspect-automations)** to check local schedules, review recent runs or pause an OpenCode automation. The terminal stays in view.
 

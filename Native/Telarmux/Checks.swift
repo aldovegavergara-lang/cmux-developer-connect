@@ -70,13 +70,21 @@
           w.side = side
           await delay(180)
           let frame = w.terminal.convert(w.terminal.bounds, to: nil)
-          pointAtControl(30, y: 30)
+          let settingsX: CGFloat = side ? 204 : 30
+          let sessionY: CGFloat = side ? 30 : 66
+          await clickControl(settingsX, y: 30)
+          await delay(200)
+          require(w.settings && w.naming == nil && w.side == side,
+            "settings opens from the sidebar footer without creating a group, sidebar \(side)")
+          w.settings = false
+          await delay(300)
+          pointAtControl(30, y: sessionY)
           await delay(420)
           require(w.terminal.convert(w.terminal.bounds, to: nil) == frame && w.side == side,
             "New session hover preserves terminal frame and sidebar")
-          pointAtControl(96, y: 30)
+          pointAtControl(96, y: sessionY)
           await delay(210)
-          await clickControl(96, y: 30)
+          await clickControl(96, y: sessionY)
           for _ in 0..<20 where !(win.firstResponder is NSTextView) { await delay(20) }
           win.checkPointer = nil
           require(w.side && w.naming == .newSession(projectID) && win.firstResponder is NSTextView,
@@ -93,22 +101,22 @@
         for width in [CGFloat(1140), 840] {
           win.setContentSize(NSSize(width: width, height: 465))
           await delay(300)
-          // The search icon borders the tabs. The other five controls stay to its right.
-          await clickControl(width - 205)
+          // The search icon borders the tabs. The other four controls stay to its right.
+          await clickControl(width - 171)
           require(w.finding && win.firstResponder is NSTextView, "search by title bar click at \(width)")
           type("\u{1b}")
           await delay(180)
-          pointAtControl(width - 209)
+          pointAtControl(width - 175)
           await delay(420)
           // The expanded text to the left of the icon must also be clickable.
-          await clickControl(width - 251)
+          await clickControl(width - 217)
           win.checkPointer = nil
           require(w.finding && win.firstResponder is NSTextView, "click expanded search title at \(width)")
           type("\u{1b}")
           await delay(180)
-          await clickControl(width - 64)
+          await clickControl(width - 27)
           require(w.drawer, "open collaboration from title bar at \(width)")
-          await clickControl(width - 64)
+          await clickControl(width - 27)
           require(!w.drawer && w.terminal.bounds.height >= 410, "close collaboration at \(width)")
         }
         win.setContentSize(size)

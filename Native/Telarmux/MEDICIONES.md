@@ -1,3 +1,18 @@
+# Telarmux 1.1.1 · Solo sesiones
+
+El 25 de diciembre de 2026 se probó la tira de 54 puntos con la terminal oculta. Un clic de prueba de AppKit en una aplicación inactiva abrió el panel dividido correcto. Un aviso vencido no cambió la selección. Las pruebas de restauración conservaron el cliente de tmux, la geometría y la preferencia de barra reducida. Se verificaron los temas claro y oscuro. Las dos muestras breves en reposo con dos sesiones dieron 0,075 % y 0,092 % de un núcleo.
+
+En otra ejecución optimizada de una hora se mantuvieron 30 terminales y 30 transportes MCP en un perfil independiente. Se mantuvo la tira detrás de las ventanas personales para evitar interrupciones. La prueba inyectó una señal de estado y validó un intercambio de texto cada 30 segundos. Incluido el inicial, se completaron 121 intercambios sin usar modelos. El registro de actividad de la barra reflejó los 30 destinos. Se conservó el cliente conectado a la misma sesión durante toda la prueba. Esta ejecución se solapó con la segunda hora del ensayo de 1.1.0. Se midieron los procesos de cada perfil por separado.
+
+| Proceso | Mediana inicial | Mediana final | CPU media de un núcleo |
+| --- | --- | --- | --- |
+| Aplicación | 70,10 MiB | 73,34 MiB | 0,102 % |
+| 63 procesos | 178,39 MiB | 186,65 MiB | 0,142 % |
+
+Se usaron las diez primeras muestras después del arranque y las diez últimas. El perfil de prueba pasó de 128 a 192 KiB. La aplicación instalada ocupa 17.436 KiB. Los binarios del servicio de memoria y tmux son idénticos a los de 1.1.0. En la prueba separada de búsqueda con 30 terminales se midieron 14,59 ms de mediana y 15,46 ms en el percentil 95. La mediana de respuesta al teclado fue de 4,02 ms.
+
+Se guardó una frase de control en la memoria de dos agentes mediante el MCP. La frase apareció al pedirla con `recall`. No apareció en el catálogo de herramientas, en la búsqueda de agentes ni en la entrada, argumentos o entorno de las tres simulaciones de receptor dedicado. La prueba comprueba los datos entregados por Telarmux. Cada CLI controla su propio historial y sus instrucciones.
+
 # Telarmux 1.1.0 · Pruebas de cierre
 
 ## Intercambio y coste
@@ -21,6 +36,21 @@ A 840 × 465 se verificó que hubiera espacio para las cuatro columnas del table
 Con 30 terminales la búsqueda tuvo mediana de 12,66 ms y percentil 95 de 18,96 ms. La mediana desde la pulsación de tecla hasta su aparición en la terminal fue de 3,81 ms. Se midió en la compilación optimizada de pruebas, con un perfil aislado.
 
 La revisión de dependencias de Rust y el análisis de secretos de los cambios de Telarmux terminaron sin hallazgos. Los nueve catálogos pasaron la comprobación de paridad. La revisión general del repositorio dejó pendiente la caducidad de diez opciones experimentales de cmux. La misma comprobación fallaba antes de los cambios de Telarmux. Esta edición lleva firma local y las pruebas no equivalen a una certificación de cumplimiento.
+
+## Estabilidad en Apple Silicon
+
+Se midieron 2,00 h de actividad en un perfil de prueba independiente. El Mac hibernó por batería baja entre las 23:34:42 y las 00:03:55. El reloj de la prueba excluyó los 29 min y 13 s de hibernación. Después de la reactivación continuaron los mismos 63 procesos. Cada 20 segundos se cambió de terminal y cada 30 segundos se envió una consulta MCP de prueba. Se completaron 241 intercambios con respuesta validada. La muestra incluye 30 shells, 30 procesos MCP, el cliente y el servidor tmux y la aplicación. No se ejecutaron 30 modelos. El proceso de medición se cuenta aparte.
+
+| Proceso | Mediana inicial | Mediana final | CPU media de un núcleo |
+| --- | --- | --- | --- |
+| Aplicación | 66,16 MiB | 97,05 MiB | 0,476 % |
+| 63 procesos | 173,68 MiB | 212,17 MiB | 0,525 % |
+
+Se midió la huella física por proceso con proc_pid_rusage cada 30 segundos. Se comparan las diez primeras muestras posteriores al arranque con las diez últimas. El espacio asignado al perfil pasó de 128 a 192 KiB. El paquete instalado ocupa 17420 KiB. El seguimiento no cubre todos los posibles patrones de uso ni garantiza ausencia de fugas.
+
+En una ventana oculta con Colaboración abierto, el control de reposo midió 1,59 % de un núcleo antes de corregir el temporizador de refresco inicial y 0,036 % después. Otras tres pasadas tras ajustar el temporizador dieron 0,021 %, 0,005 % y 0,020 %. Son muestras de 3,2 segundos en este equipo.
+
+Después de la reactivación, la mediana de la aplicación entre los minutos 20 y 30 fue 96,81 MiB. Entre los minutos 110 y 120 fue 97,05 MiB. Dos inspecciones de memoria a los 32 y 113 minutos registraron 29,1 MiB en IOSurface. El salto inicial coincidió con la reactivación. Estas cifras por sí solas no explican su causa.
 
 # Telarmux 1.0.17 · Conectores de subagentes
 

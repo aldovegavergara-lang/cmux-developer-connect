@@ -1,3 +1,29 @@
+# Telarmux 1.0.13 · Kanban
+
+Pruebas del 24 de diciembre de 2026 en Apple Silicon. Se usaron datos sintéticos en directorios temporales. La instrumentación nativa se ejecutó en una compilación optimizada aislada y en segundo plano. Las cifras de CPU son porcentajes de un núcleo en intervalos de tres segundos. No miden el coste de un modelo remoto ni la CPU al generar salida continua.
+
+## Tareas sin agente
+
+Crear, buscar, ordenar y completar tarjetas localmente requiere **cero llamadas a un modelo y cero tokens**. El tablero cerrado libera su lista y no consulta tareas por temporizador. En pantalla, las respuestas se reciben por aviso local. Solo con solicitudes pendientes se vuelve a comprobar la base cada 30 segundos por si se perdió un aviso.
+
+| Operación del ejecutable local | Mediana | p95 | CPU media del proceso |
+| --- | ---: | ---: | ---: |
+| Crear 500 tarjetas, por tarjeta | 5,49 ms | 6,12 ms | 3,84 ms |
+| Consultar las 500, 50 repeticiones | 7,14 ms | 7,94 ms | 4,09 ms |
+| Cambiar de columna 100 veces, por cambio | 5,50 ms | 6,66 ms | 3,83 ms |
+
+Se incluye el arranque del ejecutable y el intercambio de JSON. La base vacía ocupó 88 KiB y creció 136 KiB al guardar 500 títulos, descripciones, comentarios y subtareas cortos. El paquete local pasó de 16.880 a 17.236 KiB en disco. Para repetir la prueba usa `python3 Native/AgentMemory/tests/kanban_bench.py RUTA_AL_EJECUTABLE_TELAR`.
+
+En diez aperturas de la vista nativa con una terminal y 500 tareas, desde la orden de apertura hasta que Swift recibió las 500 filas, la mediana fue 104,9 ms y el máximo 135,8 ms. No mide el último fotograma. La memoria física del proceso antes de abrir fue 59,97 MiB. Tras la décima apertura llegó a 79,49 MiB con 0,016 % de CPU en reposo. Después de cerrar, el proceso conservó 74,56 MiB aunque la colección ya estaba vacía.
+
+## Terminales y colaboración
+
+En otra ejecución de la batería completa, la app sola con 1, 10 y 30 terminales usó 66,86, 70,20 y 75,67 MiB respectivamente, con 0,052 %, 0,047 % y 0,052 % de CPU en reposo. La pulsación hasta el eco con 30 terminales tardó 4,06 ms de mediana. El conjunto de 30 terminales, sus shells, tmux, interfaz y 30 procesos MCP inicializados sumó 179,74 MiB. El tablero con dos tarjetas tras la batería de pruebas y divisiones ocupó 90,16 MiB en la app y 0,043 % de CPU. Estas series tienen distintas cargas previas.
+
+Se repitió dos veces la carga de 1.200 encargos entre 30 procesos MCP, sin la interfaz. El intercambio de búsqueda, directorio, pregunta y respuesta mantuvo los 145 tokens de la versión anterior, con 347 tokens de catálogo aparte. La mediana de tiempo por encargo fue de 2,26 y 1,72 ms. En espera activa de mensajes, los 30 procesos sumaron 0,35 % y 3,14 % de CPU respectivamente. No se debe extrapolar una única muestra al uso sostenido.
+
+En el ensayo de una tarjeta dirigida a Codex CLI, con proveedor simulado local, se generó un único turno. El último mensaje ocupó 91 tokens, incluidos en los 4.862 tokens de entrada e instrucciones. Las herramientas se cuentan aparte. El contexto del CLI varía. Son estimaciones con o200k_base, no facturación. Se comprobó que el comentario privado quedó fuera de la petición.
+
 # Telarmux 1.0.12 · Coste de la colaboración
 
 Pruebas locales del 24 de diciembre de 2026 en el mismo Mac. Comparación de los ejecutables de distribución usando directorios temporales y datos sintéticos. Cada columna muestra la mediana de cinco ejecuciones por versión. El orden se alternó entre versiones. Se conservaron las cinco muestras, incluida una de 1.0.12 con un p95 de 9,821 ms y 80,38 MiB tras la carga. La carga del Mac varió durante las pruebas.

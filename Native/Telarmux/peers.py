@@ -240,6 +240,30 @@ enabled = false
                 print("input", [(a.get("role"),cost(a)) for a in req["input"]])
                 print("fixture request tokens, model-visible input+instructions, tools, last message",cost(req["input"])+cost(req.get("instructions","")),cost(req.get("tools",[])),cost(req["input"][-1]))
         assert until(ready)
+        # Run the board through the real adapter with a local response fixture.
+        def task(op="list", **fields):
+            return json.loads(sp.check_output([tool,"board","kanban"],env=env,text=True,
+                              input=json.dumps(dict(op=op,**fields))))
+        previous=len(Model.requests)
+        card=task("save",card=dict(id=0,rev=0,title="Revisión desde Kanban",detail="Validar API",
+            rank=1,priority=1,tab=tm("display-message","-t","%1","-p","#{session_name}"),
+            pane=b,stage=0,steps=[],comments=["PRIVATE_FIXTURE"]))["card"]
+        assert len(Model.requests)==previous
+        agent=next(a for a in json.loads(admin("list")) if a["id"]==b)
+        sent=task("send",card=card,cap="api",generation=agent["generation"])
+        assert sent["card"]["state"]=="queued"
+        assert until(lambda:task()["cards"][0]["stage"]==2,12)
+        reviewed=task()["cards"][0]
+        assert reviewed["result"]=="API lista, solo lectura."
+        assert len(Model.requests)==previous+1
+        payload=Model.requests[-1]["input"]
+        assert "Revisión desde Kanban" in str(payload) and "PRIVATE_FIXTURE" not in str(payload)
+        assert tm("display-message","-p","#{pane_id}")=="%2"
+        print("PASS Kanban, exact pane, one turn, private comment excluded, manual review",flush=True)
+        if "--tokens" in sys.argv:
+            print("Kanban last message, input+instructions tokens",cost(payload[-1]),
+                  cost(payload)+cost(Model.requests[-1].get("instructions","")))
+        assert until(ready)
         z=connect("%1")
         assert op(z,"find",cap="revision")
         q.update(key="8",text="Prueba demorada")

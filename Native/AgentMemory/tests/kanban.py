@@ -1,11 +1,12 @@
 """Isolated tests of local tasks and explicit MCP handoff. No model or terminal required."""
 import json
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from pathlib import Path
 
 from collaboration import connect, peer
@@ -15,7 +16,7 @@ binary = Path(sys.argv[1]).resolve()
 
 def board(op="list", card=None, cap="", error=None):
     result = subprocess.run([binary, "board", "kanban"], env=dict(HOME=home),
-                            input=json.dumps(dict(op=op, card=card, cap=cap)), text=True,
+                            input=json.dumps(dict(op=op, card=card, cap=cap, generation=1)), text=True,
                             capture_output=True, timeout=4, check=True)
     data = json.loads(result.stdout)
     assert data.get("error") == error, data
@@ -64,4 +65,31 @@ with tempfile.TemporaryDirectory() as home, ExitStack() as stack:
     assert detached["result"] == "Validado" and board() == [detached]
     board("delete", detached)
     assert board() == []
+    restored = board("restore", detached)
+    assert restored["id"] == detached["id"] and restored["result"] == detached["result"]
+    board("restore", detached, error="changed")
+    board("delete", restored)
+    pending = board("save", dict(local, tab="fixture", pane=agent))
+    with closing(sqlite3.connect(next(Path(home).rglob("sessions.sqlite3")))) as db:
+        # Simulate a receiver disappearing just after it announced readiness.
+        with db:
+            db.execute("UPDATE peer SET ready=unixepoch()+30 WHERE id=?", (agent,))
+        queued = board("send", pending, "api")
+        cancelled = board("cancel", queued)
+        assert cancelled["state"] == "cancelled" and peer(proc, "receive", wait=0) == {}
+        with db:
+            db.execute("UPDATE peer SET ready=unixepoch()+30 WHERE id=?", (agent,))
+        queued = board("send", cancelled, "api")
+        with db:
+            db.execute("UPDATE job SET created=unixepoch()-310 WHERE state='queued'")
+        expired = board()[0]
+        assert expired["state"] == "expired" and expired["stage"] == 0
+        queued = board("send", expired, "api")
+        subprocess.run([binary, "board", "pause", agent], env=dict(HOME=home), check=True)
+        revoked = board()[0]
+        assert revoked["state"] == "revoked" and revoked["stage"] == 0
+        board("send", revoked, "api", "unavailable")
+        assert db.execute("SELECT count(*) FROM job WHERE body<>''").fetchone()[0] == 0
+        assert db.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+    print("OK: cancellation, expiry, pause, SQLite")
     print("OK: offline, no session, revision conflicts, explicit dispatch, privacy, reply, unlink, delete")

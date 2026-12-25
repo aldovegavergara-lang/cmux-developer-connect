@@ -2,6 +2,17 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Kanban en 1.0.13
+
+Abre **Kanban** en la barra izquierda. La terminal sigue conectada mientras usas el tablero. Vuelve con **Volver a la terminal**, con ⌘W o eligiendo una sesión. El tablero empieza vacío.
+
+- **Trabajo personal.** Pulsa **Nueva tarea**, escribe el título y guarda con ⌘S. **Sin sesión** es el valor inicial. Puedes completar el trabajo, poner fechas, agregar subtareas y comentarios sin abrir otro CLI. Las fechas también son opcionales.
+- **Organización.** Arrastra una tarjeta a una columna o suéltala sobre otra para colocarla antes. También puedes cambiar el estado con el menú contextual o en el editor. La flecha de deshacer revierte el último cambio local mientras el tablero siga abierto. Un envío al agente se gestiona aparte.
+- **Búsqueda.** Filtra por sesión o por **Sin sesión**. Busca por código, título, descripción, sesión, subtareas, comentarios o respuesta. El buscador superior conserva la búsqueda de terminales y transcripciones. **Cronograma** muestra las tareas con fechas en una ventana de catorce días.
+- **Vincular.** En el editor, elige una terminal o panel y guarda. Desde la tarjeta puedes saltar al panel. Si lo cierras la tarjeta permanece, puedes elegir otro destino o volver a **Sin sesión**. No se reasigna a otra terminal por tener el mismo nombre.
+- **Pedir ayuda.** Registra un agente en **Colaboración** y déjalo en escucha. Abre la tarjeta guardada, pulsa **Enviar al agente** y elige uno de sus temas. Solo se incluyen el título y la descripción, hasta 960 bytes entre ambos y el separador. Vincular o mover una tarjeta no manda mensajes. La aceptación del encargo cambia el estado a **En curso**, y la respuesta lo deja **En revisión**. Tú decides cuándo pasarla a **Hecho**.
+- **Interrupciones.** Una solicitud activa bloquea la edición. Puedes cancelarla para dejar de esperar la respuesta. Esto no deshace trabajo ya realizado. Si el agente pierde el acceso, se cancela el encargo o vence el plazo de cinco minutos, la tarjeta vuelve a **Por hacer**.
+
 ## Colaboración en 1.0.12
 
 Para reducir los tokens, busca por tema y usa `wait` al preguntar. Conserva la clave al reintentar la misma pregunta. Una nueva tarea requiere otra clave. El panel sigue mostrando todos los registros habituales. [Ver pruebas de rendimiento](MEDICIONES.md).
@@ -102,7 +113,7 @@ Abre Telarmux con Spotlight. Para instalar desde la imagen de disco, arrastra el
 - **Clic derecho → Abrir en Finder** abre la carpeta local actual del panel pulsado. En una pestaña se usa su panel activo. En una sesión de la barra lateral se usa la última pestaña seleccionada. En una conexión SSH, Finder solo puede abrir la carpeta local desde la que se inició el cliente.
 - **⌘D** divide a la derecha y **⇧⌘D** divide hacia abajo. Pulsa un panel para enfocarlo. **⌘]** cambia de panel, **⇧⌘S** intercambia paneles y **⌥⌘flechas** mueve el borde. También puedes arrastrarlo.
 - **⌘K** busca nombres e historial. Flechas para elegir, Enter para ir a la línea y **q** para salir de la selección de tmux. Esc cierra el buscador. La búsqueda lee la pantalla y hasta 5.000 filas conservadas por panel, incluso en grupos plegados. Los programas con pantalla alternativa controlan qué historial dejan disponible.
-- **⌘B** oculta la barra lateral. **⌘,** permite cambiar tema, tamaño del texto y cursor. **⇧⌘M** abre los agentes.
+- **⌘B** alterna la barra lateral completa y la compacta. **⌘,** permite cambiar tema, tamaño del texto y cursor. **⇧⌘M** abre los agentes.
 - El pegado de varias líneas o caracteres de control pide confirmación. Puedes cancelar con Esc.
 - **⌘W** cierra el panel con confirmación. **⌘Q** deja las sesiones de tmux vivas. Los procesos siguen consumiendo sus propios recursos. Tras reiniciar el Mac se conserva la organización y se abren shells nuevos según se necesiten.
 

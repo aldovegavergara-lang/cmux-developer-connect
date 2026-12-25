@@ -93,6 +93,7 @@ struct Sidebar: View {
         Spacer()
         Glyph("folder.badge.plus", L("New group")) { w.beginName(.newGroup) }
       }.padding(.horizontal, 14).frame(height: 42)
+      BoardButton(w: w).padding(.horizontal, 8).padding(.bottom, 6)
       ScrollViewReader { reader in
         ScrollView {
           VStack(spacing: 5) {
@@ -123,7 +124,6 @@ struct Sidebar: View {
         }
       }
       Spacer(minLength: 0)
-      Divider().opacity(0.22)
       Button { w.newSession() } label: {
         HStack {
           Image(systemName: "plus")
@@ -194,7 +194,7 @@ struct Sidebar: View {
       }
   }
   func row(_ s: Space, _ i: Int, _ status: PaneActivity?) -> some View {
-    let selected = w.currentSpace?.id == s.id
+    let selected = !w.showingBoard && w.currentSpace?.id == s.id
     return HStack(spacing: 0) {
       Button {
         if !selected, let next = s.visibleTab { w.select(next) } else { w.focus() }
@@ -362,15 +362,14 @@ struct MainView: View {
         Glyph("gearshape", L("Settings")) { w.settings.toggle() }.popover(isPresented: $w.settings)
         { settings }
       }.padding(.trailing, 12).frame(height: 45)
-      Divider().opacity(0.22)
-      HStack(spacing: 0) {
+      HStack(spacing: 8) {
         if w.side {
-          Sidebar(w: w)
-          Divider().opacity(0.22)
+          Sidebar(w: w).background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 15))
+        } else {
+          BoardRail(w: w)
         }
         VStack(spacing: 0) {
           tabs
-          Divider().opacity(0.22)
           Host().frame(maxWidth: .infinity, maxHeight: .infinity)
         }.frame(minWidth: 320)
           .overlayPreferenceValue(TitleAnchor.self) { item in
@@ -386,11 +385,15 @@ struct MainView: View {
               }.allowsHitTesting(false)
             }
           }
+          .allowsHitTesting(!w.showingBoard)
+          .accessibilityHidden(w.showingBoard)
+          .overlay {
+            if w.showingBoard { KanbanView(w: w, board: w.board).clipShape(RoundedRectangle(cornerRadius: 15)) }
+          }
         if w.drawer {
-          Divider().opacity(0.22)
           Directory(w: w)
         }
-      }
+      }.padding(.horizontal, 8).padding(.bottom, 8)
     }.background(Color(rgb: w.layout.theme.chrome))
       .foregroundStyle(Color(rgb: w.layout.theme.foreground), Color(rgb: w.layout.theme.muted))
       .overlay(alignment: .top) {

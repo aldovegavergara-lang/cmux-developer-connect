@@ -104,3 +104,42 @@ Topic review|review|revisión|Review|revue|レビュー|리뷰|审查|審查|م�
 Topic design|design|diseño|Design|conception|デザイン|디자인|设计|設計|تصميم
 Topic security|security|seguridad|Sicherheit|sécurité|セキュリティ|보안|安全|安全性|أمان
 Topic infrastructure|infrastructure|infraestructura|Infrastruktur|infrastructure|インフラ|인프라|基础设施|基礎架構|بنية تحتية
+Tasks|Tasks|Tareas|Aufgaben|Tâches|タスク|작업|任务|任務|المهام
+Task|Task title|Título de la tarea|Aufgabentitel|Titre de la tâche|タスク名|작업 제목|任务标题|任務標題|عنوان المهمة
+Back to terminal|Back to terminal|Volver a la terminal|Zum Terminal|Retour au terminal|ターミナルに戻る|터미널로 돌아가기|返回终端|返回終端機|العودة إلى الطرفية
+Todo|To do|Por hacer|Offen|À faire|未着手|할 일|待办|待辦|للتنفيذ
+In progress|In progress|En curso|In Arbeit|En cours|進行中|진행 중|进行中|進行中|قيد التنفيذ
+In review|In review|En revisión|In Prüfung|En révision|レビュー中|검토 중|审核中|審核中|قيد المراجعة
+Completed|Done|Hecho|Fertig|Terminé|完了|완료|已完成|已完成|مكتمل
+Low|Low|Baja|Niedrig|Basse|低|낮음|低|低|منخفضة
+Medium|Medium|Media|Mittel|Moyenne|中|보통|中|中|متوسطة
+High|High|Alta|Hoch|Haute|高|높음|高|高|عالية
+New task|New task|Nueva tarea|Neue Aufgabe|Nouvelle tâche|新規タスク|새 작업|新建任务|新增任務|مهمة جديدة
+Add task|Add task|Añadir tarea|Aufgabe hinzufügen|Ajouter une tâche|タスクを追加|작업 추가|添加任务|加入任務|إضافة مهمة
+Search tasks|Search tasks|Buscar tareas|Aufgaben suchen|Rechercher une tâche|タスクを検索|작업 검색|搜索任务|搜尋任務|البحث في المهام
+Session|Session|Sesión|Sitzung|Session|セッション|세션|会话|工作階段|الجلسة
+No session|No session|Sin sesión|Ohne Sitzung|Sans session|セッションなし|세션 없음|无会话|無工作階段|بدون جلسة
+All sessions|All sessions|Todas las sesiones|Alle Sitzungen|Toutes les sessions|全セッション|모든 세션|全部会话|所有工作階段|كل الجلسات
+Timeline|Timeline|Cronograma|Zeitplan|Calendrier|タイムライン|일정|时间线|時間軸|الجدول الزمني
+Previous week|Previous week|Semana anterior|Vorige Woche|Semaine précédente|前週|지난주|上周|上週|الأسبوع السابق
+Next week|Next week|Semana siguiente|Nächste Woche|Semaine suivante|次週|다음 주|下周|下週|الأسبوع التالي
+Today|Today|Hoy|Heute|Aujourd’hui|今日|오늘|今天|今天|اليوم
+Status|Status|Estado|Status|État|状態|상태|状态|狀態|الحالة
+Priority|Priority|Prioridad|Priorität|Priorité|優先度|우선순위|优先级|優先順序|الأولوية
+Start|Start|Inicio|Start|Début|開始|시작|开始|開始|البداية
+Due|Due|Entrega|Fällig|Échéance|期限|마감|截止|到期|الموعد
+Description|Description|Descripción|Beschreibung|Description|説明|설명|描述|說明|الوصف
+Subtasks|Subtasks|Subtareas|Teilaufgaben|Sous-tâches|サブタスク|하위 작업|子任务|子任務|المهام الفرعية
+Add step|Add subtask|Añadir subtarea|Teilaufgabe hinzufügen|Ajouter une sous-tâche|サブタスクを追加|하위 작업 추가|添加子任务|新增子任務|إضافة مهمة فرعية
+Comments|Comments|Comentarios|Kommentare|Commentaires|コメント|댓글|评论|留言|التعليقات
+Add comment|Add comment|Añadir comentario|Kommentieren|Ajouter un commentaire|コメントを追加|댓글 추가|添加评论|新增留言|إضافة تعليق
+Date order|Due date must be on or after start.|La entrega debe ser igual o posterior al inicio.|Ende vor Start nicht möglich.|La fin doit suivre le début.|期限は開始日以降です。|마감일은 시작일 이후여야 합니다.|截止日期不能早于开始日期。|到期日不可早於開始日。|لا يمكن أن يسبق الموعد البداية.
+Send to agent|Send to agent|Enviar al agente|An Agent senden|Envoyer à l’agent|エージェントに送信|에이전트로 전송|发送给代理|傳送給代理程式|إرسال إلى الوكيل
+Task scope|Save first. Only title and description will be sent.|Guarda primero. Solo se enviarán el título y la descripción.|Zuerst speichern. Nur Titel und Beschreibung werden gesendet.|Enregistrez avant l’envoi du titre et de la description uniquement.|保存後、件名と説明だけを送信します。|저장 후 제목과 설명만 전송됩니다.|先保存。仅发送标题和描述。|請先儲存。只會傳送標題與說明。|احفظ أولاً. سيتم إرسال العنوان والوصف فقط.
+Agent reply|Agent reply|Respuesta del agente|Agentenantwort|Réponse de l’agent|エージェントの回答|에이전트 응답|代理回复|代理程式回覆|رد الوكيل
+Cancel request|Cancel request|Cancelar solicitud|Anfrage abbrechen|Annuler la demande|依頼を取り消す|요청 취소|取消请求|取消請求|إلغاء الطلب
+Agent unavailable|Agent unavailable. Check collaboration.|Agente no disponible. Revisa Colaboración.|Agent nicht verfügbar. Zusammenarbeit prüfen.|Agent indisponible. Vérifiez la collaboration.|利用できません。連携をご確認ください。|에이전트를 사용할 수 없습니다. 협업을 확인하세요.|代理不可用，请检查协作。|代理程式無法使用，請檢查協作。|الوكيل غير متاح. تحقق من التعاون.
+Board error|Could not read or save the board.|No se pudo leer o guardar el tablero.|Lesen oder Speichern fehlgeschlagen.|Lecture ou enregistrement impossible.|読み込みまたは保存ができません。|읽기 또는 저장 실패.|无法读取或保存看板。|無法讀取或儲存看板。|تعذرت قراءة اللوحة أو حفظها.
+Task length|Shorten title and description to 960 bytes.|Reduce el título y la descripción a 960 bytes en total.|Titel und Beschreibung auf 960 Bytes kürzen.|Limitez titre et description à 960 octets.|タイトルと説明は合計960バイトまでです。|제목과 설명을 960바이트 이내로 줄이세요.|标题与描述限960字节。|標題與說明限960位元組。|اختصر العنوان والوصف إلى 960 بايت.
+Task invalid|Check task fields and length.|Revisa los campos y la longitud de la tarea.|Felder und Länge prüfen.|Vérifiez les champs et la longueur.|項目と長さを確認してください。|필드와 길이를 확인하세요.|请检查字段和长度。|請檢查欄位及長度。|تحقق من الحقول والطول.
+Task changed|Task changed. Reopen it before editing.|La tarea cambió. Vuelve a abrirla para editar.|Aufgabe geändert. Bitte erneut öffnen.|Tâche modifiée. Rouvrez-la.|タスクが変更されました。開き直してください。|작업이 변경되었습니다. 다시 여세요.|任务已更改，请重新打开。|任務已變更，請重新開啟。|تغيرت المهمة. افتحها مجدداً.

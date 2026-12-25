@@ -1,5 +1,6 @@
 mod board;
 mod codex;
+mod kanban;
 mod mcp;
 mod store;
 mod wake;

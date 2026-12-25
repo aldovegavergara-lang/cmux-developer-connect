@@ -20,13 +20,16 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     }
     func item(
       _ m: NSMenu, _ name: String, _ key: String, _ mods: NSEvent.ModifierFlags = .command,
-      _ action: @escaping () -> Void
+      terminalOnly: Bool = false, _ action: @escaping () -> Void
     ) {
       let i = m.addItem(withTitle: L(name), action: #selector(act), keyEquivalent: key)
       i.keyEquivalentModifierMask = mods
       i.target = self
       i.tag = actions.count
-      actions.append(action)
+      actions.append { [weak self] in
+        if terminalOnly && self?.w.showingBoard == true { return }
+        action()
+      }
     }
     let a = menu("Telarmux")
     item(a, "Settings", ",") { self.w.settings.toggle() }
@@ -35,11 +38,11 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     let t = menu("Terminal")
     item(t, "New session", "n") { self.w.newSession() }
     item(t, "Tab", "t") { self.w.addTab() }
-    item(t, "Split", "d") { self.w.command(["split-window", "-h", "-c", "#{pane_current_path}"]) }
-    item(t, "Below", "d", [.command, .shift]) {
+    item(t, "Split", "d", terminalOnly: true) { self.w.command(["split-window", "-h", "-c", "#{pane_current_path}"]) }
+    item(t, "Below", "d", [.command, .shift], terminalOnly: true) {
       self.w.command(["split-window", "-v", "-c", "#{pane_current_path}"])
     }
-    item(t, "Next pane", "]") {
+    item(t, "Next pane", "]", terminalOnly: true) {
       tm(["select-pane", "-t", self.w.active + ":.+1"])
       self.w.focus()
       self.w.refresh()
@@ -48,12 +51,13 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       ("←", "-L", NSLeftArrowFunctionKey), ("→", "-R", NSRightArrowFunctionKey),
       ("↑", "-U", NSUpArrowFunctionKey), ("↓", "-D", NSDownArrowFunctionKey),
     ] {
-      item(t, L("Resize") + " " + key, String(UnicodeScalar(arrow)!), [.command, .option]) {
+      item(t, L("Resize") + " " + key, String(UnicodeScalar(arrow)!), [.command, .option], terminalOnly: true) {
         self.w.resize(flag)
       }
     }
-    item(t, "Swap", "s", [.command, .shift]) { self.w.command(["swap-pane", "-D"]) }
+    item(t, "Swap", "s", [.command, .shift], terminalOnly: true) { self.w.command(["swap-pane", "-D"]) }
     item(t, "Close", "w") {
+      if self.w.showingBoard { self.w.focus(); return }
       let id = self.w.active
       let panes = Pane.list().filter { $0.tab == id }
       guard let target = panes.first(where: { $0.active }) else {
@@ -112,6 +116,14 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       { _, _, _, _, _ in
         DispatchQueue.main.async { Workspace.shared.refresh() }
       }, "cl.telarmux.members" as CFString, nil, .deliverImmediately)
+    CFNotificationCenterAddObserver(
+      CFNotificationCenterGetDarwinNotifyCenter(), nil,
+      { _, _, _, _, _ in
+        DispatchQueue.main.async {
+          let w = Workspace.shared
+          if w.showingBoard { w.board.refresh() }
+        }
+      }, "cl.telarmux.kanban" as CFString, nil, .deliverImmediately)
     menus()
     let win = NSWindow(
       contentRect: NSRect(x: 0, y: 0, width: 1140, height: 720),
@@ -156,6 +168,8 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
   func applicationDidResignActive(_ notification: Notification) {
     if let a = w.terminal.app { ghostty_app_set_focus(a, false) }
   }
+  func windowDidBecomeKey(_ notification: Notification) { w.terminal.syncKeyFocus() }
+  func windowDidResignKey(_ notification: Notification) { w.terminal.syncKeyFocus() }
   func windowDidChangeOcclusionState(_ notification: Notification) {
     if window.occlusionState.contains(.visible) { w.terminal.wake() } else { w.terminal.rest() }
   }

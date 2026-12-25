@@ -20,8 +20,9 @@ import GhosttyKit
     timer.resume()
     return timer
   }()
+  var covered = false { didSet { if covered { rest() } else { wake() } } }
   func wake() {
-    guard let surface, window?.occlusionState.contains(.visible) == true else { return }
+    guard !covered, let surface, window?.occlusionState.contains(.visible) == true else { return }
     if !running {
       running = true
       ghostty_surface_set_occlusion(surface, true)
@@ -40,7 +41,7 @@ import GhosttyKit
   private var marked = ""
   private var inserted: String?
   private var translating = false
-  override var acceptsFirstResponder: Bool { true }
+  override var acceptsFirstResponder: Bool { !covered }
 
   static func confirmPaste(_ value: String) -> Bool {
     value.unicodeScalars.contains {
@@ -176,9 +177,18 @@ import GhosttyKit
     super.setFrameSize(newSize)
     resize()
   }
+  // Ghostty restarts its display link on focus, even for an occluded window.
+  // AppKit may move the first responder while a window is in the background.
+  func syncKeyFocus() {
+    guard let surface else { return }
+    let focused = !covered && window?.isKeyWindow == true && window?.firstResponder === self
+    ghostty_surface_set_focus(surface, focused)
+    if focused { wake() }
+  }
   override func becomeFirstResponder() -> Bool {
+    guard !covered else { return false }
     wake()
-    if let surface { ghostty_surface_set_focus(surface, true) }
+    if let surface { ghostty_surface_set_focus(surface, window?.isKeyWindow == true) }
     return true
   }
   override func resignFirstResponder() -> Bool {
@@ -203,6 +213,7 @@ import GhosttyKit
   override func keyDown(with event: NSEvent) { key(event, false) }
   override func keyUp(with event: NSEvent) { key(event, true) }
   private func key(_ event: NSEvent, _ up: Bool) {
+    guard !covered else { return }
     guard !Workspace.shared.finding else { return }
     wake()
     guard let surface else { return }
@@ -281,11 +292,13 @@ import GhosttyKit
         userInfo: nil))
   }
   override func mouseMoved(with e: NSEvent) {
+    guard !covered else { return }
     wake()
     let p = convert(e.locationInWindow, from: nil)
     if let surface { ghostty_surface_mouse_pos(surface, p.x, bounds.height - p.y, mods(e)) }
   }
   override func mouseDown(with e: NSEvent) {
+    guard !covered else { return }
     window?.makeFirstResponder(self)
     mouseMoved(with: e)
     if let surface {
@@ -294,6 +307,7 @@ import GhosttyKit
   }
   override func mouseDragged(with e: NSEvent) { mouseMoved(with: e) }
   override func mouseUp(with e: NSEvent) {
+    guard !covered else { return }
     mouseMoved(with: e)
     if let surface {
       _ = ghostty_surface_mouse_button(surface, GHOSTTY_MOUSE_RELEASE, GHOSTTY_MOUSE_LEFT, mods(e))
@@ -301,6 +315,7 @@ import GhosttyKit
     changed?()
   }
   override func scrollWheel(with e: NSEvent) {
+    guard !covered else { return }
     mouseMoved(with: e)
     if let surface {
       ghostty_surface_mouse_scroll(

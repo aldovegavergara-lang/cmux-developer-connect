@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     for group in (ids[:1],ids[:3],ids,ids+[c.pid for c in clients]):
                         print("n",count,"pids",len(group),"footprint/RSS MiB, idle CPU %",*[round(sum(after[i][k] for i in group),2) for k in (1,2)],round(100*sum(after[i][0]-before[i][0] for i in group)/(time.monotonic()-t),3),flush=True)
                 measure_group()
-                if count!="drawer":
+                if count not in ("drawer", "board"):
                     panes=sp.check_output(mux+["list-panes","-a","-F","#{socket_path},#{pid},0 #{pane_id}"],text=True).splitlines()
                     for row in panes:
                         addr,pane=row.split()

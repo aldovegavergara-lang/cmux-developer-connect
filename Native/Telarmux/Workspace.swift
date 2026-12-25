@@ -12,19 +12,25 @@ let mux = bin.appendingPathComponent("tmux").path
 let helper = bin.appendingPathComponent("telar").path
 func quote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
-@discardableResult func run(_ exe: String, _ args: [String]) -> String? {
+@discardableResult func run(_ exe: String, _ args: [String], input: Data? = nil) -> String? {
   let p = Process()
   let pipe = Pipe()
   let done = DispatchSemaphore(value: 0)
   p.executableURL = URL(fileURLWithPath: exe)
   p.arguments = args
   p.currentDirectoryURL = home
-  p.standardInput = FileHandle.nullDevice
+  let channel = input.map { _ in Pipe() }
+  if let channel { p.standardInput = channel } else { p.standardInput = FileHandle.nullDevice }
   p.standardError = FileHandle.nullDevice
   p.standardOutput = pipe
   p.terminationHandler = { _ in done.signal() }
   do {
     try p.run()
+    if let input, let writer = channel?.fileHandleForWriting {
+      defer { try? writer.close() }
+      _ = fcntl(writer.fileDescriptor, F_SETNOSIGPIPE, 1)
+      try writer.write(contentsOf: input)
+    }
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
     done.wait()
     guard p.terminationStatus == 0 else { return nil }
@@ -210,6 +216,7 @@ func search(_ layout: Layout, _ query: String) -> [Hit] {
   return hits
 }
 struct Agent: Decodable, Identifiable, Equatable {
+  let generation: Int
   let id: String, name: String, cap: String, limits: String, state: String, last: String
 }
 enum NameTarget: Hashable {
@@ -235,7 +242,18 @@ enum NameTarget: Hashable {
   @Published var layout = Layout()
   @Published private(set) var naming: NameTarget?
   @Published var finding = false { didSet { if finding { naming = nil } } }
-  @Published var drawer = false
+  @Published var drawer = false { didSet { if drawer && showingBoard { focus() } } }
+  @Published private(set) var showingBoard = false
+  let board = TaskBoard()
+  func openBoard() {
+    finding = false
+    drawer = false
+    naming = nil
+    terminal.window?.makeFirstResponder(nil)
+    terminal.covered = true
+    showingBoard = true
+    refresh()
+  }
   @Published var side = true { didSet { if !side { naming = nil } } }
   @Published var settings = false
   @Published var alertsDenied = false
@@ -404,6 +422,7 @@ enum NameTarget: Hashable {
     if let (g, _, _) = layout.location { beginName(.newSession(layout.groups[g].id)) }
   }
   func beginName(_ target: NameTarget) {
+    if showingBoard { focus() }
     finding = false
     settings = false
     switch target {
@@ -459,6 +478,10 @@ enum NameTarget: Hashable {
     refresh()
   }
   func focus() {
+    if showingBoard {
+      showingBoard = false
+      terminal.covered = false
+    }
     naming = nil
     finding = false
     terminal.window?.makeFirstResponder(terminal)

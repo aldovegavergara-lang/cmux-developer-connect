@@ -30,7 +30,7 @@ CREATE INDEX IF NOT EXISTS incoming ON job(dst,state);
 CREATE INDEX IF NOT EXISTS outgoing ON job(src,state) WHERE state IN ('queued','started');
 CREATE INDEX IF NOT EXISTS history_age ON job(created);
 ";
-fn valid(s: &str, max: usize) -> bool {
+pub(crate) fn valid(s: &str, max: usize) -> bool {
     !s.trim().is_empty() && s.len() <= max && !s.chars().any(|c| c.is_control() && c != '\n')
 }
 fn context() -> Result<String> {
@@ -195,6 +195,9 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
     }
     setup(&s)?;
     expire(&s)?;
+    if first == "board" && tail == ["kanban"] {
+        return crate::kanban::cli(&mut s);
+    }
     let mut items = tail.to_vec();
     match first.as_str() {
         "codex" if tail.is_empty() => {
@@ -255,6 +258,12 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
         }
         _ => return Err("invalid_arguments"),
     }
+    if items
+        .first()
+        .is_some_and(|s| matches!(s.as_str(), "register" | "remove" | "pause"))
+    {
+        crate::wake::local(c"cl.telarmux.kanban");
+    }
     if first == "join" {
         crate::wake::local(c"cl.telarmux.members");
     }
@@ -313,7 +322,7 @@ fn directory(s: &Store, cap: &str, admin: bool, limit: Option<i64>) -> Result<St
     CASE WHEN paused=1 THEN 'paused'
     WHEN EXISTS(SELECT 1 FROM job WHERE dst=peer.id AND state='started') THEN 'busy'
     WHEN ready>unixepoch() THEN 'ready' ELSE 'idle' END AS availability,
-    CASE WHEN ?1 THEN coalesce((SELECT state FROM job WHERE src=peer.id OR dst=peer.id ORDER BY id DESC LIMIT 1),'–') END
+    CASE WHEN ?1 THEN coalesce((SELECT state FROM job WHERE src=peer.id OR dst=peer.id ORDER BY id DESC LIMIT 1),'–') END, generation
     FROM peer WHERE paused<>2 AND (paused=0 OR ?1) AND (?1 OR id<>?2)
     AND (?3='' OR instr(','||cap||',',','||?3||',')>0) ORDER BY (availability='ready') DESC,ready DESC,name,id LIMIT ?4",
         )
@@ -345,6 +354,9 @@ fn directory(s: &Store, cap: &str, admin: bool, limit: Option<i64>) -> Result<St
             .take(if admin { 6 } else { 5 })
         {
             row[k] = Value::String(r.get(i).map_err(|_| DB)?);
+        }
+        if admin {
+            row["generation"] = json!(r.get::<_, i64>(6).map_err(|_| DB)?);
         }
         out.push(row);
     }
@@ -551,6 +563,11 @@ pub fn call(s: &mut Store, args: &Value) -> Result<String> {
             None
         };
         tx.commit().map_err(|_| DB)?;
+        if notify.as_deref() == Some("@kanban")
+            || answer.as_ref().is_some_and(|a| a["from"] == "@kanban")
+        {
+            crate::wake::local(c"cl.telarmux.kanban");
+        }
         if let Some(owner) = notify {
             crate::wake::post(&owner);
         }

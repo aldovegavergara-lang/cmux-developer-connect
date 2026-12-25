@@ -1,4 +1,14 @@
-# Telarmux 1.0.1 · Seguridad y casos de uso
+# Telarmux · Seguridad y casos de uso
+
+## Kanban en 1.0.13
+
+Las tarjetas residen en la base local de Telarmux. Se guardan sin cifrado propio en la cuenta de macOS. Los otros procesos con los permisos del mismo usuario pueden leer la base o invocar el ejecutable local. Evita guardar credenciales en títulos, descripciones, respuestas o notas. El tablero no añade herramientas al catálogo MCP y no indexa las tarjetas en la memoria de los agentes.
+
+La interfaz intercambia JSON por la entrada estándar del ejecutable privado. El envío explícito valida en una transacción la revisión guardada de la tarjeta, el destinatario, la generación de su registro, la capacidad elegida, la disponibilidad y la ausencia de otro encargo. No se pegan instrucciones en la terminal. El adaptador de Codex agrega sus límites habituales. El proveedor configurado por el usuario puede recibir contexto propio del CLI además del encargo. El tablero conserva la respuesta en la tarjeta después de que caduque el historial breve de colaboración.
+
+Las pruebas usan directorios privados, tareas sintéticas y un proveedor de bucle local. Cubren permisos de envío, rechazo de duplicados, ediciones obsoletas, pérdida de disponibilidad, pausa, cancelación, vencimiento y exclusión de comentarios y subtareas. Son comprobaciones funcionales locales y no constituyen una certificación de cumplimiento.
+
+## Revisión de 1.0.1
 
 Revisión local del 24 de diciembre de 2026 en Apple Silicon con macOS 26.6.2. Alcance limitado a Telarmux, su ejecutable de memoria y el flujo de colaboración. La evidencia permite usarlo en una cuenta personal con agentes de confianza. Quedan pendientes la distribución pública y la evaluación contra una norma de cumplimiento específica.
 

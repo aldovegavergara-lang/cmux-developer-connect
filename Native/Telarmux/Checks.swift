@@ -513,6 +513,64 @@
       require(w.manage(["remove", terminal.identity]), "remove registration")
       record("DRAWER")
       await delay(4000)
+      let board = w.board
+      let clientID = tm(["list-clients","-F","#{client_pid}"])
+      let server = tm(["display-message","-p","#{pid}"])!
+      w.openBoard()
+      await delay(400)
+      require(w.showingBoard && w.terminal.covered && w.terminal.window?.firstResponder !== w.terminal,
+        "board has no terminal input or rendering")
+      @MainActor func settle() async {
+        for _ in 0..<100 { if !board.saving { break }; await delay(10) }
+        require(!board.saving && board.message.isEmpty, "task write")
+      }
+      board.add(0)
+      var row = board.draft!
+      require(row.pane.isEmpty && row.tab.isEmpty && row.start == nil, "independent task default")
+      row.title = "Prueba local"
+      row.steps = [.init(text:"Paso")]
+      row.comments = ["Revisión privada"]
+      board.commit(BoardRequest(op:"save", card:row))
+      await settle()
+      guard let local = board.cards.first else { record("FAIL empty board"); exit(2) }
+      require(local.matches("revision","",label:"") && !local.matches("revision","other",label:""),
+        "accent insensitive search and no session filter")
+      require(!board.drop(-1, stage:3), "reject foreign drop")
+      require(board.drop(local.id, stage:3), "drop across columns")
+      await settle()
+      require(board.cards.first?.stage == 3,"local completion")
+      board.commit(board.undo!,reversing:true)
+      await settle()
+      require(board.cards.first?.stage == 0,"undo stage")
+      var linkedTask = row
+      linkedTask.title = "Segundo"
+      linkedTask.rank = 2
+      linkedTask.pane = terminal.identity
+      linkedTask.tab = terminal.tab
+      board.commit(BoardRequest(op:"save",card:linkedTask))
+      await settle()
+      require(board.drop(board.cards.last!.id, stage:0, before:local.id),
+        "drop before another card")
+      await settle()
+      require(board.cards.first?.title == linkedTask.title,"reorder in lane")
+      board.commit(BoardRequest(op:"delete",card:board.cards.first))
+      await settle()
+      require(board.cards.count == 1,"delete")
+      board.commit(board.undo!,reversing:true)
+      await settle()
+      require(board.cards.count == 2 && board.cards.first?.pane == terminal.identity, "undo delete")
+      record("SAMPLE board \(server) \(clientID!)")
+      await delay(4000)
+      w.focus()
+      await delay(350)
+      require(board.cards.isEmpty && !w.terminal.covered && clientID == tm(["list-clients","-F","#{client_pid}"]),
+        "board releases cards without replacing client")
+      w.openBoard()
+      await delay(350)
+      require(board.cards.count == 2 && board.cards.last?.comments == row.comments, "reload after closing board")
+      w.reveal(terminal)
+      await delay(350)
+      require(w.active == terminal.tab && !w.showingBoard, "return to exact terminal")
       require(w.error.isEmpty, "done")
       NSApp.terminate(nil)
     }

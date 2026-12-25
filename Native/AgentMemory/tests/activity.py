@@ -68,6 +68,18 @@ with tempfile.TemporaryDirectory() as home, ExitStack() as stack:
     hook(a, "SubagentStart", child="a"*200, ok=False)
     hook(a, "SubagentStop", "unknown")
     assert len(activity(a)["children"]) == 2
+    # Codex can exit before a SubagentStop. A session end must not
+    # overwrite normal outcomes or affect other sessions in this pane.
+    hook(a, "SubagentStart", "stopped", session_id="first")
+    hook(a, "SubagentStop", "stopped", session_id="first")
+    hook(a, "SubagentStart", "pending", session_id="first")
+    hook(a, "SubagentStart", "next", session_id="second")
+    end = subprocess.run([tool, "subagent"], text=True, capture_output=True,
+        input=json.dumps(dict(hook_event_name="SessionEnd", session_id="first")),
+        env=dict(HOME=home, CMUX_SURFACE_ID=a, CMUX_WORKSPACE_ID="fixture"))
+    assert end.returncode == 0 and json.loads(end.stdout) == {}
+    assert sorted(r["state"] for r in activity(a)["children"]) == [
+        "done", "done", "started", "started", "unconfirmed"]
     db = stack.enter_context(closing(sqlite3.connect(next(Path(home).rglob("sessions.sqlite3")))))
     with db:
         db.execute("UPDATE child_activity SET updated=unixepoch()-86401 WHERE owner=?", (a,))

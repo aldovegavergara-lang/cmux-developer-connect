@@ -51,7 +51,7 @@
         @MainActor func clickControl(_ x: CGFloat, y: CGFloat? = nil) async {
           for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             let event = NSEvent.mouseEvent(with: kind,
-              location: NSPoint(x: x, y: y ?? content.bounds.height - 22), modifierFlags: [],
+              location: NSPoint(x: x, y: y ?? content.bounds.height - top / 2), modifierFlags: [],
               timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
               context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
             NSApp.sendEvent(event)
@@ -59,7 +59,7 @@
           }
         }
         @MainActor func pointAtControl(_ x: CGFloat, y: CGFloat? = nil) {
-          let point = NSPoint(x: x, y: y ?? content.bounds.height - 22)
+          let point = NSPoint(x: x, y: y ?? content.bounds.height - top / 2)
           win.checkPointer = point
           let now = ProcessInfo.processInfo.systemUptime
           let move = NSEvent.mouseEvent(with: .mouseMoved, location: point,
@@ -101,10 +101,10 @@
         require(w.naming == .newSession(projectID), "immediate click on New session icon")
         type("\u{1b}")
         await delay(180)
-        await clickControl(204, y: content.bounds.height - 140)
+        await clickControl(204, y: content.bounds.height - top - 96)
         require(w.naming == nil && w.layout.groups[0].folded,
           "the project header folds instead of showing a second New session button")
-        await clickControl(204, y: content.bounds.height - 140)
+        await clickControl(204, y: content.bounds.height - top - 96)
         require(!w.layout.groups[0].folded, "the full project header reopens the project")
         let size = content.bounds.size
         for width in [CGFloat(1140), 840] {
@@ -138,16 +138,16 @@
           await delay(200)
           require(w.finding && win.firstResponder is NSTextView, "search focuses its own editor")
         }
-        await clickControl(46, y: content.bounds.height - 99)
+        await clickControl(46, y: content.bounds.height - top - 55)
         await delay(250)
         require(w.showingBoard, "sidebar opens Kanban")
-        await clickControl(content.bounds.width - 88, y: content.bounds.height - 117)
+        await clickControl(content.bounds.width - 88, y: content.bounds.height - top - 73)
         await delay(250)
         require(w.board.draft?.stage == 0 && w.board.draft?.pane == "",
           "single New task button opens an unassigned draft")
         w.board.draft = nil
         await delay(160)
-        await clickControl(46, y: content.bounds.height - 99)
+        await clickControl(46, y: content.bounds.height - top - 55)
         require(!w.showingBoard && win.firstResponder === w.terminal,
           "same sidebar button returns to the terminal")
         w.openBoard()
@@ -345,7 +345,7 @@
               NSApp.sendAction(item.action!, to: item.target, from: item)
             } else if !keyboard {
               for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                let event = NSEvent.mouseEvent(with: kind, location: NSPoint(x: 95, y: win.contentView!.bounds.height - 22),
+                let event = NSEvent.mouseEvent(with: kind, location: NSPoint(x: 95, y: win.contentView!.bounds.height - 20),
                   modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
                   context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
                 NSApp.sendEvent(event)

@@ -539,7 +539,7 @@ struct MainView: View {
         ToolbarAction("pip.enter", L("Sessions only"), leading: true) {
           (NSApp.delegate as? Delegate)?.toggleStrip()
         }
-      }.padding(.leading, 80).padding(.trailing, 6)
+      }.padding(.leading, 84).padding(.trailing, 6)
         .frame(minWidth: showName ? 226 : 150, alignment: .leading).fixedSize()
       if w.showingBoard {
         Spacer()
@@ -564,7 +564,7 @@ struct MainView: View {
           w.toggleDirectory()
         }.foregroundStyle(w.drawer ? w.layout.theme.accent : Color.primary)
       }.fixedSize()
-    }.padding(.trailing, 12).frame(height: 44)
+    }.padding(.trailing, 12).frame(height: 40)
   }
   private func closeTab(_ tab: Tab, _ title: String) {
     confirm(title) { w.removeTab(tab.id) }

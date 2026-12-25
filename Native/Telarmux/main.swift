@@ -214,6 +214,10 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
     win.title = "Telarmux"
     win.titlebarAppearsTransparent = true
     win.titleVisibility = .hidden
+    // Let AppKit place the standard buttons on the compact row's centerline.
+    win.toolbarStyle = .unifiedCompact
+    win.toolbar = NSToolbar()
+    win.titlebarSeparatorStyle = .none
     win.isMovableByWindowBackground = true
     win.minSize = NSSize(width: 840, height: 465)
     win.delegate = self

@@ -126,7 +126,7 @@ In Finder press **⇧⌘G** and enter `~/Library/Application Support/Telarmux`.
 
 | Data | Location and lifetime |
 | --- | --- |
-| Layout and preferences | `layout.json` contains groups, tabs, ordering and appearance. The app generates `terminal.conf`. |
+| Layout and preferences | `layout.json` contains groups, tabs, ordering and appearance. The standalone build generates terminal settings in memory. Older copies of `terminal.conf` are ignored. |
 | Tasks and registered agents | `Memory/sessions.sqlite3` holds Kanban, registrations, activity, peer jobs and memory for the internal sessions project. |
 | Standalone memory | `Memory/<project>.sqlite3` stores facts for a named project. |
 | Running shells and scrollback | Kept by the private tmux server. They cannot be recreated from the layout file. |

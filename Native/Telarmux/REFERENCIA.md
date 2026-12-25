@@ -79,7 +79,7 @@ Para abrir los datos locales pulsa **⇧⌘G** en Finder y escribe `~/Library/Ap
 | Elemento | Qué conserva | Qué conviene saber |
 | --- | --- | --- |
 | `layout.json` | Grupos, sesiones, pestañas, orden y preferencias de apariencia | Los títulos automáticos del CLI son temporales. |
-| `terminal.conf` | Configuración que genera la aplicación para la terminal | Cambia los colores en **Ajustes**. |
+| `terminal.conf` | Archivo de versiones anteriores que la rama independiente ignora | La configuración se genera en memoria. Cambia los colores en **Ajustes**. |
 | `Memory/sessions.sqlite3` | Kanban, registros de agentes, consultas, actividad y memoria del proyecto interno `sessions` | Trata la base y sus archivos auxiliares como privados. |
 | `Memory/<proyecto>.sqlite3` | Memoria de un proyecto creado con `telar serve` | Separa proyectos e identidades al consultar. |
 | Servidor tmux | Procesos, divisiones e historial disponible | Una copia de la carpeta de datos no conserva estos procesos. |

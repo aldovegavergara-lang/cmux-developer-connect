@@ -122,6 +122,21 @@ flowchart LR
 
 [board.rs](../Native/AgentMemory/src/board.rs) handles identities and peer requests. [kanban.rs](../Native/AgentMemory/src/kanban.rs) manages queued cards. The [memory store](../Native/AgentMemory/src/store.rs) scopes revisions and grants. Use [llms.txt](../llms.txt) for direct links by task.
 
+## Security checks
+
+Use synthetic profiles and a private tmux server. The default native run checks clipboard restrictions and all four themes. The connector tests cover relative paths, links, backups and removal. Run the following after building the release and setting `APP` and `BIN` above. [cargo-audit](https://rustsec.org/) and Gitleaks are optional developer tools.
+
+```sh
+python3 Native/Telarmux/tools/test_release.py
+python3 Native/Telarmux/activity_hooks.py "$APP/Contents/MacOS"
+python3 Native/AgentMemory/tests/activity.py "$BIN"
+python3 Native/AgentMemory/tests/kanban_stress.py "$BIN"
+(cd Native/AgentMemory && cargo audit)
+gitleaks dir --redact --no-banner .
+```
+
+The Rust advisory check covers the locked crates. It does not cover Zig, native libraries or installed CLIs. The release scanner rejects known SDK markers, local path prefixes, unexpected symlinks and private filenames. These checks cannot detect every secret or establish compliance. Review [data retention and trust boundaries](../Native/Telarmux/SECURITY.md) and follow [Apple’s distribution guidance](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) for public Developer ID builds.
+
 ## Package a verified build
 
 Update the marketing and build versions in the build script, the guide and the gallery version text. Keep sample data synthetic. Test the actual release executable before packaging. The packager derives the filename from the app version, rejects instrumented copies and checks for local files and build paths. Verify the release tree and the final mounted volume separately. Review screenshots and release notes for private data before publishing.

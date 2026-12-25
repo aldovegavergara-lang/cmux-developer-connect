@@ -35,6 +35,9 @@
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_EXPERIENCE"] == "1" {
         let win = w.terminal.window!
         let client = tm(["list-clients", "-F", "#{client_pid}"])
+        let content = win.contentView!
+        let top = content.bounds.height - w.terminal.convert(w.terminal.bounds, to: nil).maxY
+        require(top <= 46 && top >= 36, "tabs and search share one title row above the terminal")
         @MainActor func searchFromMenu() async {
           let item = NSApp.mainMenu?.items.flatMap { $0.submenu?.items ?? [] }
             .first { $0.keyEquivalent == "k" && $0.keyEquivalentModifierMask == .command }
@@ -208,6 +211,7 @@
         w.terminal.window?.setContentSize(NSSize(width: 840, height: 465))
         w.drawer = true
         await delay(450)
+        require(w.terminal.bounds.height >= 410, "one title row at minimum size with collaboration open")
         require(w.terminal.bounds.width >= 415, "room for the terminal at minimum window size")
         w.openBoard()
         await delay(350)

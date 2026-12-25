@@ -2,7 +2,7 @@
 
 Terminal nativa para macOS 26 y Apple Silicon. Organiza sesiones por proyecto, busca en el historial y vuelve al panel que necesita tu atención.
 
-Estas fuentes generan **1.3.0** (compilación 30). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
+Estas fuentes generan **1.3.1** (compilación 31). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
 
 [Descargar 1.1.6](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [Verificar e instalar](Native/Telarmux/REFERENCIA.md#instalar-y-actualizar) · [Guía](Native/Telarmux/README.es.md) · [Desarrollo](docs/telarmux-desarrollo.md) · [English](README.md)
 

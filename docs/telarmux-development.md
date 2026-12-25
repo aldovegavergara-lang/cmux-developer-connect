@@ -147,7 +147,7 @@ Update the marketing and build versions in the build script, the guide and the g
 ```sh
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/delivery"
 python3 Native/Telarmux/check_guide.py "$OUT/delivery"
-(cd "$OUT/delivery" && shasum -a 256 -c Telarmux-1.3.0-arm64.dmg.sha256)
+(cd "$OUT/delivery" && shasum -a 256 -c Telarmux-1.3.1-arm64.dmg.sha256)
 ```
 
 Mount the image read-only, verify the app signature, run the guide checker against the mounted volume and open the offline tour. The delivery carries one English screenshot set. The Spanish material stays in the repository. Keep test profiles, personal data, credentials and transcripts out of commits and packages.

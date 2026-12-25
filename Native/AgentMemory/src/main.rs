@@ -40,6 +40,9 @@ fn run() -> Result<()> {
         return Err("missing_home");
     };
     match args.as_slice() {
+        [cmd, tab, owner] if cmd == "capture-codex" => {
+            return recovery::capture_codex(&home, tab, owner);
+        }
         [cmd, provider] if cmd == "remember-session" => {
             recovery::remember(&home, provider)?;
             println!("{{}}");

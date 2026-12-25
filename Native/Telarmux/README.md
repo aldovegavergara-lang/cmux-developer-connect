@@ -1,6 +1,6 @@
 # Telarmux for Mac
 
-These sources build **1.3.0** (build 30). The older 1.1.6 installer lacks these dependency updates.
+These sources build **1.3.1** (build 31). The older 1.1.6 installer lacks these dependency updates.
 
 [**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
@@ -52,7 +52,7 @@ Press **⌘J** to visit permissions first, then questions, other alerts, finishe
 
 ## Resume a conversation
 
-After you [enable the connectors](REFERENCE.md#notifications-and-subagents), submit a message in a Codex, Claude Code or OpenCode terminal. In Codex, use `/hooks` to review and trust the Telarmux **UserPromptSubmit** entry before submitting. Each tab remembers its most recent supported main conversation. For independent recovery, use one tab per conversation.
+Follow the [one-time setup](REFERENCE.md#set-up-resume-on-a-new-mac) for each Mac. Open a new Telarmux terminal and use Codex, Claude Code or OpenCode as usual. Codex Resume works without a prompt hook. Keep one main conversation per tab for independent recovery.
 
 ![Resume at the top right, with passive indicators beside three synthetic sessions](guide/resume.png)
 

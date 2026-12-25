@@ -27,7 +27,7 @@ struct Conversation: Decodable, Equatable, Sendable {
 
   var arguments: [String] {
     switch client {
-    case .codex: ["resume", id]
+    case .codex: ["--no-daemon", "resume", id]
     case .claude: ["--resume", id]
     case .opencode: ["--session", id]
     }
@@ -76,6 +76,23 @@ extension Workspace {
   }
 
   func watchConversations(_ snapshot: [Pane]) {
+    let active = snapshot.filter { $0.active && $0.command == "codex" && $0.foreground != nil }
+    codexEvents = codexEvents.filter { id, _ in active.contains { $0.identity == id } }
+    for pane in active where layout.tabs.contains(where: { $0.id == pane.tab }) {
+      guard let pid = pane.foreground else { continue }
+      let event = String(pid) + ":" + pane.event
+      guard codexEvents[pane.identity] != event else { continue }
+      codexEvents[pane.identity] = event
+      Task {
+        let paths = await Task.detached(priority: .utility) { pane.codexRollouts() }.value
+        guard !paths.isEmpty, codexEvents[pane.identity] == event,
+          layout.tabs.contains(where: { $0.id == pane.tab }),
+          let input = try? JSONEncoder().encode(paths) else { return }
+        await Task.detached(priority: .utility) {
+          _ = runData(helper, ["capture-codex", pane.tab, pane.identity], input: input)
+        }.value
+      }
+    }
     guard !recoveryTabs.isEmpty || !jobWatches.isEmpty else { return }
     let live = Set(snapshot.compactMap { pane -> pid_t? in
       guard recoveryTabs.contains(pane.tab) else { return nil }
@@ -167,5 +184,30 @@ struct ResumeButton: View {
         .background(Color.orange.opacity(0.13), in: RoundedRectangle(cornerRadius: 7))
     }.buttonStyle(.plain).foregroundStyle(.orange).help(label)
       .accessibilityHint(Text(verbatim: label))
+  }
+}
+
+// Read only file names from the foreground Codex process on a lifecycle
+// transition. Never follow children to a daemon shared by other terminals.
+extension Pane {
+  func codexRollouts() -> [String] {
+    guard command == "codex", let pid = foreground, pid > 1 else { return [] }
+    var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: 512)
+    let stride = MemoryLayout<proc_fdinfo>.stride
+    let capacity = Int32(stride * fds.count)
+    let bytes = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &fds, capacity)
+    guard bytes > 0, bytes < capacity else { return [] }
+    var paths = Set<String>()
+    let prefix = home.appendingPathComponent(".codex/sessions").path + "/"
+    for fd in fds.prefix(Int(bytes) / stride) where fd.proc_fdtype == PROX_FDTYPE_VNODE {
+      var info = vnode_fdinfowithpath()
+      let size = Int32(MemoryLayout.size(ofValue: info))
+      guard proc_pidfdinfo(pid, fd.proc_fd, PROC_PIDFDVNODEPATHINFO, &info, size) == size else { continue }
+      let path = withUnsafeBytes(of: &info.pvip.vip_path) {
+        String(decoding: $0.prefix(while: { $0 != 0 }), as: UTF8.self)
+      }
+      if path.hasPrefix(prefix), path.hasSuffix(".jsonl"), path.contains("/rollout-") { paths.insert(path) }
+    }
+    return paths.sorted()
   }
 }

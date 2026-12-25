@@ -30,7 +30,7 @@ Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar t
 
 ## Instalar y actualizar
 
-Estas fuentes generan **1.3.0** (compilación 30). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
+Estas fuentes generan **1.3.1** (compilación 31). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
 
 [**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
@@ -292,6 +292,8 @@ python3 tools/connect-activity.py codex opencode claude
 ```
 
 La herramienta agrega los eventos de inicio y fin de subagentes a las configuraciones de [Codex](https://developers.openai.com/codex/hooks/) y [Claude Code](https://code.claude.com/docs/en/hooks#subagentstart). En Codex también agrega el evento de cierre de sesión. Guarda una copia privada antes de cambiar un archivo existente. En OpenCode instala el complemento de esta entrega o actualiza la versión original de 1.0.16. Conserva las versiones personalizadas. Los conectores usan el enlace `~/.local/bin/telar` y requieren una terminal de Telarmux. Vuelve a abrir el cliente y revisa los avisos de confianza de Codex en `/hooks`. Para retirar las entradas añadidas, usa `python3 tools/connect-activity.py --remove codex opencode claude` y vuelve a abrir los clientes afectados. Si solo conectaste uno, incluye únicamente ese nombre. Para delegar desde la terminal, abre el CLI con `codex`. El adaptador dedicado `telar codex` mantiene desactivada la creación de subagentes.
+
+Para activar solo la recuperación ejecuta `python3 tools/connect-activity.py --resume-only codex claude opencode` una vez por Mac. El instalador añade una función a `.zshrc` que aísla Codex dentro de Telarmux. En otros shells usa `codex --no-daemon`. Codex ya no necesita un hook de mensajes para reanudar. Telarmux descarta las asociaciones antiguas de Codex creadas por ese hook. Claude Code y OpenCode usan sus conectores locales.
 
 Los destinos habituales se indican a continuación. Si el cliente usa otro perfil, comprueba la variable antes de instalar o retirar el conector.
 

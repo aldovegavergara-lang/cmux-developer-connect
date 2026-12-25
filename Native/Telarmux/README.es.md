@@ -1,6 +1,6 @@
 # Telarmux para Mac
 
-Estas fuentes generan **1.3.0** (compilación 30). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
+Estas fuentes generan **1.3.1** (compilación 31). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
 
 [**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
@@ -99,7 +99,7 @@ En el ejemplo, pulsa **Pa** para volver al panel de Payments. La mano indica que
 
 ## Reanudar una conversación
 
-Después de instalar los conectores, envía un mensaje desde la terminal. En Codex abre `/hooks` y revisa la entrada **UserPromptSubmit** de Telarmux. Cada pestaña recuerda su última conversación principal compatible. Usa pestañas distintas si necesitas recuperar varias conversaciones.
+Configura los conectores una vez por usuario y Mac. Abre una terminal nueva de Telarmux. En zsh escribe `codex` como siempre. En otros shells usa `codex --no-daemon`. Cada pestaña recuerda su última conversación principal compatible. Codex ya no requiere un hook de mensajes para reanudar.
 
 Al abrir la app, una sesión de tmux que siga viva conserva sus procesos. Tras reiniciar el Mac, la flecha naranja indica que hay una conversación recuperable. Elige su pestaña y acerca el puntero a **Reanudar** para comprobar la identidad y la última actividad. Solo ese botón abre el CLI. Se usa un panel ampliado para conservar el texto sin enviar de la terminal original.
 

@@ -1,6 +1,6 @@
 # Telarmux para Mac
 
-Estas fuentes generan **1.3.1** (compilación 31). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
+Estas fuentes generan **1.3.2** (compilación 32). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
 
 [**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 

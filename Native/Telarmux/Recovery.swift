@@ -75,24 +75,44 @@ extension Workspace {
     }
   }
 
-  func watchConversations(_ snapshot: [Pane]) {
-    let active = snapshot.filter { $0.active && $0.command == "codex" && $0.foreground != nil }
-    codexEvents = codexEvents.filter { id, _ in active.contains { $0.identity == id } }
-    for pane in active where layout.tabs.contains(where: { $0.id == pane.tab }) {
-      guard let pid = pane.foreground else { continue }
-      let event = String(pid) + ":" + pane.event
-      guard codexEvents[pane.identity] != event else { continue }
-      codexEvents[pane.identity] = event
-      Task {
-        let paths = await Task.detached(priority: .utility) { pane.codexRollouts() }.value
-        guard !paths.isEmpty, codexEvents[pane.identity] == event,
-          layout.tabs.contains(where: { $0.id == pane.tab }),
-          let input = try? JSONEncoder().encode(paths) else { return }
-        await Task.detached(priority: .utility) {
-          _ = runData(helper, ["capture-codex", pane.tab, pane.identity], input: input)
-        }.value
-      }
+  // Keep only the latest activity per foreground pane. A burst of events
+  // across tabs should not start a helper and reload the catalog for each one.
+  private func trackCodex(_ snapshot: [Pane]) {
+    var events = [String: String]()
+    for pane in snapshot where pane.active && pane.command == "codex" {
+      guard let event = pane.codexEvent else { continue }
+      events[pane.identity] = event
+      if codexEvents[pane.identity] != event { pendingCodex[pane.identity] = pane }
     }
+    codexEvents = events
+    guard !pendingCodex.isEmpty, !capturingCodex else { return }
+    capturingCodex = true
+    Task {
+      defer { capturingCodex = false }
+      var changed = false
+      while let (key, pane) = pendingCodex.first {
+        pendingCodex.removeValue(forKey: key)
+        guard codexEvents[key] == pane.codexEvent,
+          layout.tabs.contains(where: { $0.id == pane.tab }) else { continue }
+        let paths = await Task.detached(priority: .utility) { pane.codexRollouts() }.value
+        guard !paths.isEmpty, codexEvents[key] == pane.codexEvent,
+          layout.tabs.contains(where: { $0.id == pane.tab }) else { continue }
+        // Only skip a known, verified root in the same pane. A different ID
+        // in the same process (e.g. /new) must still reach the SQLite check.
+        if paths.count == 1, let saved = conversations[pane.tab], saved.client == .codex,
+          saved.owner == key, paths[0].hasSuffix("-" + saved.id + ".jsonl") { continue }
+        guard let input = try? JSONEncoder().encode(paths) else { continue }
+        let written = await Task.detached(priority: .utility) {
+          runData(helper, ["capture-codex", pane.tab, key], input: input) != nil
+        }.value
+        if written { changed = true }
+      }
+      if changed { loadConversations() }
+    }
+  }
+
+  func watchConversations(_ snapshot: [Pane]) {
+    trackCodex(snapshot)
     guard !recoveryTabs.isEmpty || !jobWatches.isEmpty else { return }
     let live = Set(snapshot.compactMap { pane -> pid_t? in
       guard recoveryTabs.contains(pane.tab) else { return nil }
@@ -190,6 +210,8 @@ struct ResumeButton: View {
 // Read only file names from the foreground Codex process on a lifecycle
 // transition. Never follow children to a daemon shared by other terminals.
 extension Pane {
+  var codexEvent: String? { foreground.map { String($0) + ":" + event } }
+
   func codexRollouts() -> [String] {
     guard command == "codex", let pid = foreground, pid > 1 else { return [] }
     var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: 512)

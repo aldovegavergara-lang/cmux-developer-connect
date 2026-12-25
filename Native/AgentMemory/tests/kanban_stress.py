@@ -43,6 +43,17 @@ with tempfile.TemporaryDirectory() as home, ThreadPoolExecutor(12) as pool:
     for day in (20000229, 20240229, 20261231, 20270101):
         card = put(dict(row(0), start=day, due=day))["card"]
         assert card["start"] == card["due"] == day
+    # Moving must only change position, even if a caller has an edited copy.
+    original = cards[1]
+    request_move = dict(original, title="draft", comments=["private edit"], stage=3, rank=7)
+    assert request("move", request_move, spaceBefore=-1) == {"error": "changed"}
+    assert original in request()["cards"]
+    moved = request("move", request_move)["card"]
+    assert moved == dict(original, stage=3, rank=7, rev=original["rev"]+1)
+    assert request("move", original) == {"error": "changed"}
+    assert request("move", dict(moved, stage=4)) == {"error": "invalid"}
+    assert request("move", dict(moved, rank=None)) == {"error": "invalid"}
+    print("PASS atomic drop, stale target, no silent edit")
     print("PASS concurrent creation, optimistic updates, dates and Unicode", flush=True)
 
     # The metadata added by the app or an agent must not make saved content uneditable.
@@ -85,6 +96,7 @@ with tempfile.TemporaryDirectory() as home, ExitStack() as stack, ThreadPoolExec
         assert len(incoming["text"].encode()) == 960
         active, = [r for r in request()["cards"] if r["id"] == queued["id"]]
         assert active["state"] == "started"
+        assert request("move", dict(active, stage=3)) == {"error": "busy"}
         if same:
             assert request("cancel", active)["card"]["state"] == "cancelled"
             try:

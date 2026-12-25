@@ -59,11 +59,50 @@ fn validate(c: &Value) -> Result<()> {
             a.iter()
                 .all(|s| s["text"].is_string() && s["done"].is_boolean())
         })
-        || c.to_string().len() > 65536
+        // Bound user content independently of the revision, rank and agent's receipt.
+        || ["title", "detail", "comments", "steps"].iter()
+            .map(|key| c[*key].to_string().len()).sum::<usize>() > 65536
     {
         return Err(INVALID);
     }
     Ok(())
+}
+
+// Two cards can share a rank after a status edit. Repeated midpoint insertions
+// can also exhaust the gap between two consecutive floats. Only in those cases
+// make space in this lane in the same transaction as the move. Keep the original
+// slot of the moving card free for Undo.
+fn space_before(tx: &Transaction, id: i64, stage: i64, before: i64) -> Result<(Vec<i64>, i64)> {
+    let mut stmt = tx
+        .prepare(
+            "SELECT id FROM kanban WHERE rev>0 AND json_extract(payload,'$.stage')=?
+        ORDER BY json_extract(payload,'$.rank'), id",
+        )
+        .map_err(|_| DB)?;
+    let order: Vec<i64> = stmt
+        .query_map([stage], |r| r.get(0))
+        .map_err(|_| DB)?
+        .collect::<rusqlite::Result<_>>()
+        .map_err(|_| DB)?;
+    let index = if before == 0 {
+        order.len()
+    } else {
+        order
+            .iter()
+            .position(|v| *v == before && *v != id)
+            .ok_or("changed")?
+    };
+    let mut update = tx
+        .prepare("UPDATE kanban SET payload=json_set(payload,'$.rank',?1),rev=rev+1 WHERE id=?2")
+        .map_err(|_| DB)?;
+    for (i, other) in order.iter().enumerate() {
+        if *other != id {
+            update
+                .execute(params![2 * i as i64, other])
+                .map_err(|_| DB)?;
+        }
+    }
+    Ok((order, 2 * index as i64 - 1))
 }
 
 fn change(tx: &Transaction, req: &Value) -> Result<(Value, Option<String>)> {
@@ -107,6 +146,7 @@ fn change(tx: &Transaction, req: &Value) -> Result<(Value, Option<String>)> {
         serde_json::from_str(&raw).map_err(|_| DB)?
     };
     let mut wake = None;
+    let mut normalized = None;
     let active = matches!(c["state"].as_str(), Some("queued" | "started"));
     if active && op != "cancel" {
         return Err("busy");
@@ -121,6 +161,29 @@ fn change(tx: &Transaction, req: &Value) -> Result<(Value, Option<String>)> {
             )
             .map_err(|_| DB)?;
             return Ok((json!({}), None));
+        }
+        "move" => {
+            let stage = input["stage"]
+                .as_i64()
+                .filter(|n| (0..4).contains(n))
+                .ok_or(INVALID)?;
+            let rank = input["rank"]
+                .as_f64()
+                .filter(|r| r.is_finite())
+                .ok_or(INVALID)?;
+            c["stage"] = json!(stage);
+            c["rank"] = json!(rank);
+            if let Some(anchor) = req.get("spaceBefore") {
+                let (order, position) =
+                    space_before(tx, id, stage, anchor.as_i64().ok_or(INVALID)?)?;
+                normalized = Some(order);
+                c["rank"] = json!(position);
+            }
+            tx.execute(
+                "UPDATE kanban SET payload=?, rev=rev+1 WHERE id=?",
+                params![c.to_string(), id],
+            )
+            .map_err(|_| DB)?;
         }
         "save" | "restore" => {
             validate(input)?;
@@ -187,7 +250,11 @@ fn change(tx: &Transaction, req: &Value) -> Result<(Value, Option<String>)> {
     }
     c["id"] = json!(id);
     c["rev"] = json!(rev + 1);
-    Ok((json!({"card":c}), wake))
+    let mut answer = json!({"card":c});
+    if let Some(order) = normalized {
+        answer["normalized"] = json!(order);
+    }
+    Ok((answer, wake))
 }
 
 pub fn cli(s: &mut Store) -> Result<()> {

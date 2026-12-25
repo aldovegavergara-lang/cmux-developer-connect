@@ -1,3 +1,22 @@
+# Telarmux 1.0.14 · Pruebas de resistencia
+
+Pruebas locales con datos sintéticos y directorios temporales en Apple Silicon, 24 de diciembre de 2026. El paquete firmado ocupó 17.236 KiB, igual que 1.0.13.
+
+- **Orden.** La prueba nativa reprodujo un fallo al soltar entre dos tarjetas con la misma posición. Ahora se separan las posiciones dentro de una transacción cuando falta espacio. Se verificaron deshacer, 125 movimientos seguidos entre dos posiciones, reapertura y recorrido de las cuatro columnas sin sesión. Soltar en el mismo lugar no escribe.
+- **Contenido.** La versión anterior aceptaba una tarjeta próxima al límite y luego podía rechazar su movimiento y restauración. Se limita a 64 KiB el contenido editable serializado de título, descripción, comentarios y subtareas. El número, la revisión, el vínculo y la respuesta del agente quedan fuera de esa cuenta. Se conservan los límites por campo. Se probó una nota con 65.490 barras en la aplicación.
+- **Concurrencia.** Pasaron diez rondas en bases nuevas. Cada ronda probó 96 altas en paralelo, 20 ediciones de la misma versión con una sola escritura aceptada, solicitudes simultáneas para un agente, cancelación, respuesta tardía, permisos, pausas y caducidad. SQLite pasó las comprobaciones de integridad.
+- **Actualización.** En una prueba aparte se abrieron 50 tarjetas de 1.0.13, se realizaron 1.000 cambios reproducibles con 1.0.14 y se volvió a leer el contenido con ambas versiones. Se comprobaron los valores en cada escritura, la integridad del archivo y que ninguna de esas acciones creara encargos.
+
+## Coste medido
+
+Con 500 tareas, el ejecutable local tardó 4,08 ms de mediana y 4,34 ms en el percentil 95 al mover una tarjeta. Leer la lista completa tomó 5,69 ms de mediana. Se incluyeron arranque, SQLite y JSON. Estas mediciones excluyen el dibujo de la interfaz. La base creció 136 KiB.
+
+Con una nota de 32.000 caracteres, la petición del banco de pruebas pasó de 32.319 bytes al guardar todo a 70 bytes al mover por referencia. La mediana sobre 60 operaciones de cada tipo fue de 4,58 y 4,28 ms respectivamente. La respuesta sigue devolviendo la tarjeta guardada. Estos bytes corresponden a comunicación local y no se cobran como tokens.
+
+La interfaz aislada en segundo plano con 30 terminales usó 76,61 MiB físicos y un 0,089 % de un núcleo en reposo. El eco de teclado tardó 3,90 ms de mediana. En la etapa con 30 procesos MCP inicializados el grupo completo sumó 181,15 MiB. Con el tablero abierto al final de las pruebas de terminales, la app sola usó 91,41 MiB y un 0,033 % de CPU. Se midieron intervalos de tres segundos, con otras pruebas en ejecución. La carga varía con el uso del Mac.
+
+La carga independiente de 1.200 encargos entre 30 agentes conservó 145 tokens estimados por intercambio de búsqueda, directorio, consulta y respuesta. La mediana fue 1,89 ms por encargo. En el caso de Codex CLI con proveedor de prueba local se verificó un solo turno por envío, sin el comentario privado. Se estimaron 90 tokens en el último mensaje, incluidos en los 4.858 de entrada e instrucciones. Herramientas aparte. No se midió facturación de proveedores.
+
 # Telarmux 1.0.13 · Kanban
 
 Pruebas del 24 de diciembre de 2026 en Apple Silicon. Se usaron datos sintéticos en directorios temporales. La instrumentación nativa se ejecutó en una compilación optimizada aislada y en segundo plano. Las cifras de CPU son porcentajes de un núcleo en intervalos de tres segundos. No miden el coste de un modelo remoto ni la CPU al generar salida continua.

@@ -12,7 +12,10 @@ let mux = bin.appendingPathComponent("tmux").path
 let helper = bin.appendingPathComponent("telar").path
 func quote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
-@discardableResult func run(_ exe: String, _ args: [String], input: Data? = nil) -> String? {
+@discardableResult func run(_ exe: String, _ args: [String]) -> String? {
+  runData(exe, args).map { String(decoding: $0, as: UTF8.self).trimmingCharacters(in: .newlines) }
+}
+func runData(_ exe: String, _ args: [String], input: Data? = nil) -> Data? {
   let p = Process()
   let pipe = Pipe()
   let done = DispatchSemaphore(value: 0)
@@ -34,7 +37,7 @@ func quote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: 
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
     done.wait()
     guard p.terminationStatus == 0 else { return nil }
-    return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .newlines)
+    return data
   } catch { return nil }
 }
 @discardableResult func tm(_ args: [String]) -> String? {
@@ -640,7 +643,7 @@ enum NameTarget: Hashable {
     Task {
       let (list, front) = await Task.detached {
         let panes = Pane.list()
-        let data = Data((run(helper, ["board", "list"]) ?? "[]").utf8)
+        let data = runData(helper, ["board", "list"]) ?? Data()
         return ((try? JSONDecoder().decode([Agent].self, from: data)) ?? [], panes)
       }.value
       if active == id && request == refreshID {

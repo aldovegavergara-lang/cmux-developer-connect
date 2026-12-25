@@ -55,7 +55,22 @@ with tempfile.TemporaryDirectory() as home:
     moves = []
     for i in range(100):
         card["stage"] = (card["stage"]+1) % 4
-        result, ms = call("save", card)
+        ref = {k: card[k] for k in ("id", "rev", "stage", "rank")}
+        result, ms = call("move", ref)
         card = result["card"]
         moves.append(ms)
     report("move100", moves, before)
+    card["comments"] = ["x"*32000]
+    card = call("save", card)[0]["card"]
+    for op in ("save", "move"):
+        before = cpu()
+        moves = []
+        for i in range(60):
+            card["stage"] = (card["stage"]+1) % 4
+            ref = {k: card[k] for k in ("id", "rev", "stage", "rank")} if op == "move" else card
+            result, ms = call(op, ref)
+            card = result["card"]
+            assert card["comments"] == ["x"*32000]
+            moves.append(ms)
+        print("request bytes", len(json.dumps(dict(op=op, card=ref)).encode()))
+        report(op+"60 large", moves, before)

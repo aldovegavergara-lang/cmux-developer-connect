@@ -40,15 +40,47 @@ struct BoardRequest: Encodable, Sendable {
   var card: BoardTask?
   var cap = ""
   var generation: Int?
+  var spaceBefore: Int?
+
+  // Moves, cancellations and handoffs operate on the stored version. Keep
+  // the description, subtasks and comments out of these process requests.
+  private enum CodingKeys: String, CodingKey { case op, card, cap, generation, spaceBefore }
+  private struct Reference: Encodable {
+    let id, rev, stage: Int
+    let rank: Double
+  }
+  func encode(to encoder: Encoder) throws {
+    var fields = encoder.container(keyedBy: CodingKeys.self)
+    try fields.encode(op, forKey: .op)
+    if let card {
+      if op == "save" || op == "restore" {
+        try fields.encode(card, forKey: .card)
+      } else {
+        try fields.encode(
+          Reference(id: card.id, rev: card.rev, stage: card.stage, rank: card.rank),
+          forKey: .card)
+      }
+    }
+    if op == "send" {
+      try fields.encode(cap, forKey: .cap)
+      try fields.encodeIfPresent(generation, forKey: .generation)
+    }
+    try fields.encodeIfPresent(spaceBefore, forKey: .spaceBefore)
+  }
   struct Response: Decodable, Sendable {
     var cards: [BoardTask]?
     var card: BoardTask?
+    var normalized: [Int]?
     var error: String?
   }
   func execute() -> Response {
-    guard let data = try? JSONEncoder().encode(self), data.count <= 131072,
-      let result = run(helper, ["board", "kanban"], input: data),
-      let response = try? JSONDecoder().decode(Response.self, from: Data(result.utf8))
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.withoutEscapingSlashes]
+    guard let data = try? encoder.encode(self), data.count <= 131072 else {
+      return Response(error: "invalid")
+    }
+    guard let result = runData(helper, ["board", "kanban"], input: data),
+      let response = try? JSONDecoder().decode(Response.self, from: result)
     else { return Response(error: "storage") }
     return response
   }
@@ -109,19 +141,35 @@ struct BoardRequest: Encodable, Sendable {
     guard !saving, draft == nil, (0...3).contains(stage),
       let row = cards.first(where: { $0.id == id }), !row.pending
     else { return false }
-    move(row, to: stage, before: before)
-    return true
+    return move(row, to: stage, before: before)
   }
-  func move(_ card: BoardTask, to stage: Int, before next: Int? = nil) {
-    guard !card.pending, next != card.id else { return }
+  @discardableResult func move(_ card: BoardTask, to stage: Int, before next: Int? = nil) -> Bool {
+    guard !saving, !card.pending, (0...3).contains(stage), next != card.id else { return false }
     let lane = cards.filter { $0.stage == stage && $0.id != card.id }
-    let i = lane.firstIndex { $0.id == next } ?? lane.count
+    let i: Int
+    if let next {
+      guard let index = lane.firstIndex(where: { $0.id == next }) else { return false }
+      i = index
+    } else {
+      i = lane.count
+    }
+    if stage == card.stage
+      && cards.lazy.filter({ $0.stage == stage }).prefix(while: { $0.id != card.id }).count == i
+    {
+      return false
+    }
     var row = card
     row.stage = stage
     let low = i == 0 ? (lane.first?.rank ?? 1) - 2 : lane[i - 1].rank
     let high = i == lane.count ? low + 2 : lane[i].rank
-    row.rank = (low + high) / 2
-    if row != card { commit(BoardRequest(op: "save", card: row)) }
+    let middle = low / 2 + high / 2
+    // Leave space between neighboring ranks. If there is none, let SQLite
+    // renumber just this lane before committing the move.
+    // Keep a small margin for JSON's decimal round trip.
+    let fits = high - low > 16 * max(low.ulp, high.ulp, Double.ulpOfOne) && middle.isFinite
+    row.rank = fits ? middle : 0
+    commit(BoardRequest(op: "move", card: row, spaceBefore: fits ? nil : (next ?? 0)))
+    return true
   }
   func commit(_ req: BoardRequest, reversing: Bool = false) {
     guard !saving, let input = req.card else { return }
@@ -148,12 +196,26 @@ struct BoardRequest: Encodable, Sendable {
       undo = nil
       if visible {
         var updated = cards.filter { $0.id != input.id }
+        // Mirror the committed rank changes. The old position remains
+        // available to undo this move even if the lane had tied ranks.
+        var previous = old
+        if let order = result.normalized {
+          let ranks = Dictionary(
+            uniqueKeysWithValues: order.enumerated().map { ($1, Double(2 * $0)) })
+          if let rank = ranks[input.id] { previous?.rank = rank }
+          for i in updated.indices {
+            if let rank = ranks[updated[i].id] {
+              updated[i].rank = rank
+              updated[i].rev += 1
+            }
+          }
+        }
         if let saved = result.card {
           updated.append(saved)
-          if !reversing && req.op == "save" {
-            if var prior = old {
+          if !reversing && (req.op == "save" || req.op == "move") {
+            if var prior = previous {
               prior.rev = saved.rev
-              undo = BoardRequest(op: "save", card: prior)
+              undo = BoardRequest(op: req.op, card: prior)
             } else {
               undo = BoardRequest(op: "delete", card: saved)
             }

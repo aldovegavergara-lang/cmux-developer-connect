@@ -21,7 +21,7 @@ if [[ ! -d "$kit" ]]; then
     tar -xzf "$file" -C "$work"
     cd "$work/ghostty-$rev"
     zig build -j5 -Demit-macos-app=false -Demit-xcframework=true -Dxcframework-target=native \
-        -Doptimize=ReleaseFast -Dsentry=false -Di18n=false -Dversion-string=1.3.2-dev+a53c76d >&2
+        -Doptimize=ReleaseSmall -Dsentry=false -Di18n=false -Dversion-string=1.3.2-dev+a53c76d >&2
     slice=macos/GhosttyKit.xcframework/macos-arm64
     mkdir "$work/kit"
     cp -R "$slice/Headers" "$slice/libghostty-internal.a" LICENSE "$work/kit/"

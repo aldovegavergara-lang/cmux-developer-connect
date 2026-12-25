@@ -52,13 +52,16 @@
           let point = NSPoint(x: x, y: y ?? content.bounds.height - 22)
           win.checkPointer = point
           let now = ProcessInfo.processInfo.systemUptime
+          let move = NSEvent.mouseEvent(with: .mouseMoved, location: point,
+            modifierFlags: [], timestamp: now, windowNumber: win.windowNumber,
+            context: nil, eventNumber: 2, clickCount: 0, pressure: 0)!
+          win.sendEvent(move)
           content.mouseEntered(with: NSEvent.enterExitEvent(with: .mouseEntered,
             location: point, modifierFlags: [], timestamp: now, windowNumber: win.windowNumber,
             context: nil, eventNumber: 1, trackingNumber: 0, userData: nil)!)
-          content.mouseMoved(with: NSEvent.mouseEvent(with: .mouseMoved, location: point,
-            modifierFlags: [], timestamp: now, windowNumber: win.windowNumber,
-            context: nil, eventNumber: 2, clickCount: 0, pressure: 0)!)
+          content.mouseMoved(with: move)
         }
+        win.acceptsMouseMovedEvents = true
         let initial = w.layout.tabs
         let projectID = w.layout.groups[0].id
         await clickControl(96, y: 30)
@@ -74,6 +77,7 @@
           pointAtControl(96, y: 30)
           await delay(210)
           await clickControl(96, y: 30)
+          for _ in 0..<20 where !(win.firstResponder is NSTextView) { await delay(20) }
           win.checkPointer = nil
           require(w.side && w.naming == .newSession(projectID) && win.firstResponder is NSTextView,
             "expanded New session opens the current project's editor, sidebar \(side)")

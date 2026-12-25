@@ -30,23 +30,25 @@ struct Glyph: View {
   }
 }
 
-// Keep the icon under the pointer. The label grows toward the tab strip.
+// Keep the icon under the pointer while the label expands inward.
 private struct ToolbarAction: View {
   let icon: String
   let title: String
   let shortcut: String
   let leading: Bool
+  let backdrop: Color
   let action: () -> Void
   @State private var hovering = false
   @State private var expanded = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   init(_ icon: String, _ title: String, _ shortcut: String = "", leading: Bool = false,
-    action: @escaping () -> Void) {
+    backdrop: Color = .clear, action: @escaping () -> Void) {
     self.icon = icon
     self.title = title
     self.shortcut = shortcut
     self.leading = leading
+    self.backdrop = backdrop
     self.action = action
   }
 
@@ -70,6 +72,7 @@ private struct ToolbarAction: View {
         if !leading { symbol }
       }
       .background(.primary.opacity(hovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 8))
+      .background(expanded ? backdrop : .clear, in: RoundedRectangle(cornerRadius: 8))
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -178,17 +181,8 @@ struct Sidebar: View {
         }
       }
       Spacer(minLength: 0)
-      HStack(spacing: 10) {
-        Button { w.newSession() } label: {
-          HStack {
-            Image(systemName: "plus")
-            Text(L("New session")).lineLimit(1)
-            Spacer(minLength: 0)
-            Text("⌘N").foregroundStyle(.secondary)
-          }.frame(height: 42).contentShape(Rectangle())
-        }.buttonStyle(.plain)
-        Glyph("folder.badge.plus", L("New group")) { w.beginName(.newGroup) }
-      }.padding(.leading, 16).padding(.trailing, 10)
+      Glyph("folder.badge.plus", L("New group")) { w.beginName(.newGroup) }
+        .padding(.trailing, 10).frame(maxWidth: .infinity, minHeight: 42, alignment: .trailing)
     }.frame(width: 218)
   }
   func suggestedName(_ base: String, _ existing: [String]) -> String {
@@ -476,7 +470,15 @@ struct MainView: View {
         if w.drawer {
           Directory(w: w)
         }
-      }.padding(.horizontal, 8).padding(.bottom, 8)
+      }
+      // The rail is only 44 points wide. Keep the whole expanded button clickable
+      // above the terminal without resizing the rail or the underlying shell.
+      .overlay(alignment: .bottomLeading) {
+        ToolbarAction("plus", L("New session"), "⌘N", leading: true,
+          backdrop: Color(rgb: w.layout.theme.chrome)) { w.newSession() }
+          .padding(.leading, 7).padding(.bottom, 6)
+      }
+      .padding(.horizontal, 8).padding(.bottom, 8)
     }.background(Color(rgb: w.layout.theme.chrome))
       .foregroundStyle(Color(rgb: w.layout.theme.foreground), Color(rgb: w.layout.theme.muted))
       .overlayPreferenceValue(TitleAnchor.self) { item in

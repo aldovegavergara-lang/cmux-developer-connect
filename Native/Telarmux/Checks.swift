@@ -52,13 +52,14 @@
         for width in [CGFloat(1140), 840] {
           win.setContentSize(NSSize(width: width, height: 465))
           await delay(300)
-          await clickTitleBar(width - 119)
+          // The search icon borders the tabs. The other five controls stay to its right.
+          await clickTitleBar(width - 205)
           require(w.finding && win.firstResponder is NSTextView, "search by title bar click at \(width)")
           type("\u{1b}")
           await delay(180)
-          await clickTitleBar(width - 59)
+          await clickTitleBar(width - 64)
           require(w.drawer, "open collaboration from title bar at \(width)")
-          await clickTitleBar(width - 59)
+          await clickTitleBar(width - 64)
           require(!w.drawer && w.terminal.bounds.height >= 410, "close collaboration at \(width)")
         }
         win.setContentSize(size)

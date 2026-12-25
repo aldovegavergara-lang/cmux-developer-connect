@@ -239,58 +239,117 @@ struct Sidebar: View {
 }
 struct FinderView: View {
   @ObservedObject var w: Workspace
-  @State var q = ""
-  @State var index = 0
-  @State var hits = [Hit]()
-  func step(_ n: Int) { if !hits.isEmpty { index = (index + n + hits.count) % hits.count } }
+  @State private var q = ""
+  @State private var index = 0
+  @State private var hits = [Hit]()
+  @State private var loaded: String?
+  private var query: String { q.trimmingCharacters(in: .whitespacesAndNewlines) }
+  private var ready: Bool { loaded == query }
+
+  private func step(_ n: Int) {
+    if ready && !hits.isEmpty { index = (index + n + hits.count) % hits.count }
+  }
+
+  private func matched(_ value: String) -> Text {
+    guard !query.isEmpty,
+      let range = value.range(of: query, options: [.caseInsensitive, .diacriticInsensitive])
+    else { return Text(verbatim: value) }
+    var result = AttributedString(value[..<range.lowerBound])
+    var mark = AttributedString(value[range])
+    mark.foregroundColor = w.layout.theme.accent
+    mark.inlinePresentationIntent = .stronglyEmphasized
+    result += mark
+    result += AttributedString(value[range.upperBound...])
+    return Text(result)
+  }
+
+  private func row(_ h: Hit, _ i: Int) -> some View {
+    Button { if ready { w.jump(h) } } label: {
+      HStack(spacing: 10) {
+        Image(systemName: h.text.isEmpty ? "terminal" : "text.alignleft")
+          .frame(width: 18).foregroundStyle(index == i ? w.layout.theme.accent : .secondary)
+        VStack(alignment: .leading, spacing: 3) {
+          if h.text.isEmpty {
+            matched(h.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+          } else {
+            matched(h.text.trimmingCharacters(in: .whitespaces))
+              .font(.system(size: 12, design: .monospaced)).lineLimit(2)
+            Text(verbatim: h.name).font(.caption).foregroundStyle(.secondary)
+              .lineLimit(1).truncationMode(.middle)
+          }
+        }
+        Spacer(minLength: 4)
+        if index == i { Image(systemName: "return").foregroundStyle(.secondary) }
+      }.padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        .background(index == i ? w.layout.theme.accent.opacity(0.14) : .clear,
+          in: RoundedRectangle(cornerRadius: 8))
+    }.buttonStyle(.plain).help(h.name)
+  }
+
   var body: some View {
     VStack(spacing: 0) {
-      HStack {
-        Image(systemName: "magnifyingglass")
+      HStack(spacing: 10) {
+        Image(systemName: "magnifyingglass").foregroundStyle(w.layout.theme.accent)
         FocusedInput(query: $q, move: step) {
-          if hits.indices.contains(index) { w.jump(hits[index]) }
-        }
-        .frame(height: 21)
-        Glyph("xmark", L("Close")) { w.focus() }
-      }.padding(12)
-      Divider().opacity(0.22)
-      ScrollViewReader { reader in
-        ScrollView {
-          VStack(spacing: 2) {
-            ForEach(Array(hits.enumerated()), id: \.element.id) { i, h in
-              Button {
-                w.jump(h)
-              } label: {
-                VStack(alignment: .leading, spacing: 3) {
-                  Text(h.name).foregroundStyle(h.text.isEmpty ? .primary : .secondary).lineLimit(1)
-                  if !h.text.isEmpty {
-                    Text(h.text).font(.system(size: 12, design: .monospaced)).lineLimit(2)
-                  }
-                }.padding(9).frame(maxWidth: .infinity, alignment: .leading).background(
-                  index == i ? w.layout.theme.accent.opacity(0.19) : .clear, in: RoundedRectangle(cornerRadius: 6))
-              }.buttonStyle(.plain).id(h.id)
-            }
-            if hits.isEmpty { Text(L("Empty")).foregroundStyle(.secondary).padding() }
-          }.padding(5)
-        }.onChange(of: index) { _, i in if hits.indices.contains(i) { reader.scrollTo(hits[i].id) }
-        }
-      }.frame(height: 290)
-    }.frame(width: 530).background(Color(rgb: w.layout.theme.chrome), in: RoundedRectangle(cornerRadius: 12))
-      .overlay(RoundedRectangle(cornerRadius: 12).stroke(.primary.opacity(0.12))).shadow(
-        radius: 22, y: 12
-      )
-      .task(id: q) {
-        let text = q.trimmingCharacters(in: .whitespacesAndNewlines)
-        let layout = w.layout
-        hits = []
-        index = 0
+          if ready && hits.indices.contains(index) { w.jump(hits[index]) }
+        }.frame(height: 22)
+        Button("esc") { w.dismissSearch() }
+          .font(.caption).foregroundStyle(.secondary).buttonStyle(.plain)
+          .padding(.horizontal, 6).padding(.vertical, 3)
+          .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 5))
+          .help(L("Close")).accessibilityLabel(L("Close"))
+      }.padding(.horizontal, 16).frame(height: 48)
+      Divider().opacity(0.4)
+      if ready && hits.isEmpty {
+        Label(L("Empty"), systemImage: "magnifyingglass").foregroundStyle(.secondary)
+          .frame(height: 76)
+      } else {
+        ScrollViewReader { reader in
+          ScrollView {
+            LazyVStack(alignment: .leading, spacing: 2) {
+              let firstLine = hits.first { !$0.text.isEmpty }?.id
+              ForEach(Array(hits.enumerated()), id: \.element.id) { i, hit in
+                if i == 0 || hit.id == firstLine {
+                  Text(hit.text.isEmpty ? L("Sessions") : L("History"))
+                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    .padding(.leading, 10).padding(.top, 6).padding(.bottom, 2)
+                }
+                row(hit, i).id(hit.id)
+              }
+            }.padding(7)
+          }.onChange(of: index) { _, i in
+            if hits.indices.contains(i) { reader.scrollTo(hits[i].id) }
+          }.onChange(of: loaded) { _, _ in
+            if let first = hits.first { reader.scrollTo(first.id) }
+          }
+        }.frame(height: listHeight).opacity(ready ? 1 : 0.45)
+      }
+    }.frame(width: 548)
+      .background(Color(rgb: w.layout.theme.chrome), in: RoundedRectangle(cornerRadius: 14))
+      .overlay(RoundedRectangle(cornerRadius: 14).stroke(.primary.opacity(0.13)))
+      .shadow(color: .black.opacity(0.26), radius: 20, y: 10)
+      .task(id: query) {
+        let text = query
         if !text.isEmpty { try? await Task.sleep(for: .milliseconds(80)) }
         guard !Task.isCancelled else { return }
+        let layout = w.layout
         let job = Task.detached { search(layout, text) }
         let result = await withTaskCancellationHandler(
           operation: { await job.value }, onCancel: { job.cancel() })
-        if !Task.isCancelled { hits = result }
+        guard !Task.isCancelled else { return }
+        index = 0
+        hits = result
+        loaded = text
       }
+  }
+
+  private var listHeight: CGFloat {
+    if hits.isEmpty { return 76 }
+    let sessions = hits.prefix(while: { $0.text.isEmpty }).count
+    let lines = hits.count - sessions
+    let headers = sessions > 0 && lines > 0 ? 2 : 1
+    return CGFloat(min(322, 15 + headers * 26 + sessions * 35 + lines * 56))
   }
 }
 struct ThemeTile: View {
@@ -413,8 +472,8 @@ struct MainView: View {
       .overlay(alignment: .top) {
         if w.finding {
           ZStack(alignment: .top) {
-            Color.black.opacity(0.17).onTapGesture { w.focus() }
-            FinderView(w: w).padding(.top, 12)
+            Color.black.opacity(0.26).onTapGesture { w.dismissSearch() }
+            FinderView(w: w).padding(.top, 6)
           }
         }
       }.ignoresSafeArea().tint(w.layout.theme.accent)

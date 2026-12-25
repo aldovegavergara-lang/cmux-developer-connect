@@ -171,7 +171,7 @@ func search(_ layout: Layout, _ query: String) -> [Hit] {
       for tab in s.tabs {
         let name = [group.name, s.name, tab.title(activeTitles[tab.id])].joined(separator: "  ›  ")
         titles[tab.id] = name
-        if query.isEmpty || name.localizedCaseInsensitiveContains(query) {
+        if query.isEmpty || name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
           hits.append(Hit(tab: tab.id, name: name, pane: "", text: "", line: 0))
         }
       }
@@ -200,9 +200,9 @@ func search(_ layout: Layout, _ query: String) -> [Hit] {
       var offset = 0
       while end > 0 && hits.count < 120 && !Task.isCancelled {
         let found = buffer.range(
-          of: query, options: [.backwards, .caseInsensitive],
+          of: query, options: [.backwards, .caseInsensitive, .diacriticInsensitive],
           range: NSRange(location: 0, length: end))
-        if found.location == NSNotFound { break }
+        if found.location == NSNotFound || found.length == 0 { break }
         var begin = 0
         var finish = 0
         buffer.getLineStart(&begin, end: nil, contentsEnd: &finish, for: found)
@@ -540,6 +540,11 @@ enum NameTarget: Hashable {
     store()
     focus()
     refresh()
+  }
+  func dismissSearch() {
+    finding = false
+    if showingBoard { terminal.window?.makeFirstResponder(nil) }
+    else { terminal.window?.makeFirstResponder(terminal) }
   }
   func focus() {
     if showingBoard {

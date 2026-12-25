@@ -163,3 +163,5 @@ Receiver setup|For automatic text replies, dedicate this terminal to one command
 Model placeholder|provider/model|proveedor/modelo|anbieter/modell|fournisseur/modèle|プロバイダー/モデル|공급자/모델|提供商/模型|供應商/模型|المزوّد/النموذج
 Sessions only|Show sessions only|Mostrar solo sesiones|Nur Sitzungen anzeigen|Afficher uniquement les sessions|セッションのみを表示|세션만 보기|仅显示会话|僅顯示工作階段|إظهار الجلسات فقط
 Restore window|Restore window|Restaurar ventana|Fenster wiederherstellen|Restaurer la fenêtre|ウインドウを復元|창 복원|恢复窗口|還原視窗|استعادة النافذة
+Sessions|Sessions|Sesiones|Sitzungen|Sessions|セッション|세션|会话|工作階段|الجلسات
+History|Terminal history|Historial de terminal|Terminalverlauf|Historique du terminal|ターミナル履歴|터미널 기록|终端历史记录|終端機歷史記錄|سجل الطرفية

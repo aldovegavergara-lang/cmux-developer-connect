@@ -217,7 +217,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       if let self, (w.finding || w.naming != nil), event.keyCode == 53,
         (self.window.firstResponder as? NSTextView)?.hasMarkedText() != true
       {
-        w.focus()
+        if w.finding { w.dismissSearch() } else { w.focus() }
         return nil
       }
       return event

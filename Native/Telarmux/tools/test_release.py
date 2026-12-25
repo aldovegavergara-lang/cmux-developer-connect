@@ -1,10 +1,12 @@
 """Regression checks for the same scanner used by the build and disk image."""
+import plistlib
 import runpy
 import tempfile
 import unittest
 from pathlib import Path
 
-check = runpy.run_path(str(Path(__file__).with_name("check-release.py")))["check"]
+scanner = runpy.run_path(str(Path(__file__).with_name("check-release.py")))
+check = scanner["check"]
 
 
 class ReleaseTests(unittest.TestCase):
@@ -22,6 +24,41 @@ class ReleaseTests(unittest.TestCase):
             root = Path(tmp)
             (root / "font").write_bytes(b"dev-sentry\0dev-opentelemetry\0md-google_analytics")
             check(root)
+
+    def test_private_artifacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("Profile.KEY", "client.pem", "identity.P12", "a.provisionprofile",
+                         "AUTH.JSON", "layout.JSON", "memory.db-journal", "memory.SQLITE3-WAL",
+                         "database.sqlite-journal", "client.mobileprovision", "data.PFX"):
+                path = root / name
+                path.touch()
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    check(root)
+                path.unlink()
+
+    def test_distribution_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp)
+            info = app / "Contents/Info.plist"
+            info.parent.mkdir()
+            valid = dict(Profile="local", CFBundleIdentifier="cl.telarmux.local", TelarmuxBuild="release")
+            for change in (dict(Profile="other"), dict(CFBundleIdentifier="example"),
+                           dict(TelarmuxBuild="check"), dict(TelarmuxBuild="")):
+                info.write_bytes(plistlib.dumps({**valid, **change}))
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    scanner["distribution"](app, "local")
+            info.write_bytes(plistlib.dumps(valid))
+            scanner["distribution"](app, "local")
+
+    def test_release_symlinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Applications").symlink_to("/Applications")
+            check(root)
+            (root / "other").symlink_to(root / "missing")
+            with self.assertRaises(ValueError):
+                check(root)
 
     def test_reject_user_state(self):
         with tempfile.TemporaryDirectory() as tmp:

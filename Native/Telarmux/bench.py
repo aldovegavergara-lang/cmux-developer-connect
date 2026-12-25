@@ -37,6 +37,7 @@ with tempfile.TemporaryDirectory() as tmp:
             if line.strip()=="CHECK done":done=True
             print(line.strip(),flush=True)
             if "CHECK attached" in line:
+                assert not (home/"Library/Application Support/Telarmux/terminal.conf").exists(), "unexpected terminal configuration file"
                 print("attached ms",round((time.monotonic()-start)*1000))
             if "CHECK a new shell keeps the default tab name" in line:
                 elapsed=time.monotonic()-start

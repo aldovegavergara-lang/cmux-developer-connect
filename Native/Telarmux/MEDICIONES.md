@@ -1,3 +1,29 @@
+# Telarmux 1.1.2 · Interfaz y navegación
+
+El 25 de diciembre de 2026 se ejecutaron dos pasadas con compilaciones optimizadas de prueba, un directorio personal temporal y un servidor privado de tmux. La segunda utilizó el ejecutable de memoria recién compilado para la entrega. Las capturas de la [guía](README.md) contienen datos de ejemplo.
+
+## Casos reproducidos
+
+- Antes del cambio, cerrar la búsqueda con Esc dejaba Kanban y regresaba a la terminal. Después, Esc conserva tanto el tablero como la ficha sin guardar. Al buscar desde la terminal vuelve el foco al teclado y se conserva el cliente de tmux.
+- Se verificaron búsquedas sin acentos en nombres y líneas de terminal. Al pulsar Enter se abrió la sesión solicitada o se seleccionó la línea en tmux. La escritura de una búsqueda quedó fuera de la consola.
+- Antes, Terminal 1 y Terminal 12 mostraban T1. Ahora se distinguen como T1 y T12. Se comprobó el clic en la tira desde otra aplicación, el descarte de eventos vencidos y la vuelta al panel dividido correcto.
+- Se hicieron 125 movimientos consecutivos de tarjetas y se comprobó el orden después de reabrir Kanban. Se probaron tareas sin sesión, cancelaciones, cola, respuestas tardías, reinicio del proceso y pérdida del servidor.
+- Pasaron nueve pruebas de integración de Rust y los escenarios de avisos, actividad y receptores. Se utilizó el CLI real de Codex con un proveedor local de prueba. Los casos de receptores dedicados usaron clientes simulados. Estas pruebas de interfaz no estiman la facturación de modelos.
+- Se revisaron 11 capturas de ventanas nativas. La galería se probó a 500, 820 y 1.440 píxeles de ancho, con navegación, ampliación y cierre. Para revisar los enlaces e imágenes ejecuta `python3 Native/Telarmux/check_guide.py` desde la raíz del repositorio.
+
+## Rendimiento con 30 terminales
+
+| Medición | Primera pasada | Segunda pasada |
+| --- | ---: | ---: |
+| Búsqueda, mediana | 12,86 ms | 12,71 ms |
+| Búsqueda, percentil 95 | 17,58 ms | 19,06 ms |
+| Pulsación a eco, mediana | 3,90 ms | 3,85 ms |
+| Huella de la aplicación | 60,11 MiB | 60,14 MiB |
+| Huella de los 63 procesos | 165,97 MiB | 165,55 MiB |
+| CPU conjunta en reposo | 0,412 % | 0,038 % |
+
+La latencia de búsqueda mide la consulta local. La interfaz espera 80 ms al escribir para evitar búsquedas intermedias. Las muestras de CPU duran tres segundos y se expresan como porcentaje de un núcleo. El grupo suma la aplicación, 30 shells, 30 transportes MCP, el cliente y el servidor tmux. La aplicación ocupa 17.472 KiB en disco. Las capturas se guardan en la documentación, fuera del ejecutable. Los ensayos de una y dos horas que siguen corresponden a versiones anteriores.
+
 # Telarmux 1.1.1 · Solo sesiones
 
 El 25 de diciembre de 2026 se probó la tira de 54 puntos con la terminal oculta. Un clic de prueba de AppKit en una aplicación inactiva abrió el panel dividido correcto. Un aviso vencido no cambió la selección. Las pruebas de restauración conservaron el cliente de tmux, la geometría y la preferencia de barra reducida. Se verificaron los temas claro y oscuro. Las dos muestras breves en reposo con dos sesiones dieron 0,075 % y 0,092 % de un núcleo.

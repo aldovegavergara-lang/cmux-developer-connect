@@ -14,17 +14,16 @@ trap 'rm -rf "$stage"' EXIT
 mkdir -p "$dest"
 ditto "$app" "$stage/Telarmux.app"
 ln -s /Applications "$stage/Applications"
-cp README.md "$stage/Guia.md"
-cp README.md "$dest/Guia.md"
 for folder in "$stage" "$dest"; do
-  mkdir -p "$folder/tools/opencode"
+  cp README.md "$folder/Guia.md"
+  sed 's|(README.md)|(Guia.md)|g' REFERENCIA.md > "$folder/REFERENCIA.md"
+  cp SEGURIDAD.md "$folder/"
+  sed 's@(README.md)@(Guia.md)@g' MEDICIONES.md > "$folder/MEDICIONES.md"
+  mkdir -p "$folder/guia" "$folder/tools/opencode"
+  cp guia/*.png guia/index.html "$folder/guia/"
   cp tools/opencode/tui.ts "$folder/tools/opencode/"
   cp tools/subagents.json tools/connect-activity.py "$folder/tools/"
 done
-cp MEDICIONES.md "$dest/Mediciones.md"
-cp MEDICIONES.md "$stage/MEDICIONES.md"
-cp SEGURIDAD.md "$stage/Seguridad.md"
-cp SEGURIDAD.md "$dest/Seguridad.md"
 name=Telarmux-1.1.2-arm64.dmg
 hdiutil create -quiet -volname Telarmux -fs HFS+ -srcfolder "$stage" -format UDZO "$dest/$name"
 hdiutil verify "$dest/$name" | tail -1

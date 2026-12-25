@@ -7,6 +7,8 @@ No es una versión oficial de Manaflow. Base upstream:
 
 [English](README.md) · [Documentación original](README.upstream.md)
 
+[Telarmux para Mac · guía visual de terminales, Kanban y agentes](Native/Telarmux/README.md)
+
 ## Cambios de este fork
 
 - Oculta y bloquea el login de cmux y las funciones Cloud/Pro que dependen de esa

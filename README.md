@@ -7,6 +7,8 @@ It is not an official Manaflow release. Upstream base:
 
 [Español](README.es.md) · [Upstream documentation](README.upstream.md)
 
+[Telarmux for Mac · visual guide in Spanish](Native/Telarmux/README.md)
+
 ## What this fork changes
 
 - Hides and blocks cmux account sign-in and account-dependent Cloud/Pro features.

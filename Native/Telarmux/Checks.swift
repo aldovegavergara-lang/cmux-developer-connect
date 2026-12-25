@@ -71,6 +71,20 @@
             context: nil, eventNumber: 1, trackingNumber: 0, userData: nil)!)
           content.mouseMoved(with: move)
         }
+        // AppKit ignores hover tracking outside the window under the physical
+        // pointer, even when the synthetic event has the correct window number.
+        // Move only this test window, never the user's pointer.
+        @MainActor func positionForHover() {
+          let mouse = NSEvent.mouseLocation
+          guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) else { return }
+          let visible = screen.visibleFrame
+          let size = win.frame.size
+          win.setFrameOrigin(NSPoint(
+            x: max(visible.minX, min(mouse.x - size.width / 2, visible.maxX - size.width)),
+            y: max(visible.minY, min(mouse.y - size.height / 2, visible.maxY - size.height))))
+        }
+        positionForHover()
+        await delay(120)
         win.acceptsMouseMovedEvents = true
         let initial = w.layout.tabs
         let projectID = w.layout.groups[0].id
@@ -109,6 +123,7 @@
         let size = content.bounds.size
         for width in [CGFloat(1140), 840] {
           win.setContentSize(NSSize(width: width, height: 465))
+          positionForHover()
           await delay(300)
           checkTitleRow()
           // The search icon borders the tabs. The other four controls stay to its right.

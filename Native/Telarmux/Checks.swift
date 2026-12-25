@@ -32,6 +32,50 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_INBOX"] == "1" {
+        Alerts.shared.enable(false)
+        let startPane = Pane.list().first!
+        let a = tm(["split-window","-dhP","-F","#{pane_id}"])!
+        let b = tm(["split-window","-dvP","-F","#{pane_id}"])!
+        let c = tm(["split-window","-dvP","-F","#{pane_id}","-t",a])!
+        @MainActor func signal(_ id:String, _ kind:String, _ when:Int) {
+          tm(["set-option","-p","-t",id,"@telar-event","\(kind):\(when)000000"])
+        }
+        signal(startPane.id,"working",1)
+        signal(a,"question",2)
+        signal(b,"permission",4)
+        signal(c,"permission",3)
+        w.refresh()
+        await delay(250)
+        let jump = NSApp.mainMenu?.items.flatMap { $0.submenu?.items ?? [] }
+          .first { $0.keyEquivalent == "j" && $0.keyEquivalentModifierMask == .command }
+        @MainActor func next(_ target:String, _ label:String) async {
+          if let jump { NSApp.sendAction(jump.action!, to: jump.target, from: jump) }
+          await delay(180)
+          require(Pane.list().first(where: { $0.active })?.id == target, label)
+        }
+        w.openBoard()
+        await next(c,"Command-J reaches oldest permission with system alerts disabled")
+        require(!w.showingBoard,"inbox leaves Kanban for the terminal")
+        await next(b,"cycles through permissions without requiring a reply")
+        await next(a,"cycles to the pending question")
+        signal(c,"idle",5)
+        signal(b,"working",6)
+        signal(a,"done",7)
+        await next(a,"completion opens original split")
+        tm(["select-pane","-t",startPane.id])
+        await next(startPane.id,"read completion is skipped")
+        signal(a,"done",8)
+        await next(a,"new completion is actionable again")
+        signal(c,"question",9)
+        w.refresh()
+        await delay(150)
+        tm(["kill-pane","-t",c])
+        await next(a,"closed pane ignored")
+        record("done")
+        NSApp.terminate(nil)
+        return
+      }
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_BOARD"] == "1" {
         let b = w.board
         w.openBoard()

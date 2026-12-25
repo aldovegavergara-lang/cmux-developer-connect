@@ -246,6 +246,9 @@ pub fn run(s: &mut Store) -> Result<()> {
         .args(["-c","features.multi_agent=false","-c","features.multi_agent_v2=false","-c","features.goals=false","-c","features.image_generation=false","-c","features.view_image=false"])
         .arg("-c").arg(format!("mcp_servers.telarmux.command={}",json!(exe)))
         .args(["-c",r#"mcp_servers.telarmux.args=["mcp"]"#,"-c",r#"mcp_servers.telarmux.env_vars=["TMUX","TMUX_PANE","TELARMUX_PROFILE","CMUX_SURFACE_ID","CMUX_WORKSPACE_ID","HOME"]"#])
+        // Only this launch and the local peer tool. During an incoming turn,
+        // board::authorize rejects model calls under the adapter lock.
+        .args(["-c", r#"mcp_servers.telarmux.tools.peer.approval_mode="approve""#])
         .args(isolate)
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|_|"codex_missing")?;
     let mut endpoint = Endpoint { dir, server };

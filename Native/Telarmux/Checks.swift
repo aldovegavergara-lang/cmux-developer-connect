@@ -68,6 +68,29 @@
         require(w.active == target && !w.finding, "accent-insensitive search goes to the right session")
         require(client != nil && client == tm(["list-clients", "-F", "#{client_pid}"]),
           "returning from search preserves the attached tmux client")
+        w.openBoard()
+        await delay(180)
+        w.board.add(0)
+        await delay(180)
+        await searchFromMenu()
+        type("\u{1b}")
+        await delay(180)
+        require(w.showingBoard && w.board.draft != nil && !w.finding,
+          "Escape in search preserves the unsaved task")
+        w.board.draft = nil
+        w.focus()
+        type("printf 'catálogo_%s\\n' pruebas\r")
+        await delay(180)
+        await searchFromMenu()
+        type("CATALOGO_pruebas")
+        await delay(280)
+        type("\r")
+        await delay(220)
+        require(!w.finding && tm(["display-message", "-p", "#{pane_in_mode}"]) == "1",
+          "matching ignores accents and case in the transcript")
+        tm(["send-keys", "-X", "cancel"])
+        require(SessionIcons.initials("Terminal 1") != SessionIcons.initials("Terminal 12"),
+          "compact sessions retain the two-digit session number")
         record("done")
         NSApp.terminate(nil)
         return

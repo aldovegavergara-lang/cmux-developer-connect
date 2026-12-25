@@ -136,6 +136,9 @@ import GhosttyKit
       return ghostty_surface_new(app, &opt)
     }
     resize()
+    // Ghostty starts a display link even when the surface is born hidden.
+    // In that case wake() skipped the idle timer and there is no hide event.
+    idle.schedule(deadline: .now() + 0.45)
     window?.makeFirstResponder(self)
   }
   func setScheme(light: Bool) {

@@ -32,6 +32,23 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_ENDURANCE"] == "1" {
+        guard socketName.hasPrefix("telarmux-telarcheck-"), w.layout.tabs.count == 1 else { exit(2) }
+        for i in 2...30 {
+          let space = Space(name: "QA \(i)")
+          guard w.ensure(space.tabs[0].id) else { exit(2) }
+          w.layout.groups[0].spaces.append(space)
+        }
+        w.store()
+        w.refresh()
+        for i in 1...400 {
+          await delay(20_000)
+          w.select(w.layout.tabs[i % 30].id)
+          if !w.error.isEmpty { exit(2) }
+        }
+        NSApp.terminate(nil)
+        return
+      }
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_RESTART"] == "1" {
         if w.layout.tabs.count == 1 { w.addSpace(0, "QA") }
         await delay(350)

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Telarmux · Visual guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(14px,3vw,42px);max-width:1480px;background:#101113;color:#ebebef;font:15px/1.55 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+header,footer,.controls,nav button,.legend{display:flex;align-items:center;gap:10px}
+header,footer,.legend{justify-content:space-between}header{border-bottom:1px solid #303136;padding-bottom:20px}
+strong{font-size:19px;letter-spacing:-.4px}strong span{font:700 17px ui-monospace,monospace;background:#ff9864;color:#18181b;padding:4px 6px;border-radius:7px;margin-right:9px}
+small,footer,nav span{color:#a8a8b2;font-size:13px}main{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(20px,3vw,60px);margin:27px 0}
+button{font:inherit;cursor:pointer;display:block;color:inherit;border:0;border-radius:9px;background:transparent}button:hover{background:#292a30}button:focus-visible{outline:2px solid #ff9864;outline-offset:2px}
+nav button{width:100%;font-size:14px;text-align:left;padding:9px 12px;margin:2px 0}nav span{font:12px ui-monospace,monospace}
+nav button[aria-current=true]{background:#382821;color:#ffab7f;font-weight:600}nav button[aria-current=true] span{color:inherit}
+h1{font-size:clamp(23px,2.8vw,38px);font-weight:620;line-height:1.15;letter-spacing:-.8px;margin:13px 0}
+p{margin:0;color:#c7c8cf;max-width:78ch}section{min-width:0}.legend{font-size:12px;color:#ffab7f;letter-spacing:.06em;font-weight:600}
+.controls button,#close{background:#23252b;min-width:36px;min-height:34px;padding:5px 10px}.controls button:hover,#close:hover{background:#393b42}
+#open{width:100%;padding:0;margin-top:20px;background:#1a1c21;border-radius:14px;overflow:hidden;box-shadow:0 12px 40px #0003;cursor:zoom-in}
+#photo{width:100%;height:auto;display:block}.small #photo{width:auto;max-width:90%;max-height:60vh;margin:32px auto}.small{border:1px solid #303238}
+footer{border-top:1px solid #303136;padding-top:14px;flex-wrap:wrap}dialog{padding:0;border:0;background:#111216;max-width:98vw;max-height:98vh;overflow:auto;border-radius:10px}dialog::backdrop{background:#000c}
+#large{display:block;width:auto;max-height:none}#close{position:fixed;top:14px;right:18px;box-shadow:0 2px 12px #0008;z-index:1}
+@media(max-width:810px){main{display:block;margin:15px 0}nav{display:flex;overflow-x:auto;gap:5px;margin-bottom:18px;padding:3px}nav button{flex-shrink:0;white-space:nowrap;width:auto;padding:8px}nav span{display:none}header{padding-bottom:14px}.controls{gap:5px}footer{font-size:12px}}
+</style>
+</head>
+<body>
+<header><strong><span>›_</span>Telarmux</strong><small>Visual guide · 1.1.5</small></header>
+<main>
+<nav aria-label="Screenshots"></nav>
+<section aria-live="polite" aria-atomic="true">
+<div class="legend"><span id="count"></span><div class="controls">
+<button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button></div></div>
+<h1></h1><p id="description"></p>
+<button id="open" aria-label="Enlarge screenshot"><img id="photo" alt=""></button>
+</section>
+</main>
+<footer><span>Native windows with sample sessions and data.</span><span>← → to navigate · Click to enlarge · Esc to close</span></footer>
+<dialog aria-label="Expanded screenshot"><button id="close">Close ×</button><img id="large" alt=""></dialog>
+<script>
+const slides=[
+ ["terminal.png","Terminal","Keep the terminal in focus","Hover over an icon to reveal its action and shortcut. Use ⌘T for a tab or ⌘D for a side-by-side split."],
+ ["session.png","New session","Name a session in place","Press ⌘N or click + at the bottom left. Right-click + to choose another project. Return creates the session at the top of its group. Esc cancels."],
+ ["search.png","Search","Find a session or a line of output","⌘K finds Inventory and a matching line of terminal history. Use the arrow keys and Return. Press q to leave tmux copy mode."],
+ ["compact.png","Compact sidebar","Make room for more output","⌘B turns names into initials. Status badges stay visible. Hover over an icon for the session name and state."],
+ ["strip.png","Session strip","Monitor work from another app","Choose Window → Show sessions only. Drag the handle to move the strip or click an initial to return to a session."],
+ ["inbox.png","Attention","Answer a request in its original pane","⌘J prioritizes permission requests and questions. Opening a request leaves the decision to you."],
+ ["agents.png","Collaboration","See who helped this pane","⇧⌘M shows the active terminal. In this example Catalog QA contacted Payments twice. Sample lifecycle events show two nested reviewers."],
+ ["kanban.png","Kanban","Keep personal and delegated work together","Create a standalone task or link a pane. Sending work to an agent requires a separate action. Check the result before moving it to Done."],
+ ["task.png","New task","Start with a title","Save with ⌘S. No session is selected by default. Add dates, steps or a description whenever you need them."],
+ ["small.png","Small window","Keep all four columns visible","At 840 × 465 the sidebar collapses to make room. ⌘B restores the full list and focuses the terminal."],
+ ["light.png","Appearance","Change the app and terminal together","Open Settings with ⌘, or the gear at the bottom left. Daylight updates the terminal palette and window together."]
+];
+const el=q=>document.querySelector(q),nav=el("nav"),photo=el("#photo"),zoom=el("dialog");
+let current=0;
+const number=i=>String(i+1).padStart(2,"0");
+slides.forEach(([,label],i)=>{
+ const b=document.createElement("button"),n=document.createElement("span");
+ n.textContent=number(i);b.append(n,label);b.onclick=()=>select(i);nav.append(b);
+});
+function select(i){
+ current=(i+slides.length)%slides.length;
+ const [src,label,title,description]=slides[current];
+ el("h1").textContent=title;el("#description").textContent=description;
+ el("#count").textContent=number(current)+" / "+slides.length;
+ photo.src=src;photo.alt=label+" · "+title;
+ el("#open").classList.toggle("small",current===4);
+ Array.from(nav.children).forEach((b,j)=>b.setAttribute("aria-current",String(j===current)));
+ if(nav.scrollWidth>nav.clientWidth)nav.children[current].scrollIntoView({inline:"nearest",block:"nearest"});
+}
+el("#prev").onclick=()=>select(current-1);el("#next").onclick=()=>select(current+1);
+el("#open").onclick=()=>{
+ el("#large").src=photo.src;el("#large").alt=photo.alt;zoom.showModal();zoom.scrollTo(0,0);
+};
+el("#close").onclick=()=>zoom.close();
+document.addEventListener("keydown",e=>{
+ if(zoom.open||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();select(current+(e.key==="ArrowLeft"?-1:1));}
+});
+select(0);
+</script>
+</body></html>

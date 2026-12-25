@@ -1,6 +1,6 @@
 # Telarmux · Referencia
 
-[Guía visual](README.md) · [Mediciones](MEDICIONES.md) · [Seguridad](SEGURIDAD.md)
+[Guía visual](README.es.md) · [Mediciones](MEDICIONES.md) · [Seguridad](SEGURIDAD.md)
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 

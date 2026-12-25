@@ -1,0 +1,38 @@
+# Telarmux
+
+> Native macOS terminal workspace for Apple Silicon. Swift and GhosttyKit render tmux panes. The Rust telar executable provides a local Model Context Protocol (MCP) server, task queues and SQLite FTS5 memory. Default branch: developer-connect.
+
+## Start here
+
+- [Repository rules](CLAUDE.md): Read before edits. AGENTS.md points to this file.
+- [User guide](Native/Telarmux/README.md): Sessions, status badges, Kanban, Codex, Claude Code and OpenCode.
+- [Build and test](docs/telarmux-development.md): Isolated profiles, dependencies, commands and packaging.
+- [Reference](Native/Telarmux/REFERENCE.md): Installation, troubleshooting, hooks and task delivery.
+- [Security](Native/Telarmux/SECURITY.md): Data flows, command boundaries and privacy.
+- [Measurements](Native/Telarmux/BENCHMARKS.md): Token accounting, RAM, CPU and latency.
+
+## Terminal and interface
+
+- [Window and menus](Native/Telarmux/main.swift): AppKit, keyboard commands and floating strip.
+- [Window content](Native/Telarmux/UI.swift): SwiftUI toolbar, tabs, sidebar and search.
+- [Session model](Native/Telarmux/Workspace.swift): State, terminal search, private tmux server and recovery.
+- [Rendering](Native/Telarmux/Terminal.swift): GhosttyKit integration and input.
+- [Attention](Native/Telarmux/Attention.swift): Pending prompts and review order.
+- [Task board](Native/Telarmux/TaskBoard.swift): Card editing and queue requests.
+- [Collaboration](Native/Telarmux/Collaboration.swift): Active pane registration and agent directory.
+- [UI tests](Native/Telarmux/Checks.swift): Run via Native/Telarmux/bench.py on a tagged CHECK build.
+
+## MCP and storage
+
+- [Protocol guide](Native/AgentMemory/README.md): stdio configuration, memory example and peer request lifecycle.
+- [Transport](Native/AgentMemory/src/mcp.rs): JSON-RPC initialization and tools.
+- [Peers](Native/AgentMemory/src/board.rs): Identity, capabilities and request handling.
+- [Tasks](Native/AgentMemory/src/kanban.rs): Queue and Kanban transactions.
+- [Storage](Native/AgentMemory/src/store.rs): Memory search, expiry and revision permissions.
+- [Dedicated replies](Native/AgentMemory/src/answer.rs): Text-only CLI adapters.
+- [MCP tests](Native/AgentMemory/tests/stdio.rs): Synthetic protocol fixtures.
+
+## Optional
+
+- [Developer Connect](README.developer-connect.md): Separate cmux fork application for remote sharing.
+- [Spanish guide](Native/Telarmux/README.es.md): Spanish walkthrough and screenshots.

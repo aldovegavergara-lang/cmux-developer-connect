@@ -1,6 +1,6 @@
 # Telarmux 1.1.4 · Barra unificada y colaboración
 
-[Guía de uso](README.md) · [Comandos para repetir las pruebas](REFERENCIA.md#compilación-y-pruebas-locales) · [Seguridad](SEGURIDAD.md)
+[Guía de uso](README.es.md) · [Comandos para repetir las pruebas](REFERENCIA.md#compilación-y-pruebas-locales) · [Seguridad](SEGURIDAD.md)
 
 Resultados locales del 25 de diciembre de 2026 en Apple Silicon. La etiqueta `telarmux-v1.1.4` corresponde a la compilación 23. Los apartados inferiores conservan el historial de otras versiones. Cada cifra describe la prueba indicada.
 
@@ -59,7 +59,7 @@ Pasaron las nueve pruebas de integración de Rust y los escenarios de tablero, c
 
 # Telarmux 1.1.2 · Interfaz y navegación
 
-El 25 de diciembre de 2026 se ejecutaron dos pasadas con compilaciones optimizadas de prueba, un directorio personal temporal y un servidor privado de tmux. La segunda utilizó el ejecutable de memoria recién compilado para la entrega. Las capturas de la [guía](README.md) contienen datos de ejemplo.
+El 25 de diciembre de 2026 se ejecutaron dos pasadas con compilaciones optimizadas de prueba, un directorio personal temporal y un servidor privado de tmux. La segunda utilizó el ejecutable de memoria recién compilado para la entrega. Las capturas de la [guía](README.es.md) contienen datos de ejemplo.
 
 ## Casos reproducidos
 

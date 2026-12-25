@@ -1,6 +1,6 @@
 # Telarmux 1.1.4 para desarrolladores
 
-[Uso diario](../Native/Telarmux/README.md) · [Cambios de la barra en imágenes](../Native/Telarmux/Preview/barra.md) · [Memoria MCP](../Native/AgentMemory/README.md) · [Mediciones](../Native/Telarmux/MEDICIONES.md) · [Seguridad](../Native/Telarmux/SEGURIDAD.md)
+[Uso diario](../Native/Telarmux/README.es.md) · [Cambios de la barra en imágenes](../Native/Telarmux/Preview/barra.md) · [Memoria MCP](../Native/AgentMemory/README.es.md) · [Mediciones](../Native/Telarmux/MEDICIONES.md) · [Seguridad](../Native/Telarmux/SEGURIDAD.md)
 
 Para **instalar** una entrega ya compilada, sigue [Instalar y actualizar](../Native/Telarmux/REFERENCIA.md#instalar-y-actualizar). Esta página describe cómo obtener las fuentes, generar una copia local, probar cambios y preparar una imagen de disco.
 
@@ -10,7 +10,7 @@ Para **instalar** una entrega ya compilada, sigue [Instalar y actualizar](../Nat
 | --- | --- |
 | Reproducir la entrega 1.1.4, compilación 23 | Etiqueta `telarmux-v1.1.4`, commit `40d5237e4b` |
 | Trabajar con las últimas instrucciones y el código integrado del fork | Rama `developer-connect` |
-| Probar solo el motor de memoria | [Compilar y comprobar Rust](../Native/AgentMemory/README.md#compilar-y-comprobar) |
+| Probar solo el motor de memoria | [Compilar y comprobar Rust](../Native/AgentMemory/README.es.md#compilar-y-comprobar) |
 
 La etiqueta fija el código de la entrega. Las correcciones posteriores del manual se leen en la rama principal. La aplicación se construye con [build.sh](../Native/Telarmux/build.sh). El proyecto de Xcode y el instalador de Developer Connect tienen otro destino.
 

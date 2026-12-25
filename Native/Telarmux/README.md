@@ -1,151 +1,97 @@
-# Telarmux 1.1.4 para Mac
+# Telarmux for Mac
 
-Trabaja en varias terminales, deja a tus agentes en segundo plano y vuelve al panel que pide tu atención. Telarmux usa Ghostty para mostrar la terminal y tmux para conservar las sesiones. Funciona en Mac con Apple Silicon y macOS 26.
+[Install or update](REFERENCE.md#install-and-update) · [Agent setup](#connect-an-agent) · [Keyboard shortcuts](#keyboard-shortcuts) · [Troubleshooting](REFERENCE.md#troubleshooting) · [Security](SECURITY.md) · [Benchmarks](BENCHMARKS.md) · [Español](README.es.md)
 
-[Instalar o actualizar](REFERENCIA.md#instalar-y-actualizar) · [Atajos](#atajos-de-uso-diario) · [Buscar](#buscar-sin-perder-el-hilo) · [Atención](#trabajar-con-la-ventana-oculta) · [Kanban](#organizar-tareas) · [Agentes](#conectar-un-agente) · [Problemas frecuentes](#si-algo-no-funciona) · [Referencia técnica](REFERENCIA.md)
+Telarmux 1.1.5 combines a native Ghostty terminal with persistent tmux sessions. You can run any shell or CLI. Agent registration, notifications and delegation are optional. The local build requires Apple Silicon and macOS 26.
 
-![Telarmux con dos grupos de sesiones, dos pestañas y una terminal activa](guia/terminal.png)
+![The Storefront project with two tabs and six sample tests in a terminal](guide/terminal.png)
 
-Las capturas usan una tienda ficticia en un perfil aislado. El ejemplo ejecuta seis comprobaciones locales sobre un catálogo de productos. Los mensajes y estados de prueba sirven para mostrar los controles. Para recorrer las 11 capturas sin conexión, abre [guia/index.html](guia/index.html) desde la carpeta de la entrega o del repositorio. Usa las flechas para avanzar y haz clic para ampliar.
+All screenshots use synthetic sessions and output. Open [guide/index.html](guide/index.html) from a local checkout or disk image for the offline tour. Use the arrow keys to navigate, click a screenshot to enlarge it and press Esc to close it.
 
-## Por dónde empezar
+## Your first two terminals
 
-| Quiero… | Primer paso | Cómo sé que funciona |
+1. Open Telarmux and run `pwd`. The **folder** at the bottom of the sidebar creates a project group. A project contains sessions, each session has tabs, and each tab can contain several terminal panes.
+2. Click **+** or press **⌘N**. Type a session name and press Return. The new session goes to the top of its group. Right-click **+** to pick another group. Esc cancels before a shell starts.
+3. Press **⌘T** for another tab or **⌘D** to split the current one. Right-click a pane and select **Open in Finder** to open its local directory.
+4. Hover over an icon to reveal its label and shortcut. The **gear** at the bottom left opens Settings. Try [Daylight](guide/light.png) to change the app and the terminal palette together.
+
+[See the inline session editor](guide/session.png) · [Tab titles, sorting and appearance](REFERENCE.md#sessions-and-appearance)
+
+## Search and switch
+
+Press **⌘K** and type part of a session name, tab title or terminal line. The search ignores accents. Arrow keys select a result. Return opens the session or enters tmux copy mode on that line. Press **q** to resume typing in the shell. Esc dismisses search and preserves an open Kanban draft.
+
+![Inventory matches a session and a line in Catalog tests](guide/search.png)
+
+Search reads the screen and up to 5,000 retained rows per pane. Interactive programs using an alternate screen may leave no searchable history. Agent memory is separate.
+
+## Respond to alerts
+
+**⌘B** reduces the sidebar to [initials and status badges](guide/compact.png). For a floating strip over another application, choose **Window → Show sessions only**. Drag the handle to move it. Click an initial to return to a session or use the arrows to restore the window.
+
+| Strip | Attention inbox |
+| --- | --- |
+| <img src="guide/strip.png" width="54" alt="Floating strip with six sessions"> | <img src="guide/inbox.png" width="640" alt="Permission and question in the Attention inbox"> |
+
+Press **⌘J** to visit permissions first, then questions, other alerts, finished work and cards awaiting review. Click a notification to focus the original pane. You still decide how to answer in the terminal. Marking an event as read only dismisses that event.
+
+| Badge | Meaning | Example signal from a CLI hook |
 | --- | --- | --- |
-| Trabajar sin agentes | [Abre dos terminales](#empezar-con-dos-terminales) y ejecuta `pwd` en cada una. | Al cambiar de sesión vuelves a la última pestaña que seleccionaste. |
-| Vigilar el trabajo desde otra app | [Muestra solo las sesiones](#trabajar-con-la-ventana-oculta). | La tira conserva las iniciales y los avisos. Un clic recupera la terminal. |
-| Hacer una lista personal | [Crea una tarjeta](#organizar-tareas) y deja **Sin sesión**. | Puedes moverla hasta **Hecho** sin enviar nada a un modelo. |
-| Pedir una revisión puntual | [Registra el panel](#conectar-un-agente) y activa un receptor. | Aparece **Disponible**. La respuesta a la tarjeta queda **En revisión**. |
-| Conectar dos CLI | [Prueba Backend y Frontend](REFERENCIA.md#dos-sesiones-que-colaboran). | En **Colaboración** del solicitante aparece el agente consultado. |
+| Gears | Working | `telar notify working` |
+| Hand | Permission required | `telar notify permission` |
+| Question bubble | Waiting for input | `telar notify question` |
+| Triangle | Other terminal alert | Check the originating pane. |
+| Green check | Task finished | `telar notify done` |
+| No badge | Idle or no signal | `telar notify idle` |
 
-Un **proyecto** agrupa sesiones en la barra izquierda. Una **sesión** reúne pestañas. Cada **pestaña** puede mostrar varios **paneles** a la vez. El agente se registra en un panel concreto. El nombre del proyecto en pantalla no define quién puede leer la memoria de un agente.
+[Set up macOS notifications and client hooks](REFERENCE.md#notifications-and-subagents)
 
-## Una sola barra
+## Organize tasks
 
-Las pestañas, la lupa y Colaboración comparten una fila. Deja el puntero sobre un icono para ver el nombre y su atajo. Puedes hacer clic de inmediato. La cruz cierra la pestaña activa. Para cerrar otra, haz clic derecho sobre su nombre.
+Open **Kanban → New task**, enter a title and press **⌘S**. [No session](guide/task.png) is the default. Plan personal tasks, add dates, comments and subtasks, drag cards between columns or switch to Timeline. The same sidebar button returns to the terminal.
 
-El **+** de abajo a la izquierda crea una sesión en el proyecto actual. Haz clic derecho en el mismo botón para elegir otro proyecto. La carpeta crea grupos y el engranaje abre **Ajustes**. En la barra compacta el engranaje queda debajo del **+**.
+![Four columns with standalone and linked cards](guide/kanban.png)
 
-## Empezar con dos terminales
+**Example.** Create “Review the checkout message” without a session. When you want a second opinion, add “The phone field is optional. Suggest a hint in ten words or fewer.” Link a registered pane, save and reopen the card. Choose **Send to agent** or **Add to queue**, then choose a topic. Linking or moving a card alone sends nothing.
 
-1. Abre **Telarmux**. Si es tu primera vez, sigue la [instalación desde la imagen de disco](REFERENCIA.md#instalar-y-actualizar) o [compila desde el código](REFERENCIA.md#compilación-y-pruebas-locales).
-2. Escribe en la primera terminal. Con **⌘N**, crea una sesión llamada **Inventario**. La sesión nueva aparece al principio de su proyecto. Puedes cambiar el orden arrastrando las sesiones. Confirma con **Enter** o cancela con **Esc**.
-3. Pulsa **⌘T** para añadir una pestaña a esa sesión, o **⌘D** si prefieres ver dos paneles al mismo tiempo. El menú contextual de un panel abre su carpeta en Finder.
-4. Usa **⌘,** para cambiar juntos los colores de la ventana y de la terminal. En la [vista clara](guia/claro.png) el azul identifica la selección.
+The card moves to **In progress** when accepted and **In review** when a reply arrives. Open it from Attention, check the suggestion and move the card to **Done** yourself. A dedicated text receiver gets the title and description, up to 960 bytes combined including the separator. Comments and subtasks stay local.
 
-<details>
-<summary>Ver la creación de una sesión en la barra lateral</summary>
+[Queue order and cancellation](REFERENCE.md#task-delivery) · [Board at minimum width](guide/small.png)
 
-![Editor de nombre integrado en el grupo Tienda](guia/sesion.png)
+## Connect an agent
 
-</details>
+1. Click the exact pane you want to register. Open **Collaboration** with **⇧⌘M** and check **Current terminal**.
+2. Select **Add agent** or **Set up terminal**. Review the suggested name, topics and response instructions. Save the registration.
+3. Open **How to connect the agent**. In a dedicated shell with the relevant CLI installed and authenticated, run one command below. The provider may charge for each turn.
 
-## Atajos de uso diario
-
-| Acción | Teclas |
-| --- | --- |
-| Crear sesión o pestaña | **⌘N** o **⌘T** |
-| Ir a una pestaña | **⌘1** a **⌘9** |
-| Dividir a la derecha o abajo | **⌘D** o **⇧⌘D** |
-| Pasar al siguiente panel | **⌘]** |
-| Buscar sesiones, títulos o salida | **⌘K** |
-| Ir al siguiente aviso o revisión | **⌘J** |
-| Alternar la barra compacta y la completa | **⌘B** |
-| Abrir Colaboración o Ajustes | **⇧⌘M** o **⌘,** |
-| Guardar la tarjeta que estás editando | **⌘S** |
-| Volver desde Kanban o cerrar un panel desde la terminal | **⌘W** |
-| Salir de la aplicación y dejar los procesos en tmux | **⌘Q** |
-
-En una ventana estrecha, Kanban y Colaboración pueden reducir la barra automáticamente. Pulsa **⌘B** o el botón de barra lateral para volver a la lista completa con el foco en la terminal. Para dejar solo la tira flotante usa **Ventana → Mostrar solo sesiones**.
-
-## Buscar sin perder el hilo
-
-Pulsa **⌘K** y escribe una parte del nombre o de la salida de un comando. Puedes omitir las tildes. En el ejemplo, «inventario» encuentra una sesión y una línea de terminal.
-
-![El buscador separa la sesión Inventario de una coincidencia en el historial](guia/busqueda.png)
-
-- **↑ ↓** recorren los resultados. **Enter** abre la sesión o selecciona la línea del historial. Pulsa **q** para volver a escribir en la terminal.
-- **Esc** cierra el buscador. Si estabas en Kanban, conservas la vista y el borrador de la tarjeta.
-- La búsqueda se hace en el Mac y cubre la pantalla y hasta 5.000 filas conservadas por panel. Los programas interactivos pueden usar una pantalla alternativa sin historial recuperable.
-
-## Trabajar con la ventana oculta
-
-**⌘B** reduce la barra a iniciales y mantiene la terminal a la vista. [Ver la barra compacta](guia/compacta.png).
-
-Para trabajar en otra aplicación, selecciona **Ventana → Mostrar solo sesiones** o pulsa el segundo botón de la parte superior izquierda. Arrastra la tira por el asa superior. Las flechas restauran la ventana y la campana abre el siguiente pendiente.
-
-| Tira flotante | Bandeja de atención |
-| --- | --- |
-| <img src="guia/tira.png" width="54" alt="Seis sesiones en una tira de 54 puntos"> | <img src="guia/atencion.png" width="352" alt="Permiso de Inventario, pregunta de Diseño web y tarea terminada en Catálogo"> |
-
-En el ejemplo, pulsa **In** para volver al panel de Inventario. La mano indica que el agente espera permiso. Al abrir la sesión sigues teniendo que decidir si lo concedes.
-
-| Señal | Significado |
-| --- | --- |
-| Engranajes | El cliente está trabajando. |
-| Mano | Necesita permiso para continuar. |
-| Burbuja con interrogación | Espera una respuesta. |
-| Triángulo | Hay otro aviso que revisar. |
-| Visto verde | El cliente comunicó el fin de la tarea. |
-| Sin símbolo | La sesión está en reposo o el cliente no informó de su estado. |
-
-**⌘J** recorre primero los permisos, luego las preguntas, los demás avisos y las tareas terminadas. Marcar un aviso como leído solo lo retira de la bandeja. [Configurar las notificaciones de macOS](REFERENCIA.md#avisos-nativos).
-
-## Organizar tareas
-
-Abre **Kanban → Nueva tarea**, escribe un título, elige la columna en **Estado** y guarda con **⌘S**. El mismo botón lateral de Kanban te lleva de vuelta a la terminal. La opción inicial es **Sin sesión**. Puedes agregar fechas, subtareas y notas sin usar agentes.
-
-![Kanban con tareas personales y tareas vinculadas a las sesiones de la tienda](guia/kanban.png)
-
-- **Trabajo personal.** Arrastra una tarjeta entre columnas. La flecha de deshacer revierte el último cambio local mientras el tablero esté abierto.
-- **Trabajo delegado.** Vincula la tarea a un panel con un agente registrado, guarda y vuelve a abrir la tarjeta. Elige **Enviar al agente** o **Añadir a la cola**. Vincular o arrastrar una tarea por sí solo no la envía.
-- **Revisión.** La respuesta deja la tarjeta en **En revisión**. Comprueba el resultado y muévela a **Hecho** cuando corresponda.
-
-[Crear una tarea sin sesión](guia/nueva.png) · [Ver las cuatro columnas a 840 × 465](guia/estrecha.png) · [Límites y cancelación de la cola](REFERENCIA.md#atención-y-cola-de-tareas)
-
-## Conectar un agente
-
-1. Haz clic en el panel que quieres registrar y abre **Colaboración** con **⇧⌘M**. Verifica la sesión bajo **Terminal actual**.
-2. Elige **Añadir agente** o **Preparar terminal**. Revisa el nombre, los temas y cómo debe responder. Pulsa **Guardar**.
-3. Abre **Cómo conectar el agente**. Para recibir consultas breves en una terminal dedicada, ejecuta uno de estos comandos con el cliente instalado y autenticado.
-
-| Cliente | Comando |
+| Client | Dedicated receiver |
 | --- | --- |
 | Codex | `telar answer codex` |
 | Claude Code | `telar answer claude` |
-| OpenCode | `telar answer opencode proveedor/modelo`. Sustituye `proveedor/modelo` por uno de `opencode models`. |
+| OpenCode | `telar answer opencode provider/model` using an ID from `opencode models` |
 
-El registro identifica al agente. El comando deja al receptor a la escucha y **Ctrl+C** lo detiene. Cada consulta inicia un turno independiente. Para que Codex atienda desde un hilo interactivo, usa `telar codex`. Ese hilo conserva su propio contexto. [Comparar requisitos y modos](REFERENCIA.md#encargos-automáticos).
+**Available** means the receiver is listening. Each request starts a fresh turn. Ctrl+C stops the receiver. To accept requests in a supported interactive Codex thread instead, start it with `telar codex`. That thread keeps its existing context.
 
-![Colaboración identifica Control de calidad, la consulta a Pagos y dos subagentes](guia/agentes.png)
+![Catalog QA contacted Payments twice and has two sample subagents](guide/agents.png)
 
-**Agentes consultados** muestra a quién pidió ayuda la sesión. **Subagentes creados** muestra las tareas internas que el cliente comunica mediante sus conectores. Aquí, Pagos contestó una consulta por el MCP local y dos eventos simulados muestran la actividad de precios y filtros. [Activar o retirar conectores](REFERENCIA.md#actividad).
+**Agents contacted** groups outgoing requests from the selected pane. **Subagents created** lists child activity reported by client connectors. An agent's written instructions guide its replies. Configure actual permissions in the CLI.
 
-### Qué se comparte y qué consume tokens
+[Connect two terminals](REFERENCE.md#two-terminals) · [Memory and permissions](SECURITY.md) · [Agent troubleshooting](REFERENCE.md#troubleshooting)
 
-El MCP de Telarmux es el canal local de herramientas para los agentes. Las herramientas `remember` y `recall` guardan y recuperan datos concretos. Telarmux no añade automáticamente recuerdos ni transcripciones a cada conversación. Para pedir un solo resultado usa `limit: 1` al consultar la memoria.
+## Keyboard shortcuts
 
-Al delegar desde Kanban se envían el título y la descripción, hasta 960 bytes entre ambos y el separador. Los comentarios y subtareas quedan fuera. El receptor también recibe el tema y sus límites. Cada cliente puede aportar instrucciones o historial propios. Un proveedor externo puede cobrar la consulta. Evita incluir secretos. [Memoria y privacidad](REFERENCIA.md#memoria-y-privacidad) · [Seguridad](SEGURIDAD.md).
-
-## De una tarea personal a una revisión
-
-Supón que guardaste «Revisar el texto del formulario» sin sesión. Cuando necesites una segunda opinión, registra un receptor con el tema `revision`. Edita la tarjeta y escribe «El formulario dice “Teléfono obligatorio”, pero el teléfono es opcional. Propón una frase de hasta diez palabras». Vincula el panel del receptor, guarda y vuelve a abrir la tarjeta.
-
-1. Elige **Enviar al agente** si está disponible o **Añadir a la cola** si ya está ocupado. Elige el tema `revision`. El turno puede consumir cuota del proveedor.
-2. Al aceptar el encargo, la tarjeta pasa a **En curso**. Puedes seguir escribiendo en otra terminal. Un receptor dedicado recibe el texto de la tarea, sin acceso al formulario de tu proyecto.
-3. Cuando llegue la respuesta, abre **Atención** y selecciona la tarjeta **En revisión**. Si la propuesta te sirve, aplícala y marca la tarjeta como **Hecho**.
-
-Si cancelas tras la aceptación, el modelo podría seguir trabajando. [Consulta los plazos, la cola y las cancelaciones](REFERENCIA.md#atención-y-cola-de-tareas).
-
-## Si algo no funciona
-
-| Síntoma | Qué comprobar |
+| Action | Keys |
 | --- | --- |
-| El shell no encuentra `telar` | Abre un panel nuevo y comprueba `command -v telar`. Revisa el [enlace para conectores](REFERENCIA.md#preparar-los-conectores) si falla desde otro cliente. |
-| El agente aparece como «No disponible» | Verifica que estás en el panel registrado. Inicia su receptor y revisa la autenticación. Si editaste la ficha, vuelve a conectar el cliente. |
-| No aparece un estado | En una terminal de prueba ejecuta `telar notify question`. Si aparece la burbuja, el panel recibe eventos. Ejecuta `telar notify idle` y comprueba si el CLI emite señales compatibles. |
-| La bandeja funciona pero no llega el aviso de macOS | Comprueba **Ajustes → Avisos de macOS**, el permiso de notificaciones del sistema y el modo de concentración. |
-| El icono funciona pero faltan subagentes | Comprueba los [conectores de actividad](REFERENCIA.md#actividad) y reinicia el cliente cuando termine su trabajo. |
-| Al volver aparece una consola nueva | Si tmux sigue activo, ⌘Q conserva sus procesos. Si termina el servidor o se reinicia el Mac, se recupera la organización y se abre una consola nueva. [Recuperar una sesión](REFERENCIA.md#recuperar-una-sesión). |
+| New session / new tab | **⌘N** / **⌘T** |
+| Select a tab | **⌘1** through **⌘9** |
+| Split right / below | **⌘D** / **⇧⌘D** |
+| Next pane / swap panes | **⌘]** / **⇧⌘S** |
+| Resize pane | **⌥⌘** + arrow key |
+| Find a session or terminal line | **⌘K** |
+| Next pending item | **⌘J** |
+| Toggle sidebar / Collaboration | **⌘B** / **⇧⌘M** |
+| Settings / save task | **⌘,** / **⌘S** |
+| Leave Kanban or close a terminal pane with confirmation | **⌘W** |
+| Quit the app while leaving tmux processes running | **⌘Q** |
 
-[Referencia y atajos](REFERENCIA.md) · [Resultados de las pruebas](MEDICIONES.md) · [Reproducir las verificaciones](REFERENCIA.md#compilación-y-pruebas-locales)
+At narrow widths, opening Kanban or Collaboration collapses the sidebar. Use **⌘B** or the sidebar icon to restore the full list and return focus to the terminal. After a Mac restart, Telarmux restores the layout and opens fresh shells on demand. [What survives a restart](REFERENCE.md#backup-and-recovery)

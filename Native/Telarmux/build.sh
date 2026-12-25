@@ -44,9 +44,9 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleName</key><string>Telarmux</string>
 <key>CFBundleIconFile</key><string>Telarmux</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleDevelopmentRegion</key><string>es</string>
-<key>CFBundleVersion</key><string>23</string>
-<key>CFBundleShortVersionString</key><string>1.1.4</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleVersion</key><string>24</string>
+<key>CFBundleShortVersionString</key><string>1.1.5</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>Profile</key><string>$tag</string>

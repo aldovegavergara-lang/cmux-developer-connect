@@ -30,7 +30,7 @@ Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar t
 
 ## Instalar y actualizar
 
-Estas fuentes generan **1.2.0** (compilación 29). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
+Estas fuentes generan **1.3.0** (compilación 30). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
 
 [**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 

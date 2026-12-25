@@ -65,6 +65,10 @@ struct SessionIcons: View {
               .frame(width: 17, height: 17)
               .background(Color(rgb: theme.chrome), in: Circle())
               .offset(x: 5, y: -4)
+          } else if w.canResume(space) {
+            Image(systemName: "arrow.clockwise").font(.caption.bold()).foregroundStyle(.orange)
+              .frame(width: 17, height: 17).background(Color(rgb: theme.chrome), in: Circle())
+              .offset(x: 5, y: -4).accessibilityLabel(L("Resume"))
           }
         }
         .frame(width: 42, height: 39).contentShape(Rectangle())

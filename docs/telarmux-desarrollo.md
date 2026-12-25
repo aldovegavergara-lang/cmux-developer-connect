@@ -97,7 +97,7 @@ flowchart LR
 ```sh
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/entrega"
 python3 Native/Telarmux/check_guide.py "$OUT/entrega"
-(cd "$OUT/entrega" && shasum -a 256 -c Telarmux-1.2.0-arm64.dmg.sha256)
+(cd "$OUT/entrega" && shasum -a 256 -c Telarmux-1.3.0-arm64.dmg.sha256)
 ```
 
 Monta la imagen en modo de solo lectura, verifica la firma y abre la galería sin conexión antes de distribuir. En la imagen, la guía en inglés se llama `README.md`. El manual técnico del repositorio y las herramientas de desarrollo quedan fuera del paquete. No incluyas perfiles personales, credenciales, bases de datos ni conversaciones en una entrega.

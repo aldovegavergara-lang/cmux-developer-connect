@@ -15,7 +15,7 @@ const MAX: usize = 200;
 
 // Distinguish an absent profile from an unreadable profile. Do not create
 // provider databases or use immutable mode (the provider may be writing WAL).
-fn database(path: &Path) -> Result<Option<Connection>> {
+pub(crate) fn database(path: &Path) -> Result<Option<Connection>> {
     match path.symlink_metadata() {
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
         Ok(m) if m.is_file() => (),

@@ -181,3 +181,5 @@ Instructions|Instructions|Instrucciones|Anweisungen|Instructions|指示|지침|�
 Pending review|Pending review|Pendiente de revisión|Prüfung ausstehend|En attente de révision|確認待ち|검토 대기|待审核|待審核|بانتظار المراجعة
 Archived|Archived|Archivada|Archiviert|Archivée|アーカイブ済み|보관됨|已归档|已封存|مؤرشفة
 Daily|Daily|A diario|Täglich|Chaque jour|毎日|매일|每天|每天|يوميًا
+Last activity|Last activity|Última actividad|Letzte Aktivität|Dernière activité|最終アクティビティ|마지막 활동|上次活动|上次活動|آخر نشاط
+Resume unavailable|Cannot resume. Check the saved session, folder and CLI.|No se puede reanudar. Revisa la sesión, la carpeta y la CLI.|Sitzung, Ordner und CLI prüfen.|Vérifiez la session, le dossier et la CLI.|セッション、フォルダ、CLI を確認してください。|세션, 폴더 및 CLI를 확인하세요.|请检查会话、文件夹和 CLI。|請檢查工作階段、資料夾及 CLI。|تحقق من الجلسة والمجلد وواجهة الأوامر.

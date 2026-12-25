@@ -18,6 +18,7 @@
 - [Window and menus](Native/Telarmux/main.swift): AppKit, keyboard commands and floating strip.
 - [Window content](Native/Telarmux/UI.swift): SwiftUI toolbar, tabs, sidebar and search.
 - [Session model](Native/Telarmux/Workspace.swift): State, terminal search, private tmux server and recovery.
+- [Manual resume](Native/Telarmux/Recovery.swift): Conversation checks and the explicit toolbar action. [Local bookmarks](Native/AgentMemory/src/recovery.rs) are separate from MCP.
 - [Rendering](Native/Telarmux/Terminal.swift): GhosttyKit integration and input.
 - [Attention](Native/Telarmux/Attention.swift): Pending prompts and review order.
 - [Task board](Native/Telarmux/TaskBoard.swift): Card editing and queue requests.

@@ -204,6 +204,11 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       }, "cl.telarmux.kanban" as CFString, nil, .deliverImmediately)
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
+    CFNotificationCenterAddObserver(
+      CFNotificationCenterGetDarwinNotifyCenter(), nil,
+      { _, _, _, _, _ in DispatchQueue.main.async { Workspace.shared.loadConversations() } },
+      "cl.telarmux.recovery" as CFString, nil, .deliverImmediately)
+    w.loadConversations()
     w.board.refreshReviews()
     menus()
     let win = MainWindow(

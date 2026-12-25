@@ -70,10 +70,12 @@ for client in dict.fromkeys(args.clients):
         path = base/"opencode/plugins/telarmux/tui.ts"
         data = (here/"opencode/tui.ts").read_bytes()
         previous = read_settings(path)
-        # Only upgrade a byte-for-byte match for the 1.0.16 connector.
+        # Upgrade only byte-for-byte matches for earlier published connectors.
         if previous is not None and previous != data and (
-            args.remove or hashlib.sha256(previous).hexdigest() !=
-            "6dfe0fb0912de493c019f31a4cbeeb5151d7e37edc753acd83db65946382cdad"
+            args.remove or hashlib.sha256(previous).hexdigest() not in {
+                "6dfe0fb0912de493c019f31a4cbeeb5151d7e37edc753acd83db65946382cdad",
+                "bf9c3e197bdc3c0b7070376ae7d6ba510e975d14d2226c1ea59fa4d51ca1a634",
+            }
         ):
             raise SystemExit(f"Hay otro complemento en {path}. Se conserva sin cambios.")
         if args.remove:
@@ -89,7 +91,12 @@ for client in dict.fromkeys(args.clients):
         cfg = json.loads(raw, object_pairs_hook=pairs) if raw is not None else {}
         hooks = cfg.setdefault("hooks", {})
         changed = False
-        for event, groups in json.loads((here/"subagents.json").read_bytes())["hooks"].items():
+        additions = json.loads((here/"subagents.json").read_bytes())["hooks"]
+        command = ('case "${TELARMUX_PROFILE:-}:${TMUX_PANE:-}" in telarmux-*:%*) '
+                   f'"$HOME/.local/bin/telar" remember-session {client} 2>/dev/null '
+                   "|| printf '{}' ;; *) printf '{}' ;; esac")
+        additions["UserPromptSubmit"] = [{"hooks":[{"type":"command","command":command,"timeout":3}]}]
+        for event, groups in additions.items():
             if event == "SessionEnd" and client != "codex":
                 continue
             entries = hooks.get(event, [])

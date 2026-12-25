@@ -32,6 +32,65 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      if let mode = ProcessInfo.processInfo.environment["TELARMUX_CHECK_RESUME"] {
+        let win = w.terminal.window as! MainWindow
+        let tab = w.active
+        let tabs = w.layout.tabs
+        let count = tabs.count
+        for _ in 0..<60 {
+          if w.conversations.count == count && w.pane != nil { break }
+          await delay(50)
+        }
+        require(w.conversations.count == count, "verified bookmarks loaded")
+        if mode == "live" {
+          require(w.resumable(tab) == nil, "live client hides Resume")
+          record("ready")
+          return
+        }
+        let initial = Pane.list().count
+        for t in tabs {
+          w.select(t.id)
+          await delay(90)
+        }
+        w.select(tab)
+        w.didWake()
+        w.toggleSidebar()
+        w.toggleSidebar()
+        await delay(450)
+        require(Pane.list().count <= initial + count - 1 &&
+          Pane.list().allSatisfy(\.idleShell), "wake and navigation start shells only")
+        guard let saved = w.resumable(tab) else { record("FAIL missing Resume"); exit(2) }
+        require(w.canResume(w.currentSpace!), "sidebar indicates recovery")
+        let target = w.pane!
+        let draft = "echo Draft"
+        tm(["send-keys", "-t", target.id, "-l", draft])
+        record("ready")
+        await delay(1200)
+        if mode == "browse" { return }
+        let size = win.contentView!.bounds.size
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+          let event = NSEvent.mouseEvent(with: kind,
+            location: NSPoint(x: size.width - 239, y: size.height - 20), modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
+            context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+          NSApp.sendEvent(event)
+          await delay(55)
+        }
+        await delay(600)
+        require((tm(["capture-pane","-p","-t",target.id]) ?? "").contains(draft),
+          "resume preserves unsubmitted input")
+        if mode == "deleted" {
+          require(Pane.list().count == count && w.error == L("Resume unavailable"),
+            "deleted session cannot launch a replacement")
+          record("done")
+          return
+        }
+        require(w.pane?.id != target.id, "new pane focused")
+        require(Pane.list().count == count+1, "click launches exactly one " + saved.client.name)
+        require(w.resumable(tab) == nil, "no second resume for the launched job")
+        record("resumed")
+        return
+      }
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_AUTOMATIONS"] == "1" {
         let win = w.terminal.window!
         let client = tm(["list-clients", "-F", "#{client_pid}"])

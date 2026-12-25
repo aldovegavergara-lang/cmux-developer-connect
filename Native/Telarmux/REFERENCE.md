@@ -4,7 +4,7 @@
 
 ## Install and update
 
-These sources build **1.2.0** (build 29). The older 1.1.6 installer lacks these dependency updates.
+These sources build **1.3.0** (build 30). The older 1.1.6 installer lacks these dependency updates.
 
 [**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
@@ -139,6 +139,20 @@ Save a linked card and reopen it. Select a matching topic. **Send to agent** req
 
 Pausing, removing or replacing a registration revokes its requests. After editing a registration, reconnect the client. Review active jobs before changing a receiver. Direct peer requests have a five-minute deadline. A retry must keep the original key, recipient, topic and text.
 
+## Manual CLI resume
+
+Telarmux associates a conversation with the stable tab ID from tmux. After a restart the new server can reuse pane numbers. They never determine which conversation to open. The connector records a top-level prompt submission in Codex or Claude Code, or a visible root execution in OpenCode. In Codex, inspect the new **UserPromptSubmit** command in [`/hooks`](https://developers.openai.com/codex/hooks/) and trust it before use. Existing sessions without a recorded event cannot be inferred from a directory.
+
+| Provider | Check before launch | Arguments on explicit click |
+| --- | --- | --- |
+| Codex | Matching non-archived thread and rollout file | `codex resume <UUID>` |
+| Claude Code | Matching transcript in the local Claude projects directory | `claude --resume <UUID>` |
+| OpenCode | Matching root session and directory in the local database | `opencode --session <ID>` |
+
+Install clients in `~/.local/bin`, `~/.opencode/bin`, `/opt/homebrew/bin` or `/usr/local/bin`. Keep the provider profile and account consistent. CLI aliases and shell initialization commands are not replayed. Provider storage layouts can change. Refresh by reopening the app after reinstalling a client. If the source is missing, check the provider's own history. Telarmux never guesses a session by recency.
+
+A sidebar arrow is informational. A live status badge takes precedence in compact mode. The toolbar action validates the saved record again, checks the attached shell and starts the CLI using separate arguments in a new tmux pane. There is no automatic retry. After a complete restart the split layout is not reconstructed. For several agents in one tab, only the latest recorded main conversation is recoverable.
+
 ## Backup and recovery
 
 Reopening a surviving tmux client reconnects to the same running process. After server loss, Telarmux restores the saved layout with fresh shells. Selecting a tab never sends a CLI resume command or replays terminal input. The Resume action under Automations applies only to the selected OpenCode schedule.
@@ -147,6 +161,7 @@ In Finder press **⇧⌘G** and enter `~/Library/Application Support/Telarmux`.
 
 | Data | Location and lifetime |
 | --- | --- |
+| Recovery | Private files in `Recovery/` store a provider ID, local paths, tab and pane identity and a timestamp. Closing a tab removes its bookmark. Back up provider history separately. |
 | Layout and preferences | `layout.json` contains groups, tabs, ordering and appearance. The standalone build generates terminal settings in memory. Older copies of `terminal.conf` are ignored. |
 | Tasks and registered agents | `Memory/sessions.sqlite3` holds Kanban, registrations, activity, peer jobs and memory for the internal sessions project. |
 | Standalone memory | `Memory/<project>.sqlite3` stores facts for a named project. |

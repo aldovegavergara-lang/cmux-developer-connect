@@ -5,6 +5,7 @@ mod board;
 mod codex;
 mod kanban;
 mod mcp;
+mod recovery;
 mod store;
 mod wake;
 
@@ -38,6 +39,16 @@ fn run() -> Result<()> {
     else {
         return Err("missing_home");
     };
+    match args.as_slice() {
+        [cmd, provider] if cmd == "remember-session" => {
+            recovery::remember(&home, provider)?;
+            println!("{{}}");
+            return Ok(());
+        }
+        [cmd] if cmd == "resume-list" => return recovery::list(&home, None),
+        [cmd, tab] if cmd == "resume-list" => return recovery::list(&home, Some(tab)),
+        _ => {}
+    }
     if args.first().is_some_and(|a| a == "automations") {
         return automations::cli(&home, &args[1..]);
     }

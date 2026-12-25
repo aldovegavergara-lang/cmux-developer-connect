@@ -1,5 +1,13 @@
 # Telarmux · Seguridad y casos de uso
 
+## Atención y cola en 1.0.15
+
+La bandeja descarta eventos inválidos, futuros fuera de tolerancia y paneles cerrados. Al saltar desde un aviso se vuelve a comprobar la identidad del panel y el evento. Marcarlo como leído guarda el identificador, el tipo de evento y su marca de tiempo en la configuración local. Esta acción carece de efectos sobre permisos, respuestas y entrada del terminal.
+
+Solo el operador local puede poner una tarjeta guardada en cola. El ejecutable comprueba su revisión, la identidad y generación del registro, el tema y la pausa dentro de una transacción. La recepción vuelve a verificar la autorización. El trabajo queda reservado al agente elegido. Pausar o sustituir el registro revoca las esperas, incluso al hacerlo con un cliente anterior.
+
+La cola guarda una copia temporal del título y descripción en SQLite. Vacía el mensaje al terminar, cancelar, revocar o detectar el vencimiento. Los plazos se aplican al acceder a la base y la tarjeta original permanece en el tablero. Con el tablero cerrado, la bandeja lee únicamente los identificadores y títulos de las respuestas pendientes de revisión. No hay nuevos permisos MCP. Mantén fuera de las tarjetas los secretos y otros datos que el agente no deba recibir.
+
 ## Kanban en 1.0.13
 
 Las tarjetas residen en la base local de Telarmux. Se guardan sin cifrado propio en la cuenta de macOS. Los otros procesos con los permisos del mismo usuario pueden leer la base o invocar el ejecutable local. Evita guardar credenciales en títulos, descripciones, respuestas o notas. El tablero no añade herramientas al catálogo MCP y no indexa las tarjetas en la memoria de los agentes.

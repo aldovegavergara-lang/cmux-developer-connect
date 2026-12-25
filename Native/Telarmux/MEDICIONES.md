@@ -1,3 +1,30 @@
+# Telarmux 1.0.15 · Atención y cola
+
+Pruebas del 24 de diciembre de 2026 en Apple Silicon con perfiles temporales, terminales y conexiones MCP reales y datos sintéticos. El paquete firmado ocupa 17.300 KiB, 64 KiB más que 1.0.14.
+
+## Qué cuesta esperar
+
+En la última ejecución aislada con 30 terminales, la interfaz en segundo plano usó 77,5 MiB físicos y 0,155 % de un núcleo en reposo. Al incluir tmux y 30 shells, el conjunto ocupó 143,93 MiB. Con 30 procesos MCP adicionales inicializados, los 63 procesos sumaron 183,36 MiB y 0,043 % de un núcleo. Son muestras independientes de tres segundos en una compilación optimizada con instrumentación. La mediana del eco de teclado fue de 3,83 ms y la de búsqueda de 12,82 ms. La ventana activa y los CLI ejecutando modelos pueden consumir más.
+
+Con el tablero cerrado se conservan enlaces a las respuestas por revisar. En la prueba con 101 respuestas, la lista de enlaces ocupó 3.238 bytes de JSON compacto y el tablero completo 28.883 bytes. Si solo hay encargos esperando, el tablero abierto duerme hasta el siguiente vencimiento y recibe los cambios mediante avisos locales. La prueba nativa confirmó que la siguiente comprobación se programó a más de 86.000 segundos. No se simuló un día entero de reposo.
+
+| Medición local | Mediana | Percentil 95 |
+| --- | ---: | ---: |
+| Poner en cola, 100 operaciones con inicio del ejecutable | 4,59 ms | 4,94 ms |
+| Consultar un buzón vacío con 10.000 encargos cerrados, 250 operaciones MCP | 0,096 ms | 0,104 ms |
+| Mover una tarjeta con 500 en el tablero | 4,31 ms | 4,87 ms |
+| Leer 500 tarjetas completas | 5,69 ms | 5,92 ms |
+| Intercambio de colaboración local, 1.200 encargos entre 30 agentes | 1,76 ms | 2,03 ms |
+
+Antes de limitar la búsqueda a los trabajos activos, la misma prueba de 10.000 encargos cerrados dio 0,806 ms de mediana. El crecimiento del archivo SQLite con 500 tarjetas de prueba fue de 136 KiB. En una carga aparte, los 30 procesos MCP con solicitudes de recepción abiertas sumaron 71,1 MiB físicos y 1,57 % de un núcleo durante 2,5 segundos.
+
+## Tokens y casos de uso
+
+- La navegación y el alta en cola se resuelven localmente. En 100 entregas, el contenido recibido coincidió con el envío inmediato salvo el identificador. El catálogo MCP mantuvo 347 tokens estimados y la secuencia de búsqueda, directorio, consulta y respuesta mantuvo 145 en ambas versiones, según `o200k_base`. Estas cifras excluyen el historial y las instrucciones propias de cada CLI.
+- Codex CLI 0.172.0 usó un servidor de respuestas simulado en el propio Mac. Dos tarjetas generaron dos turnos, en orden y sin enviar el comentario privado. Se respetaron el borrador y el foco de otra terminal. En el ejemplo de envío inmediato el último mensaje ocupó 88 tokens estimados y la entrada con instrucciones sumó 4.856, sin el catálogo de herramientas. El coste de un turno real depende del proveedor y del contexto del hilo.
+- Con cuatro paneles y avisos del sistema desactivados, ⌘J priorizó permisos y preguntas. Se probaron avisos reemplazados, paneles cerrados, fin de tarea leído, reapertura con otro evento y lectura sin responder. Una respuesta MCP llegó con el tablero cerrado, abrió su tarjeta y salió de Atención al completarla.
+- Diez rondas comprobaron orden, escrituras simultáneas, cancelación, límite de ocho esperas, caducidad, aislamiento, sustitución y pausa del registro. Se probaron también 125 movimientos en el mismo punto, notas extensas y tareas sin sesión. En una prueba con 50 tarjetas de 1.0.14, el cliente anterior pudo leerlas y revocar trabajo pendiente al pausar el registro.
+
 # Telarmux 1.0.14 · Pruebas de resistencia
 
 Pruebas locales con datos sintéticos y directorios temporales en Apple Silicon, 24 de diciembre de 2026. El paquete firmado ocupó 17.236 KiB, igual que 1.0.13.

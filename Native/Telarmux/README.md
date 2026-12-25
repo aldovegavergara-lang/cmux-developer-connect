@@ -2,6 +2,18 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Atención y cola de tareas en 1.0.15
+
+**Atención** aparece encima de Kanban. Pulsa ⌘J para ir al panel que te necesita. Primero aparecen los permisos, luego las preguntas, los demás avisos y las tareas terminadas. Dentro de cada grupo va primero el aviso más antiguo. Cada panel muestra su último evento reconocido. La bandeja funciona aunque hayas desactivado los avisos de macOS.
+
+- **Saltar o descartar.** Pulsa ⌘J de nuevo para recorrer los paneles o elige uno en la campana. Abrir un aviso de fin lo marca como leído. La marca de verificación oculta solo ese aviso. Responde y concede permisos en la terminal.
+- **Revisar.** Las respuestas de agentes en **En revisión** también aparecen en la campana. Pulsa el título para abrir la tarjeta o usa ⌘J cuando ya no queden avisos de terminal. Al moverla fuera de revisión se quita de la lista.
+- **Poner en cola.** Guarda la tarea vinculada a un agente registrado, vuelve a abrirla y elige **Añadir a la cola** y un tema. La cola admite ocho tareas en espera por agente. Se entregan de una en una en orden de llegada, aunque cambies el orden del tablero. **Enviar al agente** sigue siendo el envío inmediato si está disponible y sin cola.
+- **Consultar o cancelar.** **Cola** aparece en la cabecera de Kanban mientras haya encargos pendientes. Selecciona el título para ver la ficha o pulsa la cruz para retirar una tarea en espera. La cancelación después de la aceptación deja de esperar la respuesta. El agente puede haber empezado a trabajar.
+- **Retomar.** Los encargos en espera pueden pasar hasta 24 horas en la cola. El plazo de cinco minutos empieza en la recepción para los envíos diferidos. Pausar, eliminar o volver a registrar al destinatario revoca sus encargos. Las tareas sin sesión siguen siendo locales.
+
+Tras actualizar, sal con ⌘Q y abre Telarmux. Para entregar tareas diferidas a un proceso iniciado con la versión anterior, reinicia su conexión MCP o el adaptador `telar codex` cuando termine su trabajo. Conserva el registro del agente. Los clientes MCP deben pedir trabajo mediante `peer.receive`. El adaptador de Codex lo hace automáticamente cuando está disponible.
+
 ## Kanban en 1.0.13
 
 Abre **Kanban** en la barra izquierda. La terminal sigue conectada mientras usas el tablero. Vuelve con **Volver a la terminal**, con ⌘W o eligiendo una sesión. El tablero empieza vacío.
@@ -146,7 +158,7 @@ Pide a Frontend «Busca por MCP a quien ofrece api, pregúntale qué campos son 
 | receive | `{"op":"receive","wait":40}` para un cliente compatible que declara estar disponible. |
 | reply | `{"op":"reply","id":1,"text":"Nombre y correo."}` responde desde el destinatario. |
 
-**Alcance de la automatización.** La activación directa se comprobó con Codex CLI 0.172.0 iniciado mediante `telar codex`. Requiere tmux, un solo hilo persistente inequívoco, estado inactivo y el indicador vacío reconocido en inglés. Si la versión o el idioma del CLI cambian ese indicador, la entrega espera. Con un borrador, una aprobación o una identidad incierta se conserva la cola. Los pedidos vencen a los cinco minutos. No se reenvían automáticamente tras un inicio incierto. Solo se aceptan capacidades exactas y respuestas de texto de hasta 960 bytes. Los límites escritos son instrucciones para el agente. No constituyen una política ejecutable para clasificar lenguaje natural.
+**Alcance de la automatización.** La activación directa se comprobó con Codex CLI 0.172.0 iniciado mediante `telar codex`. Requiere tmux, un solo hilo persistente inequívoco, estado inactivo y el indicador vacío reconocido en inglés. Si la versión o el idioma del CLI cambian ese indicador, la entrega espera. Con un borrador, una aprobación o una identidad incierta se conserva la cola. Los pedidos inmediatos vencen a los cinco minutos. No se reenvían automáticamente tras un inicio incierto. Solo se aceptan capacidades exactas y respuestas de texto de hasta 960 bytes. Los límites escritos son instrucciones para el agente. No constituyen una política ejecutable para clasificar lenguaje natural.
 
 **Otros clientes y cmux.** En un shell de cmux con identificadores de superficie y espacio de trabajo, usa `telar join` y configura el servidor local de tu CLI por stdio con el ejecutable `telar` y argumento `mcp`. Debe heredar el contexto de esa terminal. En tmux se necesitan también TMUX y TMUX_PANE. Evita compartir un único servidor de CLI entre paneles que deban tener identidades distintas. En esta instalación se proporciona un enlace en `~/.local/bin/telar`. El registro de una terminal existente no concede la posibilidad de controlar un CLI que ya arrancó sin integración. Otros clientes pueden responder con receive y reply si implementan ese ciclo. Telarmux nunca pega pedidos en un shell. Pausar o retirar un registro no cierra el CLI. Si cambias su ficha, vuelve a conectar el cliente.
 
@@ -176,11 +188,14 @@ OUT="$(mktemp -d)"
 export CMUX_DEV_BACKEND_MODE=local CARGO_TARGET_DIR="$OUT/target"
 CMUX_TAG=telarcheck CHECK=1 Native/Telarmux/build.sh "$OUT"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app"
+python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app" --inbox
 python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app" --board
 CMUX_TAG=local Native/Telarmux/build.sh "$OUT"
 python3 Native/AgentMemory/tests/kanban.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
+python3 Native/AgentMemory/tests/kanban_queue.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
 python3 Native/AgentMemory/tests/kanban_stress.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
 python3 Native/AgentMemory/tests/kanban_bench.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
+python3 Native/AgentMemory/tests/queue_bench.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
 python3 Native/Telarmux/alerts.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/Telarmux/peers.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/AgentMemory/tests/collaboration.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"

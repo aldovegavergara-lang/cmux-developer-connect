@@ -24,7 +24,7 @@ cp MEDICIONES.md "$dest/Mediciones.md"
 cp MEDICIONES.md "$stage/MEDICIONES.md"
 cp SEGURIDAD.md "$stage/Seguridad.md"
 cp SEGURIDAD.md "$dest/Seguridad.md"
-name=Telarmux-1.0.14-arm64.dmg
+name=Telarmux-1.0.15-arm64.dmg
 hdiutil create -quiet -volname Telarmux -fs HFS+ -srcfolder "$stage" -format UDZO "$dest/$name"
 hdiutil verify "$dest/$name" | tail -1
 cd "$dest"

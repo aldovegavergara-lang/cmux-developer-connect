@@ -32,6 +32,57 @@
       }
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
+      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_BOARD"] == "1" {
+        let b = w.board
+        w.openBoard()
+        await delay(200)
+        @MainActor func waitForBoard() async {
+          for _ in 0..<200 { if !b.saving { break }; await delay(10) }
+          guard !b.saving && b.message.isEmpty else { record("FAIL board " + b.message); exit(2) }
+        }
+        for rank in [1.0, 1.0, 2.0, 3.0] {
+          let card = BoardTask(title: "Local \(b.cards.count)", rank: rank,
+            comments: ["privado \(b.cards.count)"])
+          b.commit(BoardRequest(op: "save", card: card))
+          await waitForBoard()
+        }
+        let initial = b.cards.map(\.id)
+        require(initial.count == 4, "four local cards")
+        b.drop(initial[2], stage: 0, before: initial[1])
+        await waitForBoard()
+        require(b.cards.map(\.id) == [initial[0], initial[2], initial[1], initial[3]],
+          "drop between equal ranks")
+        b.commit(b.undo!, reversing: true)
+        await waitForBoard()
+        require(b.cards.map(\.id) == initial, "undo equal ranks")
+        // Alternate inserting at the same boundary until Double runs out of room.
+        var expected = initial
+        for _ in 0..<125 {
+          let last = expected.removeLast()
+          b.drop(last, stage: 0, before: expected[1])
+          expected.insert(last, at: 1)
+          await waitForBoard()
+          guard b.cards.map(\.id) == expected else {record("FAIL precision"); exit(2)}
+        }
+        let saved = b.cards
+        w.focus()
+        await delay(150)
+        w.openBoard()
+        await delay(300)
+        require(b.cards == saved && b.cards.map(\.id) == expected,
+          "125 repeated drops keep order and content after reopening")
+        for stage in [1,2,3,0] {
+          b.drop(initial[0],stage:stage)
+          await waitForBoard()
+          require(b.cards.first { $0.id == initial[0] }?.stage == stage,
+            "repeated move to stage \(stage)")
+        }
+        require(b.cards.allSatisfy { $0.pane.isEmpty && $0.tab.isEmpty && !$0.comments.isEmpty },
+          "all tasks stay unassigned and retain notes")
+        record("done")
+        NSApp.terminate(nil)
+        return
+      }
       require(!Terminal.confirmPaste("echo café") && Terminal.confirmPaste("echo test\n")
         && Terminal.confirmPaste("a\rb") && Terminal.confirmPaste("\u{1b}[A"), "paste policy")
       func cursor(_ text: String) -> String? {

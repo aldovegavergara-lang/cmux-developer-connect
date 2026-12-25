@@ -29,7 +29,8 @@ with tempfile.TemporaryDirectory() as tmp:
     if "--board" in sys.argv:
         env["TELARMUX_CHECK_BOARD"]="1"
     start=time.monotonic()
-    p=sp.Popen([bin/"Telarmux","-AppleLanguages","(es)"],env=env,stderr=sp.PIPE,text=True)
+    language="(en)" if "--english" in sys.argv else "(es)"
+    p=sp.Popen([bin/"Telarmux","-AppleLanguages",language],env=env,stderr=sp.PIPE,text=True)
     done=False
     try:
         for line in p.stderr:

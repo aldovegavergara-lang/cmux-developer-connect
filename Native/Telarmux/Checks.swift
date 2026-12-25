@@ -38,6 +38,16 @@
         let content = win.contentView!
         let top = content.bounds.height - w.terminal.convert(w.terminal.bounds, to: nil).maxY
         require(top <= 46 && top >= 36, "tabs and search share one title row above the terminal")
+        @MainActor func checkTitleRow() {
+          let row = content.bounds.height - w.terminal.convert(w.terminal.bounds, to: nil).maxY
+          for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            guard let button = win.standardWindowButton(kind) else { exit(2) }
+            let center = content.bounds.height - button.convert(button.bounds, to: nil).midY
+            require(abs(center - row / 2) <= 0.5,
+              "window button \(kind.rawValue) at \(center) aligns with title row at \(row / 2)")
+          }
+        }
+        checkTitleRow()
         @MainActor func clickControl(_ x: CGFloat, y: CGFloat? = nil) async {
           for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             let event = NSEvent.mouseEvent(with: kind,
@@ -70,6 +80,7 @@
           w.side = side
           await delay(180)
           let frame = w.terminal.convert(w.terminal.bounds, to: nil)
+          checkTitleRow()
           let sessionY: CGFloat = side ? 30 : 66
           pointAtControl(30, y: sessionY)
           await delay(420)
@@ -99,6 +110,7 @@
         for width in [CGFloat(1140), 840] {
           win.setContentSize(NSSize(width: width, height: 465))
           await delay(300)
+          checkTitleRow()
           // The search icon borders the tabs. The other four controls stay to its right.
           await clickControl(width - 171)
           require(w.finding && win.firstResponder is NSTextView, "search by title bar click at \(width)")

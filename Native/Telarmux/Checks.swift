@@ -47,7 +47,10 @@
         w.drawer = true
         await delay(450)
         require(w.terminal.bounds.width >= 415, "room for the terminal at minimum window size")
-        w.drawer = false
+        w.openBoard()
+        await delay(350)
+        require(w.terminal.bounds.width >= 760, "room for four Kanban columns at minimum size")
+        w.focus()
         await delay(200)
         let pane = Pane.list().first { $0.tab == w.active }!
         let alerts = Alerts.shared

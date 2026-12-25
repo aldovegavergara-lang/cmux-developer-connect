@@ -3,6 +3,18 @@ import SwiftUI
 
 func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
 
+#if CHECK
+  // AppKit reads the live pointer location separately from synthetic mouse events.
+  final class MainWindow: NSWindow {
+    var checkPointer: NSPoint?
+    override var mouseLocationOutsideOfEventStream: NSPoint {
+      checkPointer ?? super.mouseLocationOutsideOfEventStream
+    }
+  }
+#else
+  typealias MainWindow = NSWindow
+#endif
+
 @MainActor final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   let w = Workspace.shared
   var window: NSWindow!
@@ -194,7 +206,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
     w.board.refreshReviews()
     menus()
-    let win = NSWindow(
+    let win = MainWindow(
       contentRect: NSRect(x: 0, y: 0, width: 1140, height: 720),
       styleMask: [.titled, .resizable, .closable, .miniaturizable, .fullSizeContentView],
       backing: .buffered, defer: false)

@@ -29,6 +29,65 @@ struct Glyph: View {
     .buttonStyle(.plain).onHover { hover = $0 }.help(title).accessibilityLabel(title)
   }
 }
+
+// Keep the icon under the pointer. The label grows toward the tab strip.
+private struct ToolbarAction: View {
+  let icon: String
+  let title: String
+  let shortcut: String
+  let leading: Bool
+  let action: () -> Void
+  @State private var hovering = false
+  @State private var expanded = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  init(_ icon: String, _ title: String, _ shortcut: String = "", leading: Bool = false,
+    action: @escaping () -> Void) {
+    self.icon = icon
+    self.title = title
+    self.shortcut = shortcut
+    self.leading = leading
+    self.action = action
+  }
+
+  var body: some View {
+    Button {
+      hovering = false
+      expanded = false
+      action()
+    } label: {
+      HStack(spacing: 0) {
+        if leading { symbol }
+        if expanded {
+          HStack(spacing: 8) {
+            Text(verbatim: title).font(.system(size: 13, weight: .medium))
+            if !shortcut.isEmpty {
+              Text(verbatim: shortcut).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            }
+          }.fixedSize().padding(leading ? .trailing : .leading, 10)
+            .transition(.opacity)
+        }
+        if !leading { symbol }
+      }
+      .background(.primary.opacity(hovering ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 8))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text(verbatim: title))
+    .onHover { hovering = $0 }
+    .task(id: hovering) {
+      if hovering {
+        do { try await Task.sleep(for: .milliseconds(160)) } catch { return }
+      }
+      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.14)) { expanded = hovering }
+    }
+  }
+
+  private var symbol: some View {
+    Image(systemName: icon).frame(width: 30, height: 30)
+  }
+}
+
 struct NameEditor: View {
   @ObservedObject var w: Workspace
   let target: NameTarget
@@ -448,123 +507,112 @@ struct MainView: View {
   }
   private var titleBar: some View {
     let showName = !narrow && w.side && !compactSidebar
+    let collaboration = w.agents.isEmpty ? L("Agents") : L("Agents") + " · \(w.agents.count)"
     return HStack(spacing: 8) {
-      HStack(spacing: 7) {
+      HStack(spacing: 4) {
         if showName {
-          Text("Telarmux").font(.system(size: 14, weight: .semibold))
-          Spacer(minLength: 0)
+          Text("Telarmux").font(.system(size: 14, weight: .semibold)).fixedSize()
+            .padding(.trailing, 8)
         }
-        Glyph("sidebar.left", L("Sidebar")) {
+        ToolbarAction("sidebar.left", L("Sidebar"), "⌘B", leading: true) {
           if compactSidebar { w.drawer = false; w.focus(); w.side = true } else { w.side.toggle() }
         }
-        Glyph("pip.enter", L("Sessions only")) { (NSApp.delegate as? Delegate)?.toggleStrip() }
-      }.padding(.leading, 80).padding(.trailing, 10)
-        .frame(width: showName ? 226 : 150)
+        ToolbarAction("pip.enter", L("Sessions only"), leading: true) {
+          (NSApp.delegate as? Delegate)?.toggleStrip()
+        }
+      }.padding(.leading, 80).padding(.trailing, 6)
+        .frame(minWidth: showName ? 226 : 150, alignment: .leading).fixedSize()
       if w.showingBoard {
         Spacer()
       } else {
         tabs
       }
-      Button { w.finding = true } label: {
-        HStack(spacing: 7) {
-          Image(systemName: "magnifyingglass")
-          if !narrow {
-            Text(L("Quick search")).lineLimit(1)
-            Spacer(minLength: 4)
-          }
-          Text("⌘K").font(.caption.weight(.medium))
-        }.padding(.horizontal, 10).frame(width: narrow ? 68 : 166, height: 28)
-          .foregroundStyle(.secondary)
-          .background(.primary.opacity(0.065), in: RoundedRectangle(cornerRadius: 8))
-          .contentShape(Rectangle())
-      }.buttonStyle(.plain).help(L("Search")).accessibilityLabel(L("Search"))
-      Button { w.drawer.toggle() } label: {
-        HStack(spacing: 3) {
-          Image(systemName: "point.3.connected.trianglepath.dotted")
-          if !w.agents.isEmpty {
-            Text("\(w.agents.count)").foregroundStyle(w.layout.theme.accent)
-          }
-        }.frame(minWidth: 26, minHeight: 26).contentShape(Rectangle())
-      }.buttonStyle(.plain).help(L("Agents")).accessibilityLabel(L("Agents"))
-        .accessibilityValue(Text(verbatim: String(w.agents.count)))
-        .foregroundStyle(w.drawer ? w.layout.theme.accent : Color.primary)
-      Glyph("gearshape", L("Settings")) { w.settings.toggle() }
-        .popover(isPresented: $w.settings) { settings }
+      HStack(spacing: 4) {
+        ToolbarAction("magnifyingglass", L("Quick search"), "⌘K") { w.finding = true }
+          .accessibilityLabel(L("Search"))
+        if !w.showingBoard {
+          HStack(spacing: 4) {
+            ToolbarAction("plus", L("Tab"), "⌘T") { w.addTab() }
+            ToolbarAction("rectangle.split.2x1", L("Split"), "⌘D") {
+              w.command(["split-window", "-h", "-c", "#{pane_current_path}"])
+            }
+            ToolbarAction("rectangle.split.1x2", L("Below"), "⇧⌘D") {
+              w.command(["split-window", "-v", "-c", "#{pane_current_path}"])
+            }
+          }.padding(.horizontal, 6)
+        }
+        ToolbarAction("point.3.connected.trianglepath.dotted", collaboration, "⇧⌘M") {
+          w.drawer.toggle()
+        }.foregroundStyle(w.drawer ? w.layout.theme.accent : Color.primary)
+        ToolbarAction("gearshape", L("Settings"), "⌘,") { w.settings.toggle() }
+          .popover(isPresented: $w.settings) { settings }
+      }.fixedSize()
     }.padding(.trailing, 12).frame(height: 44)
   }
   var tabs: some View {
-    HStack(spacing: 4) {
-      ScrollViewReader { reader in
-        ScrollView(.horizontal, showsIndicators: false) {
-          HStack(spacing: 0) {
-            ForEach(w.currentSpace?.tabs ?? []) { t in
-              let title = t.title(w.cliTitles[t.id])
-              if w.naming == .tab(t.id) {
-                NameEditor(w, .tab(t.id), title).frame(width: 210).id(t.id)
-              } else {
-                HStack(spacing: 6) {
-                  Button {
-                    w.select(t.id)
-                  } label: {
-                    HStack {
-                      Image(systemName: "terminal")
-                        .foregroundStyle(t.id == w.active ? w.layout.theme.accent : Color.secondary)
-                      TabTitle(title: title, scrolling: t.id == w.active || hoveredTab == t.id,
-                        color: Color(rgb: w.layout.theme.foreground))
-                    }.padding(.leading, 10).frame(height: 30).contentShape(Rectangle())
-                  }.buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim: title))
-                    .onHover { inside in
-                      if inside { hoveredTab = t.id }
-                      else if hoveredTab == t.id { hoveredTab = nil }
-                    }
-                    .anchorPreference(key: TitleAnchor.self, value: .bounds) { bounds in
-                      hoveredTab == t.id ? TitleAnchor.Item(title: title, bounds: bounds) : nil
-                    }
-                  Glyph("xmark", L("Close")) { confirm(title) { w.removeTab(t.id) } }.font(
-                    .system(size: 10))
-                }.frame(height: 30).background(
-                  t.id == w.active ? w.layout.theme.accent.opacity(0.12) : .clear,
-                  in: RoundedRectangle(cornerRadius: 8)
-                ).id(t.id)
-                .contextMenu {
-                  Button { w.openInFinder(FinderTarget(tab: t.id)) } label: {
-                    Label(L("Open in Finder"), systemImage: "folder")
+    ScrollViewReader { reader in
+      ScrollView(.horizontal, showsIndicators: false) {
+        HStack(spacing: 0) {
+          ForEach(w.currentSpace?.tabs ?? []) { t in
+            let title = t.title(w.cliTitles[t.id])
+            if w.naming == .tab(t.id) {
+              NameEditor(w, .tab(t.id), title).frame(width: 210).id(t.id)
+            } else {
+              HStack(spacing: 6) {
+                Button {
+                  w.select(t.id)
+                } label: {
+                  HStack {
+                    Image(systemName: "terminal")
+                      .foregroundStyle(t.id == w.active ? w.layout.theme.accent : Color.secondary)
+                    TabTitle(title: title, scrolling: t.id == w.active || hoveredTab == t.id,
+                      color: Color(rgb: w.layout.theme.foreground))
+                  }.padding(.leading, 10).frame(height: 30).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                  .accessibilityLabel(Text(verbatim: title))
+                  .onHover { inside in
+                    if inside { hoveredTab = t.id }
+                    else if hoveredTab == t.id { hoveredTab = nil }
                   }
-                  Button(L("Rename")) {
-                    w.beginName(.tab(t.id))
+                  .anchorPreference(key: TitleAnchor.self, value: .bounds) { bounds in
+                    hoveredTab == t.id ? TitleAnchor.Item(title: title, bounds: bounds) : nil
                   }
-                  if t.hasAlias {
-                    Button(L("Use CLI title")) { w.followCLI(t.id) }
-                  }
-                }.draggable(t.id)
-                .dropDestination(for: String.self) { values, _ in
-                  guard let id = values.first, let (g, s, _) = w.layout.location,
-                    let tabs = w.currentSpace?.tabs, let a = tabs.firstIndex(where: { $0.id == id }),
-                    let b = tabs.firstIndex(of: t)
-                  else { return false }
-                  w.layout.groups[g].spaces[s].tabs.swapAt(a, b)
-                  w.store()
-                  return true
+                Glyph("xmark", L("Close")) { confirm(title) { w.removeTab(t.id) } }.font(
+                  .system(size: 10))
+              }.frame(height: 30).background(
+                t.id == w.active ? w.layout.theme.accent.opacity(0.12) : .clear,
+                in: RoundedRectangle(cornerRadius: 8)
+              ).id(t.id)
+              .contextMenu {
+                Button { w.openInFinder(FinderTarget(tab: t.id)) } label: {
+                  Label(L("Open in Finder"), systemImage: "folder")
                 }
+                Button(L("Rename")) {
+                  w.beginName(.tab(t.id))
+                }
+                if t.hasAlias {
+                  Button(L("Use CLI title")) { w.followCLI(t.id) }
+                }
+              }.draggable(t.id)
+              .dropDestination(for: String.self) { values, _ in
+                guard let id = values.first, let (g, s, _) = w.layout.location,
+                  let tabs = w.currentSpace?.tabs, let a = tabs.firstIndex(where: { $0.id == id }),
+                  let b = tabs.firstIndex(of: t)
+                else { return false }
+                w.layout.groups[g].spaces[s].tabs.swapAt(a, b)
+                w.store()
+                return true
               }
             }
           }
-        }.onChange(of: w.active, initial: true) { _, id in reader.scrollTo(id) }
-          .onChange(of: narrow) { reader.scrollTo(w.active) }
-          .onChange(of: w.side) { reader.scrollTo(w.active) }
-          .onChange(of: w.naming) { _, target in
-            if case .tab(let id) = target { reader.scrollTo(id) }
-          }
-      }
-      Glyph("plus", L("Tab")) { w.addTab() }
-      Glyph("rectangle.split.2x1", L("Split")) {
-        w.command(["split-window", "-h", "-c", "#{pane_current_path}"])
-      }
-      Glyph("rectangle.split.1x2", L("Below")) {
-        w.command(["split-window", "-v", "-c", "#{pane_current_path}"])
-      }
-    }.padding(.trailing, 8).frame(height: 36)
+        }
+      }.onChange(of: w.active, initial: true) { _, id in reader.scrollTo(id) }
+        .onChange(of: narrow) { reader.scrollTo(w.active) }
+        .onChange(of: w.side) { reader.scrollTo(w.active) }
+        .onChange(of: w.naming) { _, target in
+          if case .tab(let id) = target { reader.scrollTo(id) }
+        }
+    }.frame(height: 36)
   }
   var settings: some View {
     VStack(alignment: .leading, spacing: 16) {

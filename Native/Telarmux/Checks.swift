@@ -33,7 +33,7 @@
       require(!(tm(["list-clients"]) ?? "").isEmpty, "attached")
       await delay(300)
       if ProcessInfo.processInfo.environment["TELARMUX_CHECK_EXPERIENCE"] == "1" {
-        let win = w.terminal.window!
+        let win = w.terminal.window as! MainWindow
         let client = tm(["list-clients", "-F", "#{client_pid}"])
         let content = win.contentView!
         let top = content.bounds.height - w.terminal.convert(w.terminal.bounds, to: nil).maxY
@@ -48,6 +48,17 @@
             await delay(85)
           }
         }
+        @MainActor func pointAtTitleBar(_ x: CGFloat) {
+          let point = NSPoint(x: x, y: content.bounds.height - 22)
+          win.checkPointer = point
+          let now = ProcessInfo.processInfo.systemUptime
+          content.mouseEntered(with: NSEvent.enterExitEvent(with: .mouseEntered,
+            location: point, modifierFlags: [], timestamp: now, windowNumber: win.windowNumber,
+            context: nil, eventNumber: 1, trackingNumber: 0, userData: nil)!)
+          content.mouseMoved(with: NSEvent.mouseEvent(with: .mouseMoved, location: point,
+            modifierFlags: [], timestamp: now, windowNumber: win.windowNumber,
+            context: nil, eventNumber: 2, clickCount: 0, pressure: 0)!)
+        }
         let size = content.bounds.size
         for width in [CGFloat(1140), 840] {
           win.setContentSize(NSSize(width: width, height: 465))
@@ -55,6 +66,14 @@
           // The search icon borders the tabs. The other five controls stay to its right.
           await clickTitleBar(width - 205)
           require(w.finding && win.firstResponder is NSTextView, "search by title bar click at \(width)")
+          type("\u{1b}")
+          await delay(180)
+          pointAtTitleBar(width - 209)
+          await delay(420)
+          // The expanded text to the left of the icon must also be clickable.
+          await clickTitleBar(width - 251)
+          win.checkPointer = nil
+          require(w.finding && win.firstResponder is NSTextView, "click expanded search title at \(width)")
           type("\u{1b}")
           await delay(180)
           await clickTitleBar(width - 64)

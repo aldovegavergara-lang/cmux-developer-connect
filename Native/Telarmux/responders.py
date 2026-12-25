@@ -100,6 +100,12 @@ else:
             else: raise AssertionError("job never started")
             peer("cancel",id=slow["id"])
             assert ask("again")["text"]=="OK"
+            sp.check_call([telar,"board","pause",dest],env=env)
+            time.sleep(1.35)
+            sp.check_call([telar,"board","resume",dest],env=env)
+            assert p.poll() is None and ask("resumed")["text"]=="OK"
+            duplicate=sp.run(cmd,cwd=home,env=panel(1),capture_output=True,text=True,timeout=3)
+            assert duplicate.returncode and "receiver_active" in duplicate.stderr
             join(1)
             p.wait(timeout=6)
             assert "private" not in p.stdout.read()+p.stderr.read()

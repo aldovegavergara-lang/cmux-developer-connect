@@ -91,6 +91,26 @@
         tm(["send-keys", "-X", "cancel"])
         require(SessionIcons.initials("Terminal 1") != SessionIcons.initials("Terminal 12"),
           "compact sessions retain the two-digit session number")
+        let project = w.layout.groups[0].id
+        require(w.layout.groups[0].spaces.first?.visibleTab == target,
+          "new session comes first within its project")
+        w.addGroup("Proyecto B")
+        let other = w.active
+        w.beginName(.newSession(project))
+        w.finishName(.newSession(project), "Otra sesión")
+        let latest = w.active
+        w.select(before)
+        let group = w.layout.groups[0]
+        require(group.spaces.compactMap(\.visibleTab) == [latest, target, before]
+          && w.layout.groups[1].spaces.compactMap(\.visibleTab) == [other],
+          "switching sessions leaves project order and other projects intact")
+        w.moveSpace(group.spaces[1].id, 0, group.spaces[0].id)
+        w.newSession()
+        w.finishName(.newSession(project), "Duplicada")
+        let added = w.active
+        try! w.load()
+        require(w.layout.groups[0].spaces.compactMap(\.visibleTab) == [added, target, latest, before]
+          && w.active == added, "newest first preserves manual order across reload")
         record("done")
         NSApp.terminate(nil)
         return

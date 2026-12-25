@@ -30,6 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
         launch()
         before = json.loads(layout.read_text())
         assert len(before["groups"][0]["spaces"]) == 2
+        assert before["groups"][0]["spaces"][0]["selected"] == before["current"]
         before_id = tm("list-clients","-F","#{session_name}:#{pane_pid}")
         assert before_id.startswith(before["current"]+":")
         tm("send-keys","-l","draft-qa")

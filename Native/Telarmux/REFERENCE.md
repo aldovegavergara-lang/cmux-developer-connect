@@ -4,19 +4,19 @@
 
 ## Install and update
 
-These sources build **1.3.2** (build 32). The older 1.1.6 installer lacks these dependency updates.
+**Stable release · 1.3.2 · Build 32**
 
-[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+[**Download Telarmux 1.3.2 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.3.2/Telarmux-1.3.2-arm64.dmg.sha256)
 
-Version 1.1.6 (build 25) requires macOS 26 and Apple Silicon. The app includes GhosttyKit, tmux and the Rust `telar` executable. You can open terminals, search and use Kanban without a CLI account, compiler or model provider.
+Version 1.3.2 (build 32) requires macOS 26 and Apple Silicon. The app includes GhosttyKit, tmux and the Rust `telar` executable. You can open terminals, search and use Kanban without a CLI account, compiler or model provider.
 
-**From source:** follow the [developer guide](https://github.com/aldovegavergara-lang/telarmux/blob/main/docs/telarmux-development.md).
+Build from the [tagged source](https://github.com/aldovegavergara-lang/telarmux/tree/telarmux-v1.3.2) using the [developer guide](https://github.com/aldovegavergara-lang/telarmux/blob/telarmux-v1.3.2/docs/telarmux-development.md).
 
-**From a local disk image:** obtain the image and its checksum from a source you trust. Run these commands in their directory.
+To install from the disk image, download the DMG and checksum from the same release. Run these commands in their directory.
 
 ```sh
-shasum -a 256 -c Telarmux-1.1.6-arm64.dmg.sha256
-hdiutil verify Telarmux-1.1.6-arm64.dmg
+shasum -a 256 -c Telarmux-1.3.2-arm64.dmg.sha256
+hdiutil verify Telarmux-1.3.2-arm64.dmg
 ```
 
 Expect `OK` and successful verification. Both checks validate integrity against the supplied data. They cannot establish who provided the files. The app has an ad hoc signature and has not been notarized by Apple. Stop if verification fails or the origin is unclear.

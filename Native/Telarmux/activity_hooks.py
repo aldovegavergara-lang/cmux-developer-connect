@@ -1,0 +1,87 @@
+"""CLI lifecycle contract tests with synthetic fixtures, private tmux, no model."""
+import json
+import os
+import secrets
+import shutil
+import subprocess as sp
+import sys
+import tempfile
+from pathlib import Path
+
+here = Path(__file__).resolve().parent
+bin_dir = Path(sys.argv[1]).resolve()
+hooks = json.loads((here/"tools/subagents.json").read_text())["hooks"]
+name = "telarmux-" + secrets.token_hex(6)
+with tempfile.TemporaryDirectory() as root:
+    home = Path(root)
+    link = home/".local/bin/telar"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(bin_dir/"telar")
+    env = dict(HOME=root, SHELL="/bin/sh", USER=os.environ["USER"], PATH="/usr/bin:/bin",
+               TELARMUX_PROFILE=name, TERM="xterm-256color")
+
+    def tm(*args):
+        return sp.check_output([bin_dir/"tmux","-L",name,"-f","/dev/null",*args],
+                               text=True, env=env, cwd=root).strip()
+
+    tm("new-session","-d","-s","test")
+    try:
+        socket, pid, shell, pane = tm("display-message","-p",
+            "#{socket_path} #{pid} #{pane_pid} #{pane_id}").split()
+        local = dict(env, TMUX=f"{socket},{pid},0", TMUX_PANE=pane)
+        owner = f"{pid}-{shell}-{pane[1:]}"
+
+        def children():
+            data = sp.check_output([link,"board","activity",owner],env=env,text=True)
+            assert "PRIVATE" not in data
+            return json.loads(data)["children"]
+
+        def hook(event, environment):
+            command = hooks[event][0]["hooks"][0]["command"]
+            event = dict(hook_event_name=event, agent_type="explorer", agent_id="abc-123",
+                session_id="session123", last_assistant_message="PRIVATE", transcript_path="PRIVATE")
+            output = sp.check_output(["/bin/sh","-c",command],env=environment,input=json.dumps(event),
+                                     cwd=root,timeout=5,text=True)
+            assert json.loads(output) == {}
+
+        hook("SubagentStart",env)
+        assert not children()
+        hook("SubagentStart",local)
+        assert children()[0]["state"] == "started"
+        hook("SubagentStop",local)
+        assert children()[0]["state"] == "done"
+        print("PASS hook commands, CLI event format, panel identity, no transcript or extra output")
+
+        fixture = home/"mock.ts"
+        fixture.write_text("""
+import plugin from "./tui.ts"
+Object.defineProperty(process.stdout, "isTTY", {value:true})
+const listeners = new Map()
+const session = {
+  get: id => ({parentID: {a:"root",b:"a",c:"a"}[id], title:"PRIVATE"}),
+  status: () => "idle"
+}
+const dispose=plugin.setup({data:{session,on:(event,callback)=>{
+  listeners.set(event,callback)
+  return () => listeners.delete(event)
+}}})
+function emit(type,id) {listeners.get("session.execution."+type)({data:{sessionID:id}})}
+for (const id of ["root","a","b","c"]) emit("started",id)
+emit("failed","b")
+emit("interrupted","c")
+emit("succeeded","a")
+emit("succeeded","root")
+await Bun.sleep(500)
+dispose()
+if (listeners.size) throw Error("listener leak")
+""")
+        shutil.copy(here/"tools/opencode/tui.ts", home/"tui.ts")
+        out = sp.check_output([shutil.which("bun"),fixture],cwd=root,env=local,timeout=6)
+        assert out.count(b"state=done") == 1
+        rows = [row for row in children() if row["name"] == "OpenCode"]
+        assert sorted(r["state"] for r in rows) == ["cancelled","done","failed"], rows
+        parent = next(row for row in rows if row["state"] == "done")
+        assert sum(r["parent"] == parent["id"] for r in rows) == 2
+        print("PASS OpenCode TUI fixture with nested children, ordered fast stops, one top-level notice")
+    finally:
+        tm("kill-server")

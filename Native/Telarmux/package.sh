@@ -24,7 +24,7 @@ for folder in "$stage" "$dest"; do
   cp tools/opencode/tui.ts "$folder/tools/opencode/"
   cp tools/subagents.json tools/connect-activity.py "$folder/tools/"
 done
-name=Telarmux-1.1.2-arm64.dmg
+name=Telarmux-1.1.3-arm64.dmg
 hdiutil create -quiet -volname Telarmux -fs HFS+ -srcfolder "$stage" -format UDZO "$dest/$name"
 hdiutil verify "$dest/$name" | tail -1
 cd "$dest"

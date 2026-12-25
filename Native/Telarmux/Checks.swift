@@ -138,7 +138,9 @@
         let panel = NSApp.windows.first { $0.identifier?.rawValue == "session-strip" }
         require(!win.isVisible && panel?.isVisible == true && panel!.frame.width <= 64
           && panel!.level == .floating && !panel!.isKeyWindow, "narrow nonactivating floating strip")
-        let status = SidebarActivity(w.panes).status([w.layout.tabs[0]])!
+        let ordered = w.layout.groups[0].spaces
+        require(ordered.map(\.visibleTab) == [tab, pane.tab], "strip puts the new session above the pending one")
+        let status = SidebarActivity(w.panes).status(ordered[1].tabs)!
         require(status.kind == .permission && status.pane.id == second,
           "permission wins over working in another split")
         record("STRIP idle")
@@ -159,7 +161,7 @@
             await delay(70)
           }
         }
-        await click(104)
+        await click(147)  // Second session, below the newly created one.
         await delay(350)
         require(win.isVisible && !panel.isVisible && win.frame == frame && !w.side
           && w.active == pane.tab && Pane.list().contains { $0.id == second && $0.active },
@@ -707,7 +709,7 @@
       w.addGroup("Proyecto")
       let second = w.active
       w.addSpace(1, "Servicio")
-      w.moveSpace(w.layout.groups[1].spaces[1].id, 0)
+      w.moveSpace(w.currentSpace!.id, 0)
       w.layout.groups[0].folded = true
       w.store()
       require(search(w.layout, "servicio").count == 1, "find folded name")

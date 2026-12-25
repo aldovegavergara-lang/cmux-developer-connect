@@ -11,7 +11,7 @@ Las capturas usan una tienda ficticia en un perfil aislado. El ejemplo ejecuta s
 ## Empezar con dos terminales
 
 1. Abre **Telarmux**. Para instalarlo desde la imagen de disco, arrastra el icono a Aplicaciones. Esta edición tiene firma local. [Compilar desde el código](REFERENCIA.md#compilación-y-pruebas-locales).
-2. Escribe en la primera terminal. Con **⌘N**, crea una sesión llamada **Inventario**. El nombre se edita en la barra lateral. Confirma con **Enter** o cancela con **Esc**.
+2. Escribe en la primera terminal. Con **⌘N**, crea una sesión llamada **Inventario**. La sesión nueva aparece al principio de su proyecto. Puedes cambiar el orden arrastrando las sesiones. Confirma con **Enter** o cancela con **Esc**.
 3. Pulsa **⌘T** para añadir una pestaña a esa sesión, o **⌘D** si prefieres ver dos paneles al mismo tiempo. El menú contextual de un panel abre su carpeta en Finder.
 4. Usa **⌘,** para cambiar juntos los colores de la ventana y de la terminal. En la [vista clara](guia/claro.png) el azul identifica la selección.
 

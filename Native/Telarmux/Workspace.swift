@@ -587,7 +587,7 @@ enum NameTarget: Hashable {
   }
   func addSpace(_ i: Int, _ name: String) {
     let space = Space(name: name)
-    layout.groups[i].spaces.append(space)
+    layout.groups[i].spaces.insert(space, at: 0)
     select(space.tabs[0].id)
   }
   func addTab() {

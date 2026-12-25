@@ -39,7 +39,7 @@ Abre Telarmux con Spotlight. Para instalar desde la imagen de disco, arrastra el
 
 ## Crear y renombrar
 
-Pulsa **Nueva sesión**, **⌘N** o el **+** de un grupo. El nombre sugerido aparece seleccionado en la barra lateral. Escribe otro o acepta la sugerencia con **Enter** o **✓**. La terminal nueva se abre al confirmar. **Esc** o **×** cancelan sin iniciar un proceso. Puedes crear grupos y renombrar grupos, sesiones y pestañas en el mismo lugar.
+Pulsa **Nueva sesión**, **⌘N** o el **+** de un grupo. El nombre sugerido aparece seleccionado al principio del grupo. Cada sesión nueva queda arriba. Cambiar de terminal o renombrarla conserva el orden. Si arrastras sesiones, se guarda la posición que elijas. Escribe otro o acepta la sugerencia con **Enter** o **✓**. La terminal nueva se abre al confirmar. **Esc** o **×** cancelan sin iniciar un proceso. Puedes crear grupos y renombrar grupos, sesiones y pestañas en el mismo lugar.
 
 ## Títulos de pestañas
 

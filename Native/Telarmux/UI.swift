@@ -102,15 +102,15 @@ struct Sidebar: View {
               if w.naming == .group(g.id) {
                 NameEditor(w, .group(g.id), g.name).id(NameTarget.group(g.id))
               } else { group(g, i, g.folded ? activity.status(g.spaces.flatMap(\.tabs)) : nil) }
+              if w.naming == .newSession(g.id) {
+                NameEditor(w, .newSession(g.id), suggestedName("Terminal", g.spaces.map(\.name))).id(NameTarget.newSession(g.id))
+              }
               if !g.folded {
                 ForEach(g.spaces) { s in
                   if w.naming == .space(s.id) {
                     NameEditor(w, .space(s.id), s.name).id(NameTarget.space(s.id))
                   } else { row(s, i, activity.status(s.tabs)).id(s.id) }
                 }
-              }
-              if w.naming == .newSession(g.id) {
-                NameEditor(w, .newSession(g.id), suggestedName("Terminal", g.spaces.map(\.name))).id(NameTarget.newSession(g.id))
               }
             }
             if w.naming == .newGroup {

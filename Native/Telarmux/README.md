@@ -2,6 +2,31 @@
 
 Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar terminales. La ventana muestra una terminal Ghostty y usa un servidor privado de tmux para conservar procesos y paneles. La edición local incluye tmux, el servicio MCP en Rust y un índice SQLite FTS5 para la memoria. El paquete requiere Apple Silicon y macOS 26 por las bibliotecas de tmux incluidas.
 
+## Encargos automáticos en 1.1.0
+
+Abre la terminal que recibirá consultas y pulsa **⇧⌘M**. Registra un nombre, los temas permitidos y los límites. En **Cómo conectar el agente** elige cómo trabajar. Registrar la terminal por sí solo no inicia turnos.
+
+- Para trabajar en un hilo interactivo de Codex que también pueda responder, ejecuta `telar codex`. Mientras escribes, atiendes un permiso o el hilo está ocupado, los encargos esperan. El modo interactivo conserva el contexto de ese hilo.
+- Para dejar una terminal dedicada a consultas breves, ejecuta uno de los comandos de la tabla. Cada solicitud inicia un turno nuevo, sin cargar conversaciones anteriores. Ctrl+C detiene el receptor. Los números junto a ↑ y ↓ muestran los contadores de entrada y salida que entrega el CLI. La caché, el razonamiento y la facturación varían por proveedor.
+
+| Receptor dedicado | Requisito |
+| --- | --- |
+| `telar answer codex` | Codex CLI con sesión iniciada y archivo de acceso en su perfil. |
+| `telar answer claude` | Claude Code en la ruta de comandos y autenticación de modo [bare](https://code.claude.com/docs/en/cli-reference) en el entorno. |
+| `telar answer opencode proveedor/modelo` | OpenCode 2.3 con proveedor integrado y credenciales locales. Sustituye el último argumento por un identificador de `opencode models`. |
+
+El receptor queda a la espera. El CLI solo se inicia cuando llega trabajo. El nombre y el tema se definen al registrarse. **Disponible** significa que el receptor escucha, sin comprobar el saldo ni realizar una llamada facturable. Los agentes de otras terminales pueden consultar mediante `peer`. También puedes enviar una tarjeta de Kanban sin pedir a otro modelo que redacte la consulta. La respuesta llega al solicitante o queda en **En revisión**.
+
+**Pausar** interrumpe la atención y **Reanudar** vuelve a habilitar el mismo registro. Si cambias la ficha, vuelve a ejecutar el comando. Una solicitud ya enviada puede tener un coste incluso si la cancelas. Un resultado fallido o mayor de 960 bytes no se publica. Revisa el proveedor y el modelo antes de volver a intentarlo.
+
+Para usar Claude Code u OpenCode de forma interactiva como solicitantes, configura `telar mcp` en el cliente y autoriza solo las herramientas necesarias. Los conectores de actividad siguen mostrando los subagentes. El receptor dedicado necesita su propia terminal y no toma el control de un CLI que ya está abierto.
+
+## Recuperar una sesión
+
+Con tmux activo, volver a abrir Telarmux permite retomar la consola y sus procesos. Si se pierde todo el servidor, Telarmux conserva nombres y pestañas e intenta abrir una consola nueva. Los programas anteriores, las divisiones y el contenido de la consola perdida no se reconstruyen. Tras reiniciar el Mac, las consolas se crean al seleccionarlas. La aplicación no reenvía borradores ni vuelve a ejecutar tareas para reconstruir el estado.
+
+En ventanas estrechas, abrir Colaboración o Kanban compacta la barra lateral. Al volver a la terminal recuperas la vista anterior. Un aviso de macOS solo abre su panel si el evento todavía coincide. Un aviso antiguo no marca como leído otro más reciente.
+
 ## Actividad en 1.0.17
 
 Pulsa **⇧⌘M** o abre **Colaboración**. La actividad sigue al panel seleccionado. El directorio completo queda plegado bajo **Agentes registrados**. Para volver a la terminal, cierra Colaboración.
@@ -173,7 +198,7 @@ Pide a Frontend «Busca por MCP a quien ofrece api, pregúntale qué campos son 
 | receive | `{"op":"receive","wait":40}` para un cliente compatible que declara estar disponible. |
 | reply | `{"op":"reply","id":1,"text":"Nombre y correo."}` responde desde el destinatario. |
 
-**Alcance de la automatización.** La activación directa se comprobó con Codex CLI 0.172.0 iniciado mediante `telar codex`. Requiere tmux, un solo hilo persistente inequívoco, estado inactivo y el indicador vacío reconocido en inglés. Si la versión o el idioma del CLI cambian ese indicador, la entrega espera. Con un borrador, una aprobación o una identidad incierta se conserva la cola. Los pedidos inmediatos vencen a los cinco minutos. No se reenvían automáticamente tras un inicio incierto. Solo se aceptan capacidades exactas y respuestas de texto de hasta 960 bytes. Los límites escritos son instrucciones para el agente. No constituyen una política ejecutable para clasificar lenguaje natural.
+**Modo interactivo de Codex.** El envío al hilo interactivo se comprobó con Codex CLI 0.172.0 iniciado mediante `telar codex`. Requiere tmux, un solo hilo persistente inequívoco, estado inactivo y el indicador vacío reconocido en inglés. Si la versión o el idioma del CLI cambian ese indicador, la entrega espera. Con un borrador, una aprobación o una identidad incierta se conserva la cola. Los pedidos inmediatos vencen a los cinco minutos. No se reenvían automáticamente tras un inicio incierto. Solo se aceptan capacidades exactas y respuestas de texto de hasta 960 bytes. Los límites escritos son instrucciones para el agente. No constituyen una política ejecutable para clasificar lenguaje natural.
 
 **Otros clientes y cmux.** En un shell de cmux con identificadores de superficie y espacio de trabajo, usa `telar join` y configura el servidor local de tu CLI por stdio con el ejecutable `telar` y argumento `mcp`. Debe heredar el contexto de esa terminal. En tmux se necesitan también TMUX y TMUX_PANE. Evita compartir un único servidor de CLI entre paneles que deban tener identidades distintas. En esta instalación se proporciona un enlace en `~/.local/bin/telar`. El registro de una terminal existente no concede la posibilidad de controlar un CLI que ya arrancó sin integración. Otros clientes pueden responder con receive y reply si implementan ese ciclo. Telarmux nunca pega pedidos en un shell. Pausar o retirar un registro no cierra el CLI. Si cambias su ficha, vuelve a conectar el cliente.
 
@@ -201,11 +226,15 @@ Desde la raíz del fork se requiere el GhosttyKit ya compilado, Xcode, Rust esta
 ```sh
 OUT="$(mktemp -d)"
 export CMUX_DEV_BACKEND_MODE=local CARGO_TARGET_DIR="$OUT/target"
-CMUX_TAG=telarcheck CHECK=1 Native/Telarmux/build.sh "$OUT"
-python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app"
-python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app" --activity
-python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app" --inbox
-python3 Native/Telarmux/bench.py "$OUT/telarcheck/Telarmux.app" --board
+CMUX_TAG=telarcheck-local CHECK=1 Native/Telarmux/build.sh "$OUT"
+python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app"
+python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --activity
+python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --inbox
+python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --board
+python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --recovery
+python3 Native/Telarmux/restart.py "$OUT/telarcheck-local/Telarmux.app"
+# Prueba opcional de dos horas
+python3 Native/Telarmux/endurance.py "$OUT/telarcheck-local/Telarmux.app" > "$OUT/consumo.csv"
 CMUX_TAG=local Native/Telarmux/build.sh "$OUT"
 python3 Native/AgentMemory/tests/kanban.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
 python3 Native/AgentMemory/tests/kanban_queue.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
@@ -217,6 +246,7 @@ python3 Native/AgentMemory/tests/activity.py "$OUT/local/Telarmux.app/Contents/M
 python3 Native/Telarmux/activity_hooks.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/Telarmux/alerts.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/Telarmux/peers.py "$OUT/local/Telarmux.app/Contents/MacOS"
+python3 Native/Telarmux/responders.py "$OUT/local/Telarmux.app/Contents/MacOS"
 python3 Native/AgentMemory/tests/collaboration.py "$OUT/local/Telarmux.app/Contents/MacOS/telar"
 python3 Native/AgentMemory/tests/collaboration.py "$OUT/local/Telarmux.app/Contents/MacOS/telar" --mixed
 cargo +stable test --manifest-path Native/AgentMemory/Cargo.toml --locked --release

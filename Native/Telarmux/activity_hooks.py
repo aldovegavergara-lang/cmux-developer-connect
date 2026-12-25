@@ -57,8 +57,9 @@ with tempfile.TemporaryDirectory() as root:
 import plugin from "./tui.ts"
 Object.defineProperty(process.stdout, "isTTY", {value:true})
 const listeners = new Map()
+const visible = new Set(["root","a","b","c"])
 const session = {
-  get: id => ({parentID: {a:"root",b:"a",c:"a"}[id], title:"PRIVATE"}),
+  get: id => visible.has(id) ? {parentID: {a:"root",b:"a",c:"a",d:"a",e:"a"}[id], title:"PRIVATE"} : undefined,
   status: () => "idle"
 }
 const dispose=plugin.setup({data:{session,on:(event,callback)=>{
@@ -67,6 +68,15 @@ const dispose=plugin.setup({data:{session,on:(event,callback)=>{
 }}})
 function emit(type,id) {listeners.get("session.execution."+type)({data:{sessionID:id}})}
 for (const id of ["root","a","b","c"]) emit("started",id)
+// OpenCode can publish execution.started before its session cache knows the parent.
+emit("started","d")
+emit("started","e")
+emit("interrupted","e")
+await Bun.sleep(30)
+visible.add("d")
+visible.add("e")
+await Bun.sleep(200)
+emit("succeeded","d")
 emit("failed","b")
 emit("interrupted","c")
 emit("succeeded","a")
@@ -79,9 +89,9 @@ if (listeners.size) throw Error("listener leak")
         out = sp.check_output([shutil.which("bun"),fixture],cwd=root,env=local,timeout=6)
         assert out.count(b"state=done") == 1
         rows = [row for row in children() if row["name"] == "OpenCode"]
-        assert sorted(r["state"] for r in rows) == ["cancelled","done","failed"], rows
-        parent = next(row for row in rows if row["state"] == "done")
-        assert sum(r["parent"] == parent["id"] for r in rows) == 2
+        assert sorted(r["state"] for r in rows) == ["cancelled","cancelled","done","done","failed"], rows
+        parent = next(row for row in rows if row["parent"] not in {x["id"] for x in rows})
+        assert sum(r["parent"] == parent["id"] for r in rows) == 4
         print("PASS OpenCode TUI fixture with nested children, ordered fast stops, one top-level notice")
     finally:
         tm("kill-server")

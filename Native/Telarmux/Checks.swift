@@ -40,7 +40,7 @@
         let alerts = Alerts.shared
         for client in ["codex", "claude", "opencode"] {
           for kind in ["question", "permission", "done"] {
-            let payload = "printf '\\033]7501;state=" + (kind == "done" ? "done" : "attention:kind=" + kind)
+            let payload = "printf '\\033]7501;state=" + (kind == "done" ? "done" : "blocked:kind=" + kind)
               + ":app=" + client + "\\007'"
             let n = alerts.samples.count
             tm(["send-keys","-t",pane.id,payload,"Enter"])

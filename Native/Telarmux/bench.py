@@ -133,8 +133,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     for c in clients:c.stdin.close()
                     for c in clients:c.wait(timeout=3)
         assert p.wait(timeout=3)==0
-        if "--strip" in sys.argv or "--experience" in sys.argv:
-            assert done,"app exited before the last check"
+        assert done,"app exited before the last check"
     finally:
         if p.poll() is None:p.terminate()
         sp.run(mux+["kill-server"],capture_output=True)

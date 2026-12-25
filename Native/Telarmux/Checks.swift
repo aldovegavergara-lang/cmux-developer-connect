@@ -649,10 +649,10 @@
       func cursor(_ text: String) -> String? {
         text.components(separatedBy: .newlines).first { $0.hasPrefix("cursor-color = ") }
       }
-      let dark = try! String(contentsOf: config, encoding: .utf8)
+      let dark = w.terminalConfig
       w.layout.light = true
       w.appearance()
-      let daylight = try! String(contentsOf: config, encoding: .utf8)
+      let daylight = w.terminalConfig
       require(cursor(dark) != cursor(daylight) && daylight.contains("selection-background = ")
         && daylight.components(separatedBy: "palette = ").count == 17,
         "appearance updates cursor, selection and ANSI palette")
@@ -905,6 +905,13 @@
       require(dense.count == 120 && dense.first?.text == "registro-5200"
         && dense.last?.text == "registro-5081" && dense.last!.line - dense.first!.line == 119,
         "dense history stops at 120 unique rows with correct offsets")
+      let fixtureHit = Hit(tab: first, name: "", pane: "", text: "café", line: 2)
+      require(Workspace.closestLine(["", "café", ""], fixtureHit) == 1
+        && Workspace.closestLine(["café", "x", "café"], fixtureHit) == 0
+        && Workspace.closestLine(["", "x", "café"], fixtureHit) == 2
+        && Workspace.closestLine(["café"], fixtureHit) == 0
+        && Workspace.closestLine(["", "x"], fixtureHit) == nil
+        && Workspace.closestLine([], fixtureHit) == nil, "jump handles shifted, repeated and missing rows")
       w.jump(longHits[0])
       let scrolled =
         Int(tm(["display-message", "-t", longHits[0].pane, "-p", "#{scroll_position}"]) ?? "") ?? 0
@@ -1051,23 +1058,21 @@
         let x = luminance(a), y = luminance(b)
         return max(x, y) / min(x, y)
       }
-      func diagnostics(_ file: URL) -> UInt32 {
-        let c = ghostty_config_new()!
-        defer { ghostty_config_free(c) }
-        ghostty_config_load_file(c, file.path)
-        ghostty_config_finalize(c)
-        return ghostty_config_diagnostics_count(c)
-      }
+      require(Terminal.checkedConfig("clipboard-read = deny") == nil
+        && Terminal.checkedConfig("clipboard-write = deny") == nil
+        && Terminal.checkedConfig(w.terminalConfig + "\nunknown-telarmux-key = invalid") == nil,
+        "reject missing clipboard restrictions and invalid settings")
       for theme in [Theme.fjord, .mocha, .daylight, .graphite] {
         w.chooseTheme(theme)
         await delay(120)
         let loaded = try! JSONDecoder().decode(Layout.self, from: Data(contentsOf: w.file))
-        let text = try! String(contentsOf: config, encoding: .utf8)
+        let text = w.terminalConfig
         require(loaded.theme.id == theme.id && loaded.light == theme.light
           && text.contains(theme.terminalColors) && theme.ansi.count == 16,
           "persisted palette " + theme.id)
-        require(diagnostics(config) == 0,
-          "Ghostty accepts " + theme.id)
+        let checked = Terminal.checkedConfig(text)
+        require(checked != nil, "Ghostty accepts " + theme.id)
+        if let checked { ghostty_config_free(checked) }
         let border = tm(["show-options", "-gwv", "pane-active-border-style"])
         require(border == "fg=#" + theme.hex(theme.highlight) && w.terminal.surface == surface
           && w.active == second && Set(Pane.list().map(\.identity)) == identities,

@@ -8,7 +8,7 @@ dest=$2
 [[ "$out" = /* && "$dest" = /* && -d "$app" ]]
 codesign --verify --strict --deep "$app"
 if LC_ALL=C grep -aq 'CHECK SAMPLE' "$app/Contents/MacOS/Telarmux"; then exit 2; fi
-[[ "$CMUX_TAG" != telarcheck* ]]
+python3 tools/check-release.py "$app" "$CMUX_TAG"
 stage=$(mktemp -d "$out/pack.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$dest"

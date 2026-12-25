@@ -5,7 +5,6 @@ let resources = Bundle.main.resourceURL!
 let bin = Bundle.main.executableURL!.deletingLastPathComponent()
 let home = URL(fileURLWithPath: ProcessInfo.processInfo.environment["HOME"]!)
 let root = home.appendingPathComponent("Library/Application Support/Telarmux")
-let config = root.appendingPathComponent("terminal.conf")
 let socketName =
   "telarmux-" + (Bundle.main.object(forInfoDictionaryKey: "Profile") as? String ?? "local")
 let mux = bin.appendingPathComponent("tmux").path
@@ -374,7 +373,15 @@ enum NameTarget: Hashable {
   func appearance() {
     layout.size = max(9, min(34, layout.size))
     if !["bar", "block", "underline"].contains(layout.cursor) { layout.cursor = "bar" }
-    let cfg = """
+    guard terminal.update(terminalConfig, light: layout.theme.light) else {
+      error = L("Unavailable")
+      return
+    }
+    NSApp.appearance = NSAppearance(named: layout.theme.light ? .aqua : .darkAqua)
+    store()
+  }
+  var terminalConfig: String {
+    """
       term = xterm-256color
       shell-integration = none
       \(layout.theme.terminalColors)
@@ -388,13 +395,6 @@ enum NameTarget: Hashable {
       clipboard-write = deny
       copy-on-select = false
       """
-    do { try cfg.write(to: config, atomically: true, encoding: .utf8) } catch {
-      self.error = error.localizedDescription
-      return
-    }
-    NSApp.appearance = NSAppearance(named: layout.theme.light ? .aqua : .darkAqua)
-    terminal.update(config, light: layout.theme.light)
-    store()
   }
   func load() throws {
     try FileManager.default.createDirectory(
@@ -505,9 +505,13 @@ enum NameTarget: Hashable {
       }
     }
     terminal.changed = { [weak self] in if self?.drawer == true { self?.refresh() } }
-    terminal.start(
+    guard terminal.start(
       "/usr/bin/env TERM=xterm-256color " + quote(mux) + " -L " + quote(socketName)
-        + " attach-session -t " + quote("=" + active), config: config)
+        + " attach-session -t " + quote("=" + active), config: terminalConfig)
+    else {
+      error = L("Unavailable")
+      return
+    }
     terminal.setScheme(light: layout.theme.light)
     focus()
     refresh(members: true)
@@ -693,6 +697,21 @@ enum NameTarget: Hashable {
     focus()
     refresh()
   }
+  // Most panes have not moved since the search. Check the expected row
+  // first, then expand outward, preferring the older row on a tie.
+  static func closestLine(_ lines: [Substring], _ hit: Hit) -> Int? {
+    guard !lines.isEmpty else { return nil }
+    let expected = max(0, min(lines.count - 1, lines.count - hit.line))
+    func matches(_ i: Int) -> Bool { lines[i].prefix(320) == hit.text[...] }
+    if matches(expected) { return expected }
+    for distance in 1..<lines.count {
+      let older = expected - distance
+      let newer = expected + distance
+      if older >= 0 && matches(older) { return older }
+      if newer < lines.count && matches(newer) { return newer }
+    }
+    return nil
+  }
   func jump(_ hit: Hit) {
     select(hit.tab)
     guard active == hit.tab, !hit.pane.isEmpty,
@@ -706,11 +725,7 @@ enum NameTarget: Hashable {
     else { return }
     let content = raw.dropLast(4)
     let lines = content.split(separator: "\n", omittingEmptySubsequences: false)
-    let matches = lines.indices.filter { lines[$0].prefix(320) == hit.text[...] }
-    guard
-      let index = matches.min(by: {
-        abs(lines.count - $0 - hit.line) < abs(lines.count - $1 - hit.line)
-      })
+    guard let index = Self.closestLine(lines, hit)
     else {
       error = L("Changed")
       return

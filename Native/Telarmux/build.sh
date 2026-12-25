@@ -43,6 +43,12 @@ mkdir -p "$out/Telarmux.iconset"
 swiftc -parse-as-library tools/icon.swift -o "$out/icon"
 "$out/icon" "$out/Telarmux.iconset"
 iconutil --convert icns "$out/Telarmux.iconset" --output "$R/Telarmux.icns"
+kind=release
+opts=(-Osize -whole-module-optimization)
+if [[ "${CHECK:-0}" = 1 ]]; then
+    kind=check
+    opts+=(-D CHECK)
+fi
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
@@ -56,11 +62,10 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleShortVersionString</key><string>1.1.6</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>TelarmuxBuild</key><string>$kind</string>
 <key>Profile</key><string>$tag</string>
 </dict></plist>
 PLIST
-opts=(-Osize -whole-module-optimization)
-if [[ "${CHECK:-0}" = 1 ]];then opts=(-Osize -whole-module-optimization -D CHECK);fi
 swiftc -swift-version 6 -target arm64-apple-macos14.0 "${opts[@]}" -I "$G/Headers" *.swift "$G/libghostty-internal.a" -lc++ -framework Metal -framework QuartzCore -framework Carbon -Xlinker -dead_strip -o "$B/Telarmux"
 strip -x "$B/Telarmux"
 for exe in "$B/tmux" "$B/telar" "$app";do codesign --force --options runtime --sign - "$exe" 2>/dev/null;done

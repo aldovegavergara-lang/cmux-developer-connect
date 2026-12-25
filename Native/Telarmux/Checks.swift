@@ -862,6 +862,19 @@
         }
         record("key→echo p50 max \(n) \(keys.sorted()[5]) \(keys.max()!)")
       }
+      // Verify both sides of the 16-pane batch boundary. Split the token in
+      // the command itself so that only the emitted rows match the search.
+      let ordered = Pane.list()
+      for i in [0, 15, 16, 29] {
+        tm(["send-keys", "-t", ordered[i].id, "echo 'café_'batch_\(i)' 🧵'", "Enter"])
+      }
+      await delay(400)
+      let fixtures = w.layout
+      let across = await Task.detached { search(fixtures, "CAFE_BATCH_") }.value
+      require(across.count == 4 && [0, 15, 16, 29].allSatisfy { i in
+        across.contains { $0.pane == ordered[i].id && $0.tab == ordered[i].tab
+          && $0.text == "café_batch_\(i) 🧵" }
+      }, "accented output stays attached to the correct pane across batches")
       tm(["send-keys", "-t", first + ":", "for i in {1..5200}; do echo registro-$i; done", "Enter"])
       await delay(600)
       let longLayout = w.layout
@@ -869,6 +882,10 @@
       let longHits = await Task.detached { search(longLayout, "registro-1111") }.value
       record("long search ms " + String((ProcessInfo.processInfo.systemUptime - clock) * 1000))
       require(longHits.count == 1, "long transcript")
+      let dense = await Task.detached { search(longLayout, "registro-") }.value
+      require(dense.count == 120 && dense.first?.text == "registro-5200"
+        && dense.last?.text == "registro-5081" && dense.last!.line - dense.first!.line == 119,
+        "dense history stops at 120 unique rows with correct offsets")
       w.jump(longHits[0])
       let scrolled =
         Int(tm(["display-message", "-t", longHits[0].pane, "-p", "#{scroll_position}"]) ?? "") ?? 0

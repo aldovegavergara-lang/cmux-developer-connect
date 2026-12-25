@@ -41,7 +41,10 @@ func runData(_ exe: String, _ args: [String], input: Data? = nil) -> Data? {
   } catch { return nil }
 }
 @discardableResult func tm(_ args: [String]) -> String? {
-  run(mux, ["-L", socketName, "-f", resources.appendingPathComponent("tmux.conf").path] + args)
+  tmData(args).map { String(decoding: $0, as: UTF8.self).trimmingCharacters(in: .newlines) }
+}
+func tmData(_ args: [String]) -> Data? {
+  runData(mux, ["-L", socketName, "-f", resources.appendingPathComponent("tmux.conf").path] + args)
 }
 func uid() -> String { "t" + UUID().uuidString.lowercased() }
 struct Tab: Codable, Identifiable, Equatable {
@@ -139,7 +142,7 @@ struct Pane: Sendable, Equatable {
     let shortHost = host.prefix { $0 != "." }
     return text.isEmpty || normalized == host || normalized == shortHost ? nil : text
   }
-  static func list(connectedTo tty: String? = nil) -> [Pane] {
+  static func list(connectedTo tty: String? = nil, inspectJobs: Bool = true) -> [Pane] {
     let fmt =
       "#{session_name}\t#{pane_id}\t#{pane_current_command}\t#{window_active}#{pane_active}\t#{pid}-#{pane_pid}\t#{@telar-event}\t\(titleFormat)"
     // list-panes has an active pane for *every* session. While registering,
@@ -152,7 +155,7 @@ struct Pane: Sendable, Equatable {
       return Pane(
         tab: f[0], id: f[1], command: f[2], active: f[3] == "11",
         identity: f[4] + "-" + f[1].dropFirst(), event: f[5], title: cleanTitle(f[6]),
-        foreground: f[3] == "11" ? f[4].split(separator: "-").last.flatMap(job) : nil)
+        foreground: inspectJobs && f[3] == "11" ? f[4].split(separator: "-").last.flatMap(job) : nil)
     }
   }
   static func titles(in panes: [Pane]) -> [String: String] {
@@ -162,7 +165,8 @@ struct Pane: Sendable, Equatable {
   }
 }
 func search(_ layout: Layout, _ query: String) -> [Hit] {
-  let panes = Pane.list()
+  guard !Task.isCancelled else { return [] }
+  let panes = Pane.list(inspectJobs: false)
   let activeTitles = Pane.titles(in: panes)
   var titles = [String: String]()
   var hits = [Hit]()
@@ -190,12 +194,21 @@ func search(_ layout: Layout, _ query: String) -> [Hit] {
         "capture-pane", "-p", "-S", "-5000", "-t", p.id, ";", "display-message", "-p", mark, ";",
       ]
     }
-    guard let all = tm(Array(args.dropLast())) else { continue }
-    let parts = all.components(separatedBy: mark)
-    guard parts.count == batch.count + 1 else { continue }
-    for (p, txt) in zip(batch, parts) {
-      // Search each buffer in one pass, materializing only matching rows.
-      let buffer = txt as NSString
+    guard let data = tmData(Array(args.dropLast())), !Task.isCancelled else { continue }
+    // Validate all pane boundaries before attributing any output. Keep the batch
+    // as bytes and only decode panes until the search result limit is reached.
+    let separator = Data((mark + "\n").utf8)
+    var ranges = [Range<Int>]()
+    var cursor = data.startIndex
+    for _ in batch {
+      guard let cut = data.range(of: separator, in: cursor..<data.endIndex) else { break }
+      ranges.append(cursor..<cut.lowerBound)
+      cursor = cut.upperBound
+    }
+    guard ranges.count == batch.count, cursor == data.endIndex else { continue }
+    for (p, bytes) in zip(batch, ranges) {
+      if Task.isCancelled || hits.count >= 120 { break }
+      let buffer = String(decoding: data[bytes], as: UTF8.self) as NSString
       var end = buffer.length
       var offset = 0
       while end > 0 && hits.count < 120 && !Task.isCancelled {

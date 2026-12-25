@@ -21,12 +21,21 @@ class Model(BaseHTTPRequestHandler):
         self.send_header("Content-Type","text/event-stream")
         self.end_headers()
         out={"type":"message","id":"msg_telar","role":"assistant","content":[{"type":"output_text","text":"API lista, solo lectura."}]}
+        probe = "QA_FIND_REVISION" in str(data["input"][-1])
+        if probe:
+            out=dict(type="function_call",id="fc_peer",call_id="call_peer",
+                     namespace="mcp__telarmux",name="peer",
+                     arguments=json.dumps(dict(op="find",cap="revision")))
         def event(t,**d):
             self.wfile.write(("event: "+t+"\ndata: "+json.dumps(dict(type=t,**d))+"\n\n").encode())
             self.wfile.flush()
         event("response.created",response=dict(id="r1"))
-        event("response.output_item.added",output_index=0,item={**out,"content":[]})
-        event("response.output_text.delta",delta=out["content"][0]["text"],output_index=0,item_id="msg_telar",content_index=0)
+        if probe:
+            event("response.output_item.added",output_index=0,item={**out,"arguments":""})
+            event("response.function_call_arguments.delta",delta=out["arguments"],output_index=0,item_id="fc_peer")
+        else:
+            event("response.output_item.added",output_index=0,item={**out,"content":[]})
+            event("response.output_text.delta",delta=out["content"][0]["text"],output_index=0,item_id="msg_telar",content_index=0)
         event("response.output_item.done",output_index=0,item=out)
         event("response.completed",response=dict(id="r1",status="completed",output=[out]))
 
@@ -300,6 +309,15 @@ enabled = false
         assert until(unlocked)
         assert op(x,"status",id=id)["state"]=="cancelled"
         print("PASS private memory locked through cancellation until Codex is idle",flush=True)
+        n=len(Model.requests)
+        tm("send-keys","-t","%1","-l","QA_FIND_REVISION")
+        time.sleep(.25)
+        tm("send-keys","-t","%1","Enter")
+        assert until(lambda:len(Model.requests)>=n+2,10), "no result from peer"
+        results=[item["output"] for req in Model.requests[n+1:] for item in req["input"]
+                 if item.get("call_id")=="call_peer" and item.get("type")=="function_call_output"]
+        assert results and a in str(results[0]), results
+        print("PASS interactive Codex can call peer from the originating panel",flush=True)
         tm("send-keys","-t","%1","C-c")
         time.sleep(.25)
         tm("send-keys","-t","%1","C-c")

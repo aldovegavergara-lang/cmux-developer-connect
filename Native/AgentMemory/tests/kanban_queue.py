@@ -67,6 +67,13 @@ with tempfile.TemporaryDirectory() as home, ExitStack() as stack:
     peer(first, "reply", id=following["id"], text="OK")
     assert peer(first, "receive", wait=0) == {}
     assert sum(x["stage"] == 2 for x in board()) == 2
+    def reviews():
+        return json.loads(subprocess.check_output([binary, "board", "kanban"],
+            env=dict(HOME=home), text=True, input='{"op":"reviews"}', timeout=5))["reviews"]
+    assert reviews() == [{"id": c["id"], "title": c["title"]}, {"id": b["id"], "title": b["title"]}]
+    done = next(x for x in board() if x["id"] == c["id"])
+    board("move", dict(done, stage=3))
+    assert reviews() == [{"id": b["id"], "title": b["title"]}]
     queued = [board("enqueue", card(i+5, agent)) for i in range(8)]
     board("enqueue", card(13, agent), error="full")
     with db:

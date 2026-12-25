@@ -206,6 +206,11 @@ pub fn cli(root: &Path, args: &[String]) -> Result<()> {
         return crate::kanban::cli(&mut s);
     }
     let mut items = tail.to_vec();
+    let _receiver = if matches!(first.as_str(), "answer" | "codex") {
+        Some(crate::answer::claim(root, &s.owner)?)
+    } else {
+        None
+    };
     match first.as_str() {
         "subagent" if tail.is_empty() => return crate::activity::record(&mut s),
         "answer" => {
@@ -290,7 +295,7 @@ fn generation(s: &Store) -> Result<i64> {
     )
     .map_err(|_| "register_or_resume_first")
 }
-fn terminal_open(s: &Store) -> Result<()> {
+pub(crate) fn terminal_open(s: &Store) -> Result<()> {
     if let Some(pids) = s.pids {
         // Check the original tmux server and pane process without spawning a client.
         if pids.iter().any(|&pid| unsafe { libc::kill(pid, 0) } != 0) {

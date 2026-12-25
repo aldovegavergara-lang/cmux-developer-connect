@@ -10,7 +10,7 @@ use std::{
     env, fs,
     io::{Read, Write},
     os::unix::{
-        fs::{symlink, DirBuilderExt},
+        fs::{symlink, DirBuilderExt, OpenOptionsExt},
         process::CommandExt,
     },
     path::{Path, PathBuf},
@@ -365,6 +365,20 @@ fn signal(kind: &str) {
             .status();
     }
 }
+// The kernel releases this lock after a crash. A new process can reuse the file.
+pub fn claim(root: &Path, owner: &str) -> Result<fs::File> {
+    let file = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(root.join(format!(".receiver-{owner}")))
+        .map_err(|_| FAILED)?;
+    file.try_lock().map_err(|_| "receiver_active")?;
+    Ok(file)
+}
 pub fn run(s: &mut Store, args: &[String]) -> Result<()> {
     if s.pids.is_none() {
         return Err("requires_tmux");
@@ -389,7 +403,20 @@ pub fn run(s: &mut Store, args: &[String]) -> Result<()> {
                     std::thread::sleep(Duration::from_millis(350));
                     continue;
                 }
-                other => other?,
+                Err(problem) => {
+                    // Pause keeps the registration. Removal or editing invalidates it.
+                    board::terminal_open(s)?;
+                    let paused = s.db.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM peer WHERE id=? AND generation=? AND paused=1)",
+                        params![s.owner, s.session], |row| row.get::<_,bool>(0),
+                    ).map_err(|_| FAILED)?;
+                    if !paused {
+                        return Err(problem);
+                    }
+                    std::thread::sleep(Duration::from_millis(500));
+                    continue;
+                }
+                Ok(data) => data,
             };
             let job: Value = serde_json::from_str(&data).map_err(|_| FAILED)?;
             let Some(id) = job["id"].as_i64() else {

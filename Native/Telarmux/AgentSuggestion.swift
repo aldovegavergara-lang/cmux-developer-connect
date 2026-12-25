@@ -14,7 +14,7 @@ extension Pane {
     case "copilot": return "Copilot"
     case "cursor-agent": return "Cursor"
     case "telar":
-      // Only telar codex runs a Codex child in its foreground group.
+      // The interactive Codex adapter keeps its child in the foreground group.
       guard let foreground else { return nil }
       var ids = [pid_t](repeating: 0, count: 16)
       let bytes = ids.withUnsafeMutableBytes { proc_listchildpids(foreground, $0.baseAddress, Int32($0.count)) }

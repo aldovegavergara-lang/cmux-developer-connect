@@ -155,6 +155,10 @@ struct Directory: View {
           VStack(alignment: .leading, spacing: 8) {
             hint(L("Codex setup"))
             command("telar codex")
+            hint(L("Receiver setup"))
+            command("telar answer codex")
+            command("telar answer claude")
+            command("telar answer opencode " + L("Model placeholder"))
             hint(L("Other setup"))
             command("telar mcp")
           }.padding(.top, 6).frame(maxWidth: .infinity, alignment: .leading)
@@ -224,9 +228,9 @@ struct Directory: View {
       HStack {
         Circle().fill(agent.state == "ready" ? .green : agent.state == "busy" ? .orange : .gray)
           .frame(width: 7, height: 7)
-        Text(verbatim: agent.name).bold()
+        Text(verbatim: agent.name).bold().lineLimit(2).help(agent.name)
         Spacer()
-        Text(L(agent.state)).font(.caption).foregroundStyle(.secondary)
+        Text(L(agent.state)).font(.caption).foregroundStyle(.secondary).fixedSize()
       }
       if let p = w.panes.first(where: { $0.identity == agent.id }) {
         Button { w.reveal(p) } label: {

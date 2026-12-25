@@ -202,7 +202,7 @@ struct Sidebar: View {
       } label: {
         HStack(spacing: 9) {
           Image(systemName: "terminal").foregroundStyle(selected ? w.layout.theme.accent : Color.secondary)
-          Text(s.name).lineLimit(1)
+          Text(verbatim: s.name).lineLimit(1).truncationMode(.middle).help(s.name)
           Spacer(minLength: 0)
           if s.tabs.count > 1 { Text("\(s.tabs.count)").font(.caption).foregroundStyle(.secondary) }
           if selected && status == nil { Circle().fill(w.layout.theme.accent).frame(width: 6, height: 6) }
@@ -326,12 +326,16 @@ struct ThemeTile: View {
   }
 }
 struct MainView: View {
+  @State private var narrow = false
+  private var compactForDrawer: Bool { narrow && w.drawer && w.naming == nil }
   @State private var hoveredTab: String?
   @ObservedObject var w: Workspace
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 10) {
-        Glyph("sidebar.left", L("Sidebar")) { w.side.toggle() }.padding(.leading, 80)
+        Glyph("sidebar.left", L("Sidebar")) {
+          if compactForDrawer { w.drawer = false; w.side = true } else { w.side.toggle() }
+        }.padding(.leading, 80)
         Spacer()
         Button {
           w.finding = true
@@ -364,7 +368,7 @@ struct MainView: View {
         { settings }
       }.padding(.trailing, 12).frame(height: 45)
       HStack(spacing: 8) {
-        if w.side {
+        if w.side && !compactForDrawer {
           Sidebar(w: w).background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 15))
         } else {
           BoardRail(w: w)
@@ -413,6 +417,7 @@ struct MainView: View {
           }
         }
       }.ignoresSafeArea().tint(w.layout.theme.accent)
+      .onGeometryChange(for: Bool.self) { $0.size.width < 960 } action: { narrow = $0 }
       .alert(
         w.error, isPresented: Binding(get: { !w.error.isEmpty }, set: { if !$0 { w.error = "" } })
       ) { Button("OK") {} }

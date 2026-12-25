@@ -28,8 +28,10 @@ with tempfile.TemporaryDirectory() as tmp:
         env["TELARMUX_CHECK_BOARD"]="1"
     start=time.monotonic()
     p=sp.Popen([bin/"Telarmux","-AppleLanguages","(es)"],env=env,stderr=sp.PIPE,text=True)
+    done=False
     try:
         for line in p.stderr:
+            if line.strip()=="CHECK done":done=True
             print(line.strip(),flush=True)
             if "CHECK attached" in line:
                 print("attached ms",round((time.monotonic()-start)*1000))
@@ -127,6 +129,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     for c in clients:c.stdin.close()
                     for c in clients:c.wait(timeout=3)
         assert p.wait(timeout=3)==0
+        if "--strip" in sys.argv:assert done,"app exited before manual restore"
     finally:
         if p.poll() is None:p.terminate()
         sp.run(mux+["kill-server"],capture_output=True)

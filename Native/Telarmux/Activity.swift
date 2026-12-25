@@ -212,7 +212,8 @@ struct ActivityView: View {
   private func row(_ item: SessionActivity.Item, link: Bool = false) -> some View {
     HStack(spacing: 8) {
       Image(systemName: item.symbol).foregroundStyle(
-        item.state == "started" ? w.layout.theme.accent : Color.secondary)
+        item.state == "started" ? w.layout.theme.accent :
+          item.state == "done" ? Color(rgb: w.layout.theme.ansi[2]) : Color.secondary)
       VStack(alignment: .leading, spacing: 2) {
         Text(
           verbatim: item.name.isEmpty || (item.cap == nil && item.name == "default")

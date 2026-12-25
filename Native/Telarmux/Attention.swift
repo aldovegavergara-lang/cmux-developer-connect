@@ -136,7 +136,9 @@ struct InboxButton: View {
               }
             }.frame(height: CGFloat(min(7, count) * 46))
           }
-        }.padding(14).frame(width: 310)
+        }.padding(14).frame(width: 326)
+          .background(Color(rgb: w.layout.theme.chrome))
+          .foregroundStyle(Color(rgb: w.layout.theme.foreground), Color(rgb: w.layout.theme.muted))
       }
   }
 }

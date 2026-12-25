@@ -162,7 +162,7 @@ struct Sidebar: View {
           Image(systemName: g.folded ? "chevron.right" : "chevron.down").font(.system(size: 10))
             .frame(width: 12)
           Text(g.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-          Text("\(g.spaces.count)").font(.caption).foregroundStyle(.tertiary)
+          Text("\(g.spaces.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
           Spacer()
         }.contentShape(Rectangle())
       }.buttonStyle(.plain)
@@ -201,17 +201,21 @@ struct Sidebar: View {
         if !selected, let next = s.visibleTab { w.select(next) } else { w.focus() }
       } label: {
         HStack(spacing: 9) {
-          Image(systemName: "terminal").foregroundStyle(selected ? w.layout.theme.accent : Color.secondary)
-          Text(verbatim: s.name).lineLimit(1).truncationMode(.middle).help(s.name)
+          Text(verbatim: SessionIcons.initials(s.name))
+            .font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.72)
+            .frame(width: 24, height: 24)
+            .foregroundStyle(selected ? Color(rgb: w.layout.theme.background) : Color.secondary)
+            .background(selected ? w.layout.theme.accent : Color.primary.opacity(0.065),
+              in: RoundedRectangle(cornerRadius: 7)).accessibilityHidden(true)
+          Text(verbatim: s.name).fontWeight(selected ? .semibold : .regular).lineLimit(1).truncationMode(.middle).help(s.name)
           Spacer(minLength: 0)
           if s.tabs.count > 1 { Text("\(s.tabs.count)").font(.caption).foregroundStyle(.secondary) }
-          if selected && status == nil { Circle().fill(w.layout.theme.accent).frame(width: 6, height: 6) }
-        }.padding(.leading, 12).padding(.trailing, status == nil ? 12 : 3)
-          .frame(height: 33).contentShape(Rectangle())
+        }.padding(.leading, 7).padding(.trailing, status == nil ? 12 : 3)
+          .frame(height: 36).contentShape(Rectangle())
       }.buttonStyle(.plain)
       if let status { indicator(status).padding(.trailing, 6) }
     }.background(
-      selected ? w.layout.theme.accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 7)
+      selected ? w.layout.theme.accent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 9)
     )
       .draggable(s.id)
       .dropDestination(for: String.self) { values, _ in
@@ -294,7 +298,7 @@ struct FinderView: View {
         FocusedInput(query: $q, move: step) {
           if ready && hits.indices.contains(index) { w.jump(hits[index]) }
         }.frame(height: 22)
-        Button("esc") { w.dismissSearch() }
+        Button { w.dismissSearch() } label: { Text(verbatim: "esc") }
           .font(.caption).foregroundStyle(.secondary).buttonStyle(.plain)
           .padding(.horizontal, 6).padding(.vertical, 3)
           .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 5))
@@ -404,7 +408,8 @@ struct MainView: View {
             Image(systemName: "magnifyingglass")
             Text(L("Search")).lineLimit(1)
             Spacer()
-            Text("⌘K").font(.caption)
+            Text("⌘K").font(.caption.weight(.medium)).padding(.horizontal, 5).padding(.vertical, 2)
+              .background(.primary.opacity(0.065), in: RoundedRectangle(cornerRadius: 4))
           }
           .padding(.horizontal, 11).frame(maxWidth: 420).frame(height: 28).foregroundStyle(
             .secondary
@@ -424,6 +429,7 @@ struct MainView: View {
             }
           }
         }.buttonStyle(.plain).help(L("Collaborate"))
+          .foregroundStyle(w.drawer ? w.layout.theme.accent : Color.primary)
         Glyph("gearshape", L("Settings")) { w.settings.toggle() }.popover(isPresented: $w.settings)
         { settings }
       }.padding(.trailing, 12).frame(height: 45)

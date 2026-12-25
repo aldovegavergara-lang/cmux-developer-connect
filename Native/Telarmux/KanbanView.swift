@@ -176,7 +176,7 @@ struct KanbanView: View {
           Text(ratio.formatted(.percent.precision(.fractionLength(0)))).foregroundStyle(
             w.layout.theme.accent)
         }.font(.caption.weight(.medium))
-        ProgressView(value: ratio).controlSize(.small)
+        ProgressView(value: ratio).controlSize(.small).tint(w.layout.theme.accent)
       }.frame(maxWidth: 185)
     }
   }
@@ -220,12 +220,15 @@ struct KanbanView: View {
   private func lane(_ stage: Int, _ rows: [BoardTask], _ labels: [String: String]) -> some View {
     VStack(spacing: 5) {
       HStack(spacing: 6) {
-        Circle().fill(laneColors[stage]).frame(width: 8, height: 8)
+        Image(systemName: ["circle", "circle.lefthalf.filled", "eye", "checkmark.circle.fill"][stage])
+          .foregroundStyle(stage == 0 ? Color.secondary : Color(rgb: w.layout.theme.ansi[[7, 4, 5, 2][stage]]))
+          .frame(width: 16)
         Text(laneTitles[stage]).fontWeight(.semibold).lineLimit(1)
-        Text(String(rows.count)).font(.caption).foregroundStyle(.secondary)
+        Text(String(rows.count)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+          .padding(.horizontal, 5).padding(.vertical, 2).background(.primary.opacity(0.065), in: Capsule())
         Spacer(minLength: 0)
         Glyph("plus", L("Add task") + " · " + laneTitles[stage]) { board.add(stage) }
-      }.padding(.horizontal, 6).padding(.top, 4)
+      }.padding(.leading, 4).padding(.vertical, 4)
       ScrollView {
         LazyVStack(spacing: 9) {
           ForEach(rows) { row in
@@ -250,12 +253,13 @@ struct KanbanView: View {
                     board.drop(row.id, stage: stage, before: before)
                   })
           }
-          Button {
-            board.add(stage)
-          } label: {
-            Label(L("Add task"), systemImage: "plus").foregroundStyle(.secondary)
-              .frame(maxWidth: .infinity).frame(height: 32).contentShape(Rectangle())
-          }.buttonStyle(.plain)
+          if rows.isEmpty {
+            Button { board.add(stage) } label: {
+              Label(L("Add task"), systemImage: "plus").foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity).frame(height: 38)
+                .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 9))
+            }.buttonStyle(.plain)
+          }
         }.padding(.bottom, 8)
       }
     }.padding(8).frame(maxHeight: .infinity)
@@ -271,7 +275,7 @@ struct KanbanView: View {
   }
 
   private func tile(_ row: BoardTask, _ label: String?) -> some View {
-    let color = [Color.blue, .orange, .red][row.priority]
+    let color = Color(rgb: w.layout.theme.ansi[[4, 3, 1][row.priority]])
     return VStack(alignment: .leading, spacing: 10) {
       Button {
         board.edit(row)
@@ -284,7 +288,7 @@ struct KanbanView: View {
               .padding(.horizontal, 7).padding(.vertical, 3).background(
                 color.opacity(0.13), in: Capsule())
           }
-          Text(row.title).fontWeight(.semibold).lineLimit(3).fixedSize(
+          Text(row.title).fontWeight(.semibold).lineSpacing(2).lineLimit(3).fixedSize(
             horizontal: false, vertical: true)
         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
       }.buttonStyle(.plain)
@@ -296,7 +300,8 @@ struct KanbanView: View {
         } label: {
           HStack(spacing: 6) {
             Image(systemName: "terminal").foregroundStyle(w.layout.theme.accent)
-            Text(label ?? L("Unavailable")).lineLimit(1)
+            Text(label ?? L("Unavailable")).lineLimit(2).truncationMode(.middle)
+              .foregroundStyle(.secondary).help(label ?? L("Unavailable"))
           }.font(.callout)
         }.buttonStyle(.plain).disabled(label == nil)
       }

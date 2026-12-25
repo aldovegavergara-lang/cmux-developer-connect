@@ -90,6 +90,7 @@ struct Directory: View {
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 3).padding(.horizontal, 3)
       }
     }.padding(14).frame(width: 300)
+      .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 15))
       .onAppear { w.refresh() }
       .onChange(of: w.pane?.identity, initial: true) { _, id in w.activity.follow(id) }
       .onDisappear { w.activity.follow(nil) }
@@ -131,6 +132,10 @@ struct Directory: View {
         if let title = pane.title, title != location, title != client {
           Text(verbatim: title).font(.callout).foregroundStyle(.secondary).lineLimit(2).help(title)
         }
+      }
+      if let existing, existing.name != client, existing.name != location {
+        Label(existing.name, systemImage: "person.crop.circle")
+          .font(.callout).foregroundStyle(.secondary).lineLimit(2).help(existing.name)
       }
     }
     if let editing, editing.target == pane.target {

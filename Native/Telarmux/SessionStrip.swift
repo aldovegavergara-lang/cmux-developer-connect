@@ -26,8 +26,16 @@ struct SessionIcons: View {
 
   static func initials(_ name: String) -> String {
     let parts = name.split(whereSeparator: { $0.isWhitespace })
+    if parts.count > 1, let word = parts.first, let a = word.first, let number = parts.last,
+      number.count <= 3, number.allSatisfy(\.isNumber)
+    {
+      return String(a) + number
+    }
     if parts.count > 1, let a = parts.first?.first, let b = parts.last?.first {
-      return String(a) + String(b)
+      return (String(a) + String(b)).uppercased()
+    }
+    if let word = parts.first, word.count <= 3, word.allSatisfy(\.isUppercase) {
+      return String(word)
     }
     return String(name.prefix(2))
   }
@@ -48,7 +56,8 @@ struct SessionIcons: View {
       Text(verbatim: Self.initials(space.name))
         .font(.system(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
         .frame(width: 31, height: 31)
-        .background(theme.accent.opacity(selected ? 0.23 : 0.06), in: Circle())
+        .background(selected ? theme.accent : Color.primary.opacity(0.07), in: Circle())
+        .foregroundStyle(Color(rgb: selected ? theme.background : theme.foreground))
         .overlay(alignment: .topTrailing) {
           if let status {
             Image(systemName: status.kind.symbol).font(.system(size: 12, weight: .bold))

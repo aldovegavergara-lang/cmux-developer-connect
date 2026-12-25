@@ -50,6 +50,12 @@ with sync_playwright() as pw:
     assert page.is_visible('#saveCard')
     page.keyboard.press('Escape')
     assert not page.is_visible('#taskEditor')
+    page.click('#backTerminal')
+    page.click('#search')
+    page.fill('#pop input', 'Sitio web')
+    assert page.locator('#results button').count() == 2
+    page.press('#pop input', 'Enter')
+    assert page.locator('#tabs .active').inner_text() == 'Sitio web', 'exact session before transcript'
     assert not errors, errors
     browser.close()
     print('PASS offline Kanban, drag, progress, reload, assignment, subtasks, note, search, timeline, mobile')

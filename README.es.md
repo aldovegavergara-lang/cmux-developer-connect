@@ -4,7 +4,7 @@ Terminal nativa para macOS 26 y Apple Silicon. Organiza sesiones por proyecto, b
 
 [Descargar 1.1.6](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [Verificar e instalar](Native/Telarmux/REFERENCIA.md#instalar-y-actualizar) · [Guía](Native/Telarmux/README.es.md) · [Desarrollo](docs/telarmux-desarrollo.md) · [English](README.md)
 
-[![Terminal y sesiones](Native/Telarmux/guia/terminal.png)](Native/Telarmux/README.es.md)
+[![Terminal y sesiones](Native/Telarmux/guide/terminal.png)](Native/Telarmux/README.es.md)
 
 Telarmux conserva las sesiones en tmux y la memoria local en SQLite. La [colaboración por MCP](Native/AgentMemory/README.es.md) es opcional. Los clientes que conectes pueden enviar solicitudes a sus proveedores.
 

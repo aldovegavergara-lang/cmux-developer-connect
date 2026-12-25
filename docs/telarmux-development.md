@@ -20,7 +20,7 @@ zig version
 
 The offline checks cover scripts, guide links, localization and package safeguards. They do not compile or launch the app.
 
-The first build fetches [pinned Ghostty sources](../Native/Telarmux/tools/ghostty.sh), verifies SHA-256 and builds only the native Apple Silicon library. The selected fork provides the grid and input APIs used by the terminal. Crash reporting is disabled at compile time. The build keeps the headers, static library and license in the output directory for later tags. Removing that directory clears this build cache. No Git submodules, prebuilt framework, cmux server or account are needed.
+The first build fetches [pinned Ghostty sources](../Native/Telarmux/tools/ghostty.sh), verifies SHA-256 and builds only the native Apple Silicon library with Zig’s `ReleaseSmall` profile. The selected fork provides the grid and input APIs used by the terminal. Crash reporting is disabled at compile time. The build keeps the headers, static library and license in the output directory for later tags. Removing that directory clears this build cache. No Git submodules, prebuilt framework, cmux server or account are needed.
 
 The [tmux build](../Native/Telarmux/tools/tmux.sh) checks archive hashes, applies a status-event patch and links private dependencies statically. The app requires macOS 26 even though Swift uses a 14.0 deployment target. The `CMUX_TAG` environment variable remains compatible with existing build commands.
 
@@ -63,6 +63,13 @@ python3 Native/Telarmux/bench.py "$QA"
 ```
 
 Run one scenario at a time. Experience tests check actual control frames, hover, search, editing and focus. The default test language is Spanish. Recovery exercises both mouse and keyboard paths, stale alerts and private server loss. Additional scenarios include `--activity`, `--board`, `--inbox` and `--strip`. Use [restart.py](../Native/Telarmux/restart.py) for restart coverage. The [peer test](../Native/Telarmux/peers.py) uses a real Codex CLI with a loopback test provider. The [connector test](../Native/Telarmux/activity_hooks.py) needs Bun for OpenCode.
+
+## Keep the app small
+
+- Prefer a local event to a timer. A tab switch refreshes pane titles and status. The agent directory is read when a view needs it, a registration changes, a terminal attaches or the Mac wakes. The recovery test switches tabs eight times, then verifies external register, pause, resume and remove events with the directory closed.
+- Keep MCP responses scoped to the requested facts. Run the [collaboration workload](../Native/Telarmux/BENCHMARKS.md#token-accounting) when changing the protocol. Check the returned information as well as token counts.
+- Compare signed builds with identical inputs. Measure application bytes separately from the installer, compiler cache and checkout. Check typing, search and recovery alongside size. Keep benchmarks in the test runner.
+- Both manuals use the current [offline gallery](../Native/Telarmux/guide/index.html). The [original HTML prototype and older screenshots](https://github.com/aldovegavergara-lang/cmux-developer-connect/tree/telarmux-v1.1.6/Native/Telarmux) remain available in the release history.
 
 ## Architecture
 

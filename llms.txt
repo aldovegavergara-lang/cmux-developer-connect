@@ -7,6 +7,7 @@
 - [Repository rules](CLAUDE.md): Read before edits. AGENTS.md points to this file.
 - [User guide](Native/Telarmux/README.md): Sessions, status badges, Kanban, Codex, Claude Code and OpenCode.
 - [Build and test](docs/telarmux-development.md): Isolated profiles, dependencies, commands and packaging.
+- [Resource guidelines](docs/telarmux-development.md#keep-the-app-small): Event-driven updates, MCP scope and paired measurements.
 - [Reference](Native/Telarmux/REFERENCE.md): Installation, troubleshooting, hooks and task delivery.
 - [Security](Native/Telarmux/SECURITY.md): Data flows, command boundaries and privacy.
 - [Measurements](Native/Telarmux/BENCHMARKS.md): Token accounting, RAM, CPU and latency.
@@ -34,4 +35,4 @@
 
 ## Optional
 
-- [Spanish guide](Native/Telarmux/README.es.md): Spanish walkthrough and screenshots.
+- [Spanish guide](Native/Telarmux/README.es.md): Spanish walkthrough with the shared English gallery.

@@ -1,6 +1,6 @@
-# Telarmux 1.1.4 para desarrolladores
+# Telarmux para desarrolladores
 
-[Uso diario](../Native/Telarmux/README.es.md) · [Cambios de la barra en imágenes](../Native/Telarmux/Preview/barra.md) · [Memoria MCP](../Native/AgentMemory/README.es.md) · [Mediciones](../Native/Telarmux/MEDICIONES.md) · [Seguridad](../Native/Telarmux/SEGURIDAD.md)
+[Uso diario](../Native/Telarmux/README.es.md) · [Galería](../Native/Telarmux/guide/index.html) · [Memoria MCP](../Native/AgentMemory/README.es.md) · [Mediciones](../Native/Telarmux/MEDICIONES.md) · [Seguridad](../Native/Telarmux/SEGURIDAD.md)
 
 Para **instalar** una entrega ya compilada, sigue [Instalar y actualizar](../Native/Telarmux/REFERENCIA.md#instalar-y-actualizar). Esta página describe cómo obtener las fuentes, generar una copia local, probar cambios y preparar una imagen de disco.
 
@@ -90,7 +90,7 @@ flowchart LR
 
 ## Preparar una entrega local
 
-1. Revisa la versión y la compilación en `build.sh`, el nombre de imagen en [package.sh](../Native/Telarmux/package.sh) y la versión de la [galería](../Native/Telarmux/guia/index.html). Conserva las capturas con datos ficticios y documenta las mediciones junto a sus condiciones.
+1. Revisa la versión y la compilación en `build.sh`, el nombre de imagen en [package.sh](../Native/Telarmux/package.sh) y la versión de la [galería](../Native/Telarmux/guide/index.html). Conserva las capturas con datos ficticios y documenta las mediciones junto a sus condiciones.
 2. Compila con `CMUX_TAG=local` en una salida nueva, sin `CHECK`. Valida el binario a distribuir. El empaquetador rechaza perfiles de prueba.
 3. Genera la imagen y verifica también la copia de la guía de la entrega.
 

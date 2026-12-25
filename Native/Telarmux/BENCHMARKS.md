@@ -1,6 +1,6 @@
 # Telarmux benchmarks
 
-[User guide](README.md) · [Reproduce the checks](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/docs/telarmux-development.md) · [Historical results in Spanish](MEDICIONES.md)
+[User guide](README.md) · [Reproduce the checks](https://github.com/aldovegavergara-lang/telarmux/blob/main/docs/telarmux-development.md) · [Historical results in Spanish](MEDICIONES.md)
 
 ## Transcript search in 1.1.6
 
@@ -14,7 +14,7 @@ The table compares the 1.1.5 and 1.1.6 search functions in a standalone Swift ha
 | Multilingual text and emoji, two matches | 576.6 → 376.1 ms | 51.8 → 18.3 MiB |
 | Every row matches | 36.9 → 0.8 ms | 15.4 → 7.9 MiB |
 
-In a separate native test with 30 tmux panes, median search time was 12.9 ms and p95 was 16.4 ms for the shorter fixture. Checks confirmed the original pane and tab at both ends of two batches, the newest 120 rows on dense output and a scrollback jump of 4,056 lines. Run the default [test workload](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/docs/telarmux-development.md#run-focused-tests) to exercise these cases.
+In a separate native test with 30 tmux panes, median search time was 12.9 ms and p95 was 16.4 ms for the shorter fixture. Checks confirmed the original pane and tab at both ends of two batches, the newest 120 rows on dense output and a scrollback jump of 4,056 lines. Run the default [test workload](https://github.com/aldovegavergara-lang/telarmux/blob/main/docs/telarmux-development.md#run-focused-tests) to exercise these cases.
 
 ## Window layout in 1.1.5
 

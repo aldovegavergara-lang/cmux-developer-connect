@@ -2,14 +2,14 @@
 
 [Daily use](../Native/Telarmux/README.md) · [MCP](../Native/AgentMemory/README.md) · [Benchmarks](../Native/Telarmux/BENCHMARKS.md) · [Source index](../llms.txt) · [Español](telarmux-desarrollo.md)
 
-The [build script](../Native/Telarmux/build.sh) and [packager](../Native/Telarmux/package.sh) run independently of the former cmux targets. The repository keeps its original URL and default branch. The 1.1.6 tag predates this split.
+The [build script](../Native/Telarmux/build.sh) and [packager](../Native/Telarmux/package.sh) run independently of the former cmux targets. The default branch of `aldovegavergara-lang/telarmux` is `main`. The 1.1.6 tag predates this split.
 
 ## Prepare a trusted checkout
 
 Use Apple Silicon with macOS 26, full Xcode and Metal, Git, Python 3, Homebrew at `/opt/homebrew`, rustup with stable Rust 1.89 or newer, and [Zig 0.16.0](https://ziglang.org/download/). Put that Zig version on PATH. Review the [repository instructions](../AGENTS.md) before running scripts.
 
 ```sh
-git clone --depth 1 https://github.com/aldovegavergara-lang/cmux-developer-connect.git telarmux
+git clone --depth 1 https://github.com/aldovegavergara-lang/telarmux.git telarmux
 cd telarmux
 git rev-parse HEAD
 python3 scripts/verify-local.py
@@ -69,7 +69,7 @@ Run one scenario at a time. Experience tests check actual control frames, hover,
 - Prefer a local event to a timer. A tab switch refreshes pane titles and status. The agent directory is read when a view needs it, a registration changes, a terminal attaches or the Mac wakes. The recovery test switches tabs eight times, then verifies external register, pause, resume and remove events with the directory closed.
 - Keep MCP responses scoped to the requested facts. Run the [collaboration workload](../Native/Telarmux/BENCHMARKS.md#token-accounting) when changing the protocol. Check the returned information as well as token counts.
 - Compare signed builds with identical inputs. Measure application bytes separately from the installer, compiler cache and checkout. Check typing, search and recovery alongside size. Keep benchmarks in the test runner.
-- Both manuals use the current [offline gallery](../Native/Telarmux/guide/index.html). The [original HTML prototype and older screenshots](https://github.com/aldovegavergara-lang/cmux-developer-connect/tree/telarmux-v1.1.6/Native/Telarmux) remain available in the release history.
+- Both manuals use the current [offline gallery](../Native/Telarmux/guide/index.html). The [original HTML prototype and older screenshots](https://github.com/aldovegavergara-lang/telarmux/tree/telarmux-v1.1.6/Native/Telarmux) remain available in the release history.
 
 ## Standalone build comparison
 
@@ -144,7 +144,7 @@ Update the marketing and build versions in the build script, the guide and the g
 ```sh
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/delivery"
 python3 Native/Telarmux/check_guide.py "$OUT/delivery"
-(cd "$OUT/delivery" && shasum -a 256 -c Telarmux-1.1.6-arm64.dmg.sha256)
+(cd "$OUT/delivery" && shasum -a 256 -c Telarmux-1.1.7-arm64.dmg.sha256)
 ```
 
 Mount the image read-only, verify the app signature, run the guide checker against the mounted volume and open the offline tour. The delivery carries one English screenshot set. The Spanish material stays in the repository. Keep test profiles, personal data, credentials and transcripts out of commits and packages.

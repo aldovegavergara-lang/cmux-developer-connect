@@ -30,7 +30,9 @@ Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar t
 
 ## Instalar y actualizar
 
-[**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+La rama `main` genera **1.1.7** (compilación 26). El instalador publicado es **1.1.6**.
+
+[**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
 Telarmux 1.1.6 (compilación 25) requiere **Apple Silicon y macOS 26**. Incluye GhosttyKit, tmux y `telar`. Para abrir terminales, buscar y usar Kanban no necesitas Xcode, Rust, una cuenta de Telarmux ni un proveedor de IA.
 

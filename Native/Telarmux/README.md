@@ -1,6 +1,8 @@
 # Telarmux for Mac
 
-[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+The `main` branch builds **1.1.7** (build 26). The published installer is **1.1.6**.
+
+[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
 [Install or update](REFERENCE.md#install-and-update) · [Agent setup](#connect-an-agent) · [Keyboard shortcuts](#keyboard-shortcuts) · [Troubleshooting](REFERENCE.md#troubleshooting) · [Security](SECURITY.md) · [Benchmarks](BENCHMARKS.md) · [Español](README.es.md)
 

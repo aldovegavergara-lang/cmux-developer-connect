@@ -16,7 +16,7 @@ ditto --noextattr --norsrc --noacl "$app" "$stage/Telarmux.app"
 ln -s /Applications "$stage/Applications"
 for folder in "$stage" "$dest"; do
   # Keep a single offline image set. The Spanish archive stays available in Git.
-  archive=https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/Native/Telarmux
+  archive=https://github.com/aldovegavergara-lang/telarmux/blob/main/Native/Telarmux
   for doc in README.md REFERENCE.md SECURITY.md BENCHMARKS.md; do
     sed -E "s@\]\((README.es|REFERENCIA|SEGURIDAD|MEDICIONES)\.md\)@]($archive/\1.md)@g" "$doc" > "$folder/$doc"
   done

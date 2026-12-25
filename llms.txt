@@ -1,6 +1,6 @@
 # Telarmux
 
-> Native macOS terminal workspace for Apple Silicon. Swift and GhosttyKit render tmux panes. The Rust telar executable provides a local Model Context Protocol (MCP) server, task queues and SQLite FTS5 memory. Default branch: developer-connect.
+> Native macOS terminal workspace for Apple Silicon. Swift and GhosttyKit render tmux panes. The Rust telar executable provides a local Model Context Protocol (MCP) server, task queues and SQLite FTS5 memory. Default branch: main.
 
 ## Start here
 

@@ -6,7 +6,9 @@
 
 Apple Silicon · macOS 26 · Swift · Ghostty · tmux · Rust · SQLite FTS5
 
-[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/cmux-developer-connect/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
+The `main` branch builds **1.1.7** (build 26). The published installer is **1.1.6**.
+
+[**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
 [**Start here**](Native/Telarmux/README.md) · [Install](Native/Telarmux/REFERENCE.md#install-and-update) · [Build](docs/telarmux-development.md) · [MCP](Native/AgentMemory/README.md) · [Agent index](llms.txt) · [Español](README.es.md)
 
@@ -55,4 +57,4 @@ Terminal history stays separate from agent memory. Agents retrieve selected fact
 
 ## Repository lineage
 
-Telarmux grew out of [cmux](https://github.com/manaflow-ai/cmux). The [previous source tree](https://github.com/aldovegavergara-lang/cmux-developer-connect/tree/telarmux-v1.1.6) preserves the original projects. This checkout builds Telarmux only. See the [license](LICENSE) and [third-party notices](THIRD_PARTY_LICENSES.md).
+Telarmux grew out of [cmux](https://github.com/manaflow-ai/cmux). The [previous source tree](https://github.com/aldovegavergara-lang/telarmux/tree/telarmux-v1.1.6) preserves the original projects. This checkout builds Telarmux only. See the [license](LICENSE) and [third-party notices](THIRD_PARTY_LICENSES.md).

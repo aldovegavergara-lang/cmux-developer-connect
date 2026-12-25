@@ -64,6 +64,11 @@
         win.acceptsMouseMovedEvents = true
         let initial = w.layout.tabs
         let projectID = w.layout.groups[0].id
+        await clickControl(204, y: content.bounds.height - 140)
+        require(w.naming == nil && w.layout.groups[0].folded,
+          "the project header folds instead of showing a second New session button")
+        await clickControl(204, y: content.bounds.height - 140)
+        require(!w.layout.groups[0].folded, "the full project header reopens the project")
         await clickControl(96, y: 30)
         require(w.naming == nil, "collapsed New session leaves the footer empty beside the plus")
         for side in [true, false] {

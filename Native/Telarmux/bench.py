@@ -24,8 +24,8 @@ with tempfile.TemporaryDirectory() as tmp:
         env["TELARMUX_CHECK_RECOVERY"]="1"
     if "--activity" in sys.argv:
         env["TELARMUX_CHECK_ACTIVITY"]="1"
-    if "--inbox" in sys.argv:
-        env["TELARMUX_CHECK_INBOX"]="1"
+    if "--pending" in sys.argv or "--inbox" in sys.argv:
+        env["TELARMUX_CHECK_PENDING"]="1"
     if "--board" in sys.argv:
         env["TELARMUX_CHECK_BOARD"]="1"
     start=time.monotonic()

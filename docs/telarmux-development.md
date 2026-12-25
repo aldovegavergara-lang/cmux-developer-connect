@@ -62,7 +62,7 @@ python3 Native/Telarmux/bench.py "$QA" --recovery --english
 python3 Native/Telarmux/bench.py "$QA"
 ```
 
-Run one scenario at a time. Experience tests check actual control frames, hover, search, editing and focus. The default test language is Spanish. Recovery exercises both mouse and keyboard paths, stale alerts and private server loss. Additional scenarios include `--activity`, `--board`, `--inbox` and `--strip`. Use [restart.py](../Native/Telarmux/restart.py) for restart coverage. The [peer test](../Native/Telarmux/peers.py) uses a real Codex CLI with a loopback test provider. The [connector test](../Native/Telarmux/activity_hooks.py) needs Bun for OpenCode.
+Run one scenario at a time. Experience tests check actual control frames, hover, search, editing and focus. The default test language is Spanish. Recovery exercises both mouse and keyboard paths, stale alerts and private server loss. Additional scenarios include `--activity`, `--board`, `--pending` and `--strip`. Use [restart.py](../Native/Telarmux/restart.py) for restart coverage. The [peer test](../Native/Telarmux/peers.py) uses a real Codex CLI with a loopback test provider. The [connector test](../Native/Telarmux/activity_hooks.py) needs Bun for OpenCode.
 
 ## Keep the app small
 
@@ -84,7 +84,7 @@ Compare `9bac46c35e` with `abf9c39f9b` on the same Apple Silicon Mac. Use separa
 | Directory reads for eight terminal switches with the drawer closed | 8 | 0 |
 | Estimated tokens per synthetic peer exchange | 145 | 145 |
 
-The recovery check also registers, pauses, resumes and removes a peer from outside the UI. Each change must appear with the drawer closed. The two manuals share eleven screenshots. The local MCP benchmark uses the same 30 clients, 1,200 jobs and o200k_base encoding. Its separate catalog costs 347 estimated tokens. No model inference is involved.
+The recovery check also registers, pauses, resumes and removes a peer from outside the UI. Each change must appear with the drawer closed. The two manuals share ten screenshots. The local MCP benchmark uses the same 30 clients, 1,200 jobs and o200k_base encoding. Its separate catalog costs 347 estimated tokens. No model inference is involved.
 
 ### Terminal workload
 
@@ -144,7 +144,7 @@ Update the marketing and build versions in the build script, the guide and the g
 ```sh
 CMUX_TAG=local Native/Telarmux/package.sh "$OUT" "$OUT/delivery"
 python3 Native/Telarmux/check_guide.py "$OUT/delivery"
-(cd "$OUT/delivery" && shasum -a 256 -c Telarmux-1.1.8-arm64.dmg.sha256)
+(cd "$OUT/delivery" && shasum -a 256 -c Telarmux-1.1.9-arm64.dmg.sha256)
 ```
 
 Mount the image read-only, verify the app signature, run the guide checker against the mounted volume and open the offline tour. The delivery carries one English screenshot set. The Spanish material stays in the repository. Keep test profiles, personal data, credentials and transcripts out of commits and packages.

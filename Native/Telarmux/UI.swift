@@ -147,10 +147,9 @@ extension PaneActivity.Kind {
 struct Sidebar: View {
   @ObservedObject var w: Workspace
   var body: some View {
-    let activity = SidebarActivity(w.panes)
+    let activity = SidebarActivity(w.panes, reviewed: w.layout.reviewed)
     VStack(spacing: 0) {
-      InboxButton(w: w).padding(.horizontal, 8).padding(.top, 7)
-      BoardButton(w: w).padding(.horizontal, 8).padding(.bottom, 6)
+      BoardButton(w: w, board: w.board).padding(.horizontal, 8).padding(.top, 7).padding(.bottom, 6)
       ScrollViewReader { reader in
         ScrollView {
           VStack(spacing: 5) {
@@ -208,7 +207,9 @@ struct Sidebar: View {
           Image(systemName: g.folded ? "chevron.right" : "chevron.down").font(.system(size: 10))
             .frame(width: 12)
           Text(g.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-          Text("\(g.spaces.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+          if g.folded {
+            Text("\(g.spaces.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+          }
           Spacer()
         }.contentShape(Rectangle())
       }.buttonStyle(.plain)
@@ -220,6 +221,7 @@ struct Sidebar: View {
         return true
       }
       .contextMenu {
+        ReadAction(w: w, status: status)
         Button(L("Rename")) {
           w.beginName(.group(g.id))
         }
@@ -254,7 +256,7 @@ struct Sidebar: View {
               in: RoundedRectangle(cornerRadius: 7)).accessibilityHidden(true)
           Text(verbatim: s.name).fontWeight(selected ? .semibold : .regular).lineLimit(1).truncationMode(.middle).help(s.name)
           Spacer(minLength: 0)
-          if s.tabs.count > 1 { Text("\(s.tabs.count)").font(.caption).foregroundStyle(.secondary) }
+          if !selected && s.tabs.count > 1 { Text("\(s.tabs.count)").font(.caption).foregroundStyle(.secondary) }
         }.padding(.leading, 7).padding(.trailing, status == nil ? 12 : 3)
           .frame(height: 36).contentShape(Rectangle())
       }.buttonStyle(.plain)
@@ -269,6 +271,7 @@ struct Sidebar: View {
         return true
       }
       .contextMenu {
+        ReadAction(w: w, status: status)
         if let tab = s.visibleTab {
           Button { w.openInFinder(FinderTarget(tab: tab)) } label: {
             Label(L("Open in Finder"), systemImage: "folder")

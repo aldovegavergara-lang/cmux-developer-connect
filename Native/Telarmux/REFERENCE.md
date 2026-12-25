@@ -4,7 +4,7 @@
 
 ## Install and update
 
-These sources build **1.1.8** (build 27). The older 1.1.6 installer lacks these dependency updates.
+These sources build **1.1.9** (build 28). The older 1.1.6 installer lacks these dependency updates.
 
 [**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
@@ -37,7 +37,7 @@ Expect `OK` and successful verification. Both checks validate integrity against 
 
 ## Notifications and subagents
 
-Enable **Settings → macOS notifications** and check **System Settings → Notifications → Telarmux** and Focus. With the app open, a supported event can trigger a native notification. A click checks the original pane and event again before focusing it. Stale requests are ignored. The built-in inbox works with macOS notifications off. See the [signals table](README.md#respond-to-alerts).
+Enable **Settings → macOS notifications** and check **System Settings → Notifications → Telarmux** and Focus. With the app open, a supported event can trigger a native notification. A click checks the original pane and event again before focusing it. Stale requests are ignored. Session badges and **⌘J** work even with macOS notifications off. See the [signals table](README.md#respond-to-alerts).
 
 Codex, Claude Code and OpenCode can publish status via OSC 7501. The optional OpenCode connector distinguishes completed work from an idle event after cancellation. A CLI that emits no signals may have no badge. Registration and subagent hooks are separate.
 
@@ -144,7 +144,7 @@ In Finder press **⇧⌘G** and enter `~/Library/Application Support/Telarmux`.
 | Symptom | What to check |
 | --- | --- |
 | Missing badge | Try `telar notify question`, then `telar notify idle`. Check the client's support for status signals and the running tmux version. |
-| No native alert | Check app settings, macOS permissions and Focus. The inbox remains independent. |
+| No native alert | Check app settings, macOS permissions and Focus. Session badges and **⌘J** still work. |
 | Missing subagents | Verify the [helper link](#link-the-helper), client profile and hook trust. Restart the client after its current task. |
 | Unavailable agent | Confirm the selected pane, authentication and receiving command. Editing the profile requires reconnection. |
 | `outside_terminal` | Start inside the intended pane. Never copy another pane's identity variables. |

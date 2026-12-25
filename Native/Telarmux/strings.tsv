@@ -105,7 +105,6 @@ Topic review|review|revisión|Review|revue|レビュー|리뷰|审查|審查|م�
 Topic design|design|diseño|Design|conception|デザイン|디자인|设计|設計|تصميم
 Topic security|security|seguridad|Sicherheit|sécurité|セキュリティ|보안|安全|安全性|أمان
 Topic infrastructure|infrastructure|infraestructura|Infrastruktur|infrastructure|インフラ|인프라|基础设施|基礎架構|بنية تحتية
-Tasks|Tasks|Tareas|Aufgaben|Tâches|タスク|작업|任务|任務|المهام
 Task|Task title|Título de la tarea|Aufgabentitel|Titre de la tâche|タスク名|작업 제목|任务标题|任務標題|عنوان المهمة
 Back to terminal|Back to terminal|Volver a la terminal|Zum Terminal|Retour au terminal|ターミナルに戻る|터미널로 돌아가기|返回终端|返回終端機|العودة إلى الطرفية
 Todo|To do|Por hacer|Offen|À faire|未着手|할 일|待办|待辦|للتنفيذ
@@ -144,9 +143,7 @@ Board error|Could not read or save the board.|No se pudo leer o guardar el table
 Task length|Shorten title and description to 960 bytes.|Reduce el título y la descripción a 960 bytes en total.|Titel und Beschreibung auf 960 Bytes kürzen.|Limitez titre et description à 960 octets.|タイトルと説明は合計960バイトまでです。|제목과 설명을 960바이트 이내로 줄이세요.|标题与描述限960字节。|標題與說明限960位元組。|اختصر العنوان والوصف إلى 960 بايت.
 Task invalid|Check task fields and length.|Revisa los campos y la longitud de la tarea.|Felder und Länge prüfen.|Vérifiez les champs et la longueur.|項目と長さを確認してください。|필드와 길이를 확인하세요.|请检查字段和长度。|請檢查欄位及長度。|تحقق من الحقول والطول.
 Task changed|Task changed. Reopen it before editing.|La tarea cambió. Vuelve a abrirla para editar.|Aufgabe geändert. Bitte erneut öffnen.|Tâche modifiée. Rouvrez-la.|タスクが変更されました。開き直してください。|작업이 변경되었습니다. 다시 여세요.|任务已更改，请重新打开。|任務已變更，請重新開啟。|تغيرت المهمة. افتحها مجدداً.
-Attention|Attention|Atención|Aufmerksamkeit|À traiter|要確認|확인 필요|待处理|待處理|يتطلب الانتباه
 Next attention|Next pending item|Siguiente pendiente|Nächster Eintrag|Élément suivant|次の項目|다음 항목|下一项|下一項|العنصر التالي
-All caught up|Nothing pending|Todo al día|Nichts ausstehend|Tout est à jour|未確認の項目はありません|대기 항목 없음|暂无待处理项|暫無待處理項目|لا شيء معلق
 Mark read|Mark as read|Marcar como leído|Als gelesen markieren|Marquer comme lu|既読にする|읽음으로 표시|标为已读|標為已讀|تحديد كمقروء
 Queue|Queue|Cola|Warteschlange|File|キュー|대기열|队列|佇列|قائمة الانتظار
 Enqueue|Add to queue|Añadir a la cola|Einreihen|Mettre en file|キューに追加|대기열에 추가|加入队列|加入佇列|إضافة إلى قائمة الانتظار

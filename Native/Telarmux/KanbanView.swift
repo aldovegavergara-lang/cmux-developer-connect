@@ -15,8 +15,30 @@ struct TaskButton: ButtonStyle {
   }
 }
 
+// A single dot, independent of the number of replies. Keep the target fixed.
+struct ReviewSignal: ViewModifier {
+  let w: Workspace
+  let reviews: [ReviewLink]
+  func body(content: Content) -> some View {
+    content
+      .overlay(alignment: .topTrailing) {
+        if !reviews.isEmpty {
+          Circle().fill(w.layout.theme.accent).frame(width: 7, height: 7)
+            .allowsHitTesting(false).accessibilityHidden(true)
+        }
+      }
+      .accessibilityValue(reviews.isEmpty ? "" : L("In review") + " · " + String(reviews.count))
+      .contextMenu {
+        ForEach(reviews, id: \.id) { link in
+          Button { w.showReview(link) } label: { Text(verbatim: "TM-\(link.id) · " + link.title) }
+        }
+      }
+  }
+}
+
 struct BoardButton: View {
   @ObservedObject var w: Workspace
+  @ObservedObject var board: TaskBoard
   var compact = false
   var body: some View {
     let title = w.showingBoard ? L("Back to terminal") : "Kanban"
@@ -34,7 +56,10 @@ struct BoardButton: View {
         .background(
           w.layout.theme.accent.opacity(w.showingBoard ? 0.16 : 0),
           in: RoundedRectangle(cornerRadius: 9))
-    }.buttonStyle(.plain).accessibilityLabel(title).help(title)
+    }.buttonStyle(.plain).accessibilityLabel(title)
+      .help(w.showingBoard || board.reviews.isEmpty ? title
+        : title + " · " + L("In review") + " · " + String(board.reviews.count) + "  ⌘J")
+      .modifier(ReviewSignal(w: w, reviews: w.showingBoard ? [] : board.reviews))
   }
 }
 
@@ -42,8 +67,7 @@ struct BoardRail: View {
   @ObservedObject var w: Workspace
   var body: some View {
     VStack(spacing: 8) {
-      InboxButton(w: w, compact: true)
-      BoardButton(w: w, compact: true)
+      BoardButton(w: w, board: w.board, compact: true)
       SessionIcons(w: w).padding(.bottom, 74)  // Leave room for New session and Settings.
     }.padding(.vertical, 7).frame(width: 44).background(
       .primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
@@ -157,7 +181,6 @@ struct KanbanView: View {
   private var header: some View {
     let done = board.cards.filter { $0.stage == 3 }.count
     let total = board.cards.count
-    let ratio = Double(done) / Double(max(1, total))
     return HStack(spacing: 12) {
       Text("Kanban").font(.title2.bold())
       Spacer()
@@ -165,15 +188,11 @@ struct KanbanView: View {
       if let undo = board.undo {
         Glyph("arrow.uturn.backward", L("Undo")) { board.commit(undo, reversing: true) }
       }
-      VStack(spacing: 5) {
-        HStack {
-          Text("\(done)/\(total) · " + L("Tasks")).foregroundStyle(.secondary)
-          Spacer()
-          Text(ratio.formatted(.percent.precision(.fractionLength(0)))).foregroundStyle(
-            w.layout.theme.accent)
-        }.font(.caption.weight(.medium))
-        ProgressView(value: ratio).controlSize(.small).tint(w.layout.theme.accent)
-      }.frame(maxWidth: 185)
+      if total > 0 {
+        Text("\(done)/\(total)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+          .accessibilityLabel(L("Completed") + " · \(done)/\(total)")
+          .help(L("Completed") + " · \(done)/\(total)")
+      }
     }
   }
   private var toolbar: some View {

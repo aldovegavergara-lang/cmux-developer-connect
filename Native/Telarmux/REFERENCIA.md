@@ -30,7 +30,7 @@ Telarmux combina la idea de entrelazar hilos en un telar con la de multiplexar t
 
 ## Instalar y actualizar
 
-Estas fuentes generan **1.1.8** (compilación 27). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
+Estas fuentes generan **1.1.9** (compilación 28). El instalador 1.1.6 carece de las últimas actualizaciones de dependencias.
 
 [**Descargar Telarmux 1.1.6 para Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
@@ -126,7 +126,7 @@ Se actualizan el texto, el cursor, la selección, los bordes de tmux y los 16 co
 ## Ver solo las sesiones
 
 - **⌘B** reduce la barra izquierda a iniciales. Los engranajes indican trabajo, la mano pide permiso, la burbuja indica una pregunta, el triángulo señala otro aviso y el visto indica que terminó. Deja el puntero sobre un círculo para identificar el grupo, la sesión y su estado.
-- **Ventana → Mostrar solo sesiones** o el segundo botón superior izquierdo oculta la ventana y mantiene una tira flotante de 54 puntos. Puedes moverla desde el asa superior. Si no caben todas las sesiones, desplázate por la lista. La campana lleva al siguiente pendiente aunque su sesión esté fuera de vista.
+- **Ventana → Mostrar solo sesiones** o el segundo botón superior izquierdo oculta la ventana y mantiene una tira flotante de 54 puntos. Puedes moverla desde el asa superior. Si no caben todas las sesiones, desplázate por la lista. Si hay respuestas por revisar, aparece un punto en las flechas de restauración. Haz clic derecho en ellas para elegir una tarjeta.
 - Pulsa un círculo para ir a su terminal o las flechas superiores para restaurar la ventana. Un aviso se valida de nuevo antes de abrir su panel. El clic nunca responde al agente. Minimizar con ⌘M conserva el comportamiento normal de macOS.
 - La tira usa los mismos eventos locales que la barra. No consulta modelos ni analiza los mensajes de la terminal para adivinar si un proceso está trabajando. Para un cliente sin señales de estado, consulta los comandos de la tabla de iconos.
 
@@ -187,10 +187,10 @@ Para activarlo, coloca el archivo en una carpeta nueva `telarmux` dentro de la c
 
 ## Atención y cola de tareas
 
-**Atención** aparece encima de Kanban. Pulsa ⌘J para ir al panel que te necesita. Primero aparecen los permisos, luego las preguntas, los demás avisos y las tareas terminadas. Dentro de cada grupo va primero el aviso más antiguo. Cada panel muestra su último evento reconocido. La bandeja funciona aunque hayas desactivado los avisos de macOS.
+Pulsa ⌘J para ir al panel que te necesita. Primero aparecen los permisos, luego las preguntas, los demás avisos y las tareas terminadas. Dentro de cada grupo va primero el aviso más antiguo. Cada panel muestra su último evento reconocido. Los iconos y el atajo funcionan con los avisos de macOS desactivados.
 
-- **Saltar o descartar.** Pulsa ⌘J de nuevo para recorrer los paneles o elige uno en la campana. Abrir un aviso de fin lo marca como leído. La marca de verificación oculta solo ese aviso. Responde y concede permisos en la terminal.
-- **Revisar.** Las respuestas de agentes en **En revisión** también aparecen en la campana. Pulsa el título para abrir la tarjeta o usa ⌘J cuando ya no queden avisos de terminal. Al moverla fuera de revisión se quita de la lista.
+- **Saltar o descartar.** Pulsa ⌘J de nuevo o elige el icono de la sesión. Abrir un aviso de fin lo marca como leído. Con clic derecho puedes marcar un aviso como leído sin responder ni conceder permisos.
+- **Revisar.** Un punto en Kanban indica respuestas pendientes de revisión. Haz clic derecho en Kanban para elegir una tarjeta o usa ⌘J cuando ya no queden avisos de terminal.
 - **Poner en cola.** Guarda la tarea vinculada a un agente registrado, vuelve a abrirla y elige **Añadir a la cola** y un tema. La cola admite ocho tareas en espera por agente. Se entregan de una en una en orden de llegada, aunque cambies el orden del tablero. **Enviar al agente** sigue siendo el envío inmediato si está disponible y sin cola.
 - **Consultar o cancelar.** **Cola** aparece en la cabecera de Kanban mientras haya encargos pendientes. Selecciona el título para ver la ficha o pulsa la cruz para retirar una tarea en espera. La cancelación después de la aceptación deja de esperar la respuesta. El agente puede haber empezado a trabajar.
 - **Retomar.** Los encargos en espera pueden pasar hasta 24 horas en la cola. El plazo de cinco minutos empieza en la recepción para los envíos diferidos. Pausar, eliminar o volver a registrar al destinatario revoca sus encargos. Las tareas sin sesión siguen siendo locales.
@@ -352,7 +352,7 @@ export CARGO_TARGET_DIR="$OUT/target"
 CMUX_TAG=telarcheck-local CHECK=1 Native/Telarmux/build.sh "$OUT"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --activity
-python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --inbox
+python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --pending
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --strip
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --experience
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --board

@@ -115,10 +115,10 @@
         require(w.naming == .newSession(projectID), "immediate click on New session icon")
         type("\u{1b}")
         await delay(180)
-        await clickControl(204, y: content.bounds.height - top - 96)
+        await clickControl(204, y: content.bounds.height - top - 64)
         require(w.naming == nil && w.layout.groups[0].folded,
           "the project header folds instead of showing a second New session button")
-        await clickControl(204, y: content.bounds.height - top - 96)
+        await clickControl(204, y: content.bounds.height - top - 64)
         require(!w.layout.groups[0].folded, "the full project header reopens the project")
         let size = content.bounds.size
         for width in [CGFloat(1140), 840] {
@@ -153,7 +153,7 @@
           await delay(200)
           require(w.finding && win.firstResponder is NSTextView, "search focuses its own editor")
         }
-        await clickControl(46, y: content.bounds.height - top - 55)
+        await clickControl(46, y: content.bounds.height - top - 23)
         await delay(250)
         require(w.showingBoard, "sidebar opens Kanban")
         await clickControl(content.bounds.width - 88, y: content.bounds.height - top - 73)
@@ -162,7 +162,7 @@
           "single New task button opens an unassigned draft")
         w.board.draft = nil
         await delay(160)
-        await clickControl(46, y: content.bounds.height - top - 55)
+        await clickControl(46, y: content.bounds.height - top - 23)
         require(!w.showingBoard && win.firstResponder === w.terminal,
           "same sidebar button returns to the terminal")
         w.openBoard()
@@ -281,9 +281,10 @@
         let panel = NSApp.windows.first { $0.identifier?.rawValue == "session-strip" }
         require(!win.isVisible && panel?.isVisible == true && panel!.frame.width <= 64
           && panel!.level == .floating && !panel!.isKeyWindow, "narrow nonactivating floating strip")
+        require(panel!.frame.height <= 150, "strip fits two sessions without an alert row")
         let ordered = w.layout.groups[0].spaces
         require(ordered.map(\.visibleTab) == [tab, pane.tab], "strip puts the new session above the pending one")
-        let status = SidebarActivity(w.panes).status(ordered[1].tabs)!
+        let status = SidebarActivity(w.panes, reviewed: w.layout.reviewed).status(ordered[1].tabs)!
         require(status.kind == .permission && status.pane.id == second,
           "permission wins over working in another split")
         record("STRIP idle")
@@ -304,7 +305,7 @@
             await delay(70)
           }
         }
-        await click(147)  // Second session, below the newly created one.
+        await click(114)  // Second session, below the newly created one.
         await delay(350)
         require(win.isVisible && !panel.isVisible && win.frame == frame && !w.side
           && w.active == pane.tab && Pane.list().contains { $0.id == second && $0.active },
@@ -484,7 +485,7 @@
         NSApp.terminate(nil)
         return
       }
-      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_INBOX"] == "1" {
+      if ProcessInfo.processInfo.environment["TELARMUX_CHECK_PENDING"] == "1" {
         Alerts.shared.enable(false)
         let startPane = Pane.list().first!
         let a = tm(["split-window","-dhP","-F","#{pane_id}"])!
@@ -508,13 +509,15 @@
         }
         w.openBoard()
         await next(c,"Command-J reaches oldest permission with system alerts disabled")
-        require(!w.showingBoard,"inbox leaves Kanban for the terminal")
+        require(!w.showingBoard,"Command-J leaves Kanban for the terminal")
         await next(b,"cycles through permissions without requiring a reply")
         await next(a,"cycles to the pending question")
         let stale = w.attention.first!
         w.markRead(stale)
         require(w.attention.count == 2 && Pane.list().contains(where: { $0.event == stale.pane.event }),
           "marking read does not answer the CLI")
+        let visible = SidebarActivity(w.panes, reviewed: w.layout.reviewed)
+        require(visible.status(w.layout.tabs)?.pane.id == b, "next live permission replaces the read badge")
         signal(c,"idle",5)
         w.visit(stale)
         require(Pane.list().first(where: { $0.active })?.id == a, "stale event cannot jump")
@@ -525,6 +528,8 @@
         await next(startPane.id,"read completion is skipped")
         signal(a,"done",8)
         await next(a,"new completion is actionable again")
+        let read = SidebarActivity(w.panes, reviewed: w.layout.reviewed)
+        require(read.status(w.layout.tabs)?.kind == .working, "read completion leaves working status intact")
         signal(c,"question",9)
         w.refresh()
         await delay(150)
@@ -631,9 +636,13 @@
         record("MCP review")
         for _ in 0..<100 { if !b.reviews.isEmpty { break }; await delay(40) }
         require(b.cards.isEmpty && b.reviews.map(\.id) == [again.id], "receipt with board closed")
+        let delegate = NSApp.delegate as! Delegate
+        delegate.toggleStrip()
+        await delay(180)
+        require(!w.terminal.window!.isVisible, "review is available with the main window hidden")
         w.nextAttention()
         for _ in 0..<100 { if b.draft != nil { break }; await delay(40) }
-        require(w.showingBoard && b.draft?.id == again.id && b.draft?.result == "OK",
+        require(w.terminal.window!.isVisible && w.showingBoard && b.draft?.id == again.id && b.draft?.result == "OK",
           "attention opens the reviewed card")
         let reviewed = b.draft!
         b.draft = nil
@@ -988,7 +997,7 @@
       }
       let background = w.layout.tabs.first { $0.id == second }!
       @MainActor func badge() -> PaneActivity? {
-        SidebarActivity(w.panes).status([background])
+        SidebarActivity(w.panes, reviewed: w.layout.reviewed).status([background])
       }
       require(PaneActivity.Kind.allCases.allSatisfy {
         NSImage(systemSymbolName: $0.symbol, accessibilityDescription: nil) != nil

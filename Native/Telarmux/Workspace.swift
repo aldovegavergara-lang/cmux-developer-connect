@@ -258,7 +258,6 @@ enum NameTarget: Hashable {
   @Published var layout = Layout()
   @Published private(set) var naming: NameTarget?
   @Published var finding = false { didSet { if finding { naming = nil } } }
-  @Published var inboxOpen = false
   var lastAttention: String?
   @Published var drawer = false { didSet { if drawer && showingBoard { focus() } } }
   @Published private(set) var showingBoard = false

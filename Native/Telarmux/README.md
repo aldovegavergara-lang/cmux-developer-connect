@@ -1,6 +1,6 @@
 # Telarmux for Mac
 
-These sources build **1.1.8** (build 27). The older 1.1.6 installer lacks these dependency updates.
+These sources build **1.1.9** (build 28). The older 1.1.6 installer lacks these dependency updates.
 
 [**Download Telarmux 1.1.6 for Apple Silicon**](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg) · [SHA-256](https://github.com/aldovegavergara-lang/telarmux/releases/download/telarmux-v1.1.6/Telarmux-1.1.6-arm64.dmg.sha256)
 
@@ -25,19 +25,19 @@ All screenshots use synthetic sessions and output. Open [guide/index.html](guide
 
 Press **⌘K** and type part of a session name, tab title or terminal line. The search ignores accents. Arrow keys select a result. Return opens the session or enters tmux copy mode on that line. Press **q** to resume typing in the shell. Esc dismisses search and preserves an open Kanban draft.
 
-![Inventory matches a session and a line in Catalog tests](guide/search.png)
+![Inventory matches a session and a line of terminal output](guide/search.png)
 
 Search reads the screen and up to 5,000 retained rows per pane. Interactive programs using an alternate screen may leave no searchable history. Agent memory is separate.
 
 ## Respond to alerts
 
-**⌘B** reduces the sidebar to [initials and status badges](guide/compact.png). For a floating strip over another application, choose **Window → Show sessions only**. Drag the handle to move it. Click an initial to return to a session or use the arrows to restore the window.
+**⌘B** reduces the sidebar to [initials and status badges](guide/compact.png). For a floating strip over another application, choose **Window → Show sessions only**. Drag the handle to move it. Click an initial to return to its session or use the arrows to restore the window. A dot on the arrows means a Kanban reply is ready. Right-click the arrows to choose a card.
 
-| Strip | Attention inbox |
+| Strip | Session badges |
 | --- | --- |
-| <img src="guide/strip.png" width="54" alt="Floating strip with six sessions"> | <img src="guide/inbox.png" width="640" alt="Permission and question in the Attention inbox"> |
+| <img src="guide/strip.png" width="54" alt="Floating strip with seven sessions"> | <img src="guide/compact.png" width="640" alt="Pending requests on the compact sidebar"> |
 
-Press **⌘J** to visit permissions first, then questions, other alerts, finished work and cards awaiting review. Click a notification to focus the original pane. You still decide how to answer in the terminal. Marking an event as read only dismisses that event.
+Press **⌘J** to visit permissions first, then questions, other alerts, finished work and cards awaiting review. Click a notification to focus the original pane. You still decide how to answer in the terminal. Right-click a session with an alert and choose **Mark as read** to dismiss just that event. Opening a completion clears it automatically.
 
 | Badge | Meaning | Example signal from a CLI hook |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Open **Kanban → New task**, enter a title and press **⌘S**. [No session](gui
 
 **Example.** Create “Review the checkout message” without a session. When you want a second opinion, add “The phone field is optional. Suggest a hint in ten words or fewer.” Link a registered pane, save and reopen the card. Choose **Send to agent** or **Add to queue**, then choose a topic. Linking or moving a card alone sends nothing.
 
-The card moves to **In progress** when accepted and **In review** when a reply arrives. Open it from Attention, check the suggestion and move the card to **Done** yourself. A dedicated text receiver gets the title and description, up to 960 bytes combined including the separator. Comments and subtasks stay local.
+The card moves to **In progress** when accepted and **In review** when a reply arrives. A dot on Kanban marks replies awaiting review. Right-click Kanban to choose a reply, or use **⌘J** after terminal alerts. Check the suggestion and move the card to **Done** yourself. A dedicated text receiver gets the title and description, up to 960 bytes combined including the separator. Comments and subtasks stay local.
 
 [Queue order and cancellation](REFERENCE.md#task-delivery) · [Board at minimum width](guide/small.png)
 
@@ -76,7 +76,7 @@ The card moves to **In progress** when accepted and **In review** when a reply a
 
 **Available** means the receiver is listening. Each request starts a fresh turn. Ctrl+C stops the receiver. To accept requests in a supported interactive Codex thread instead, start it with `telar codex`. That thread keeps its existing context.
 
-![Catalog QA contacted Payments twice and has two sample subagents](guide/agents.png)
+![Pane 1 contacted API %1 twice and has two sample subagents](guide/agents.png)
 
 **Agents contacted** groups outgoing requests from the selected pane. **Subagents created** lists child activity reported by client connectors. An agent's written instructions guide its replies. Configure actual permissions in the CLI.
 

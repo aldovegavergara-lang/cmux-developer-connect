@@ -132,9 +132,8 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       return
     }
     w.settings = false
-    w.inboxOpen = false
     let area = screen.visibleFrame.insetBy(dx: 8, dy: 8)
-    let height = min(area.height, CGFloat(96 + 43 * w.layout.groups.reduce(0) { $0 + $1.spaces.count }))
+    let height = min(area.height, CGFloat(60 + 43 * w.layout.groups.reduce(0) { $0 + $1.spaces.count }))
     let size = NSSize(width: 54, height: height)
     let origin = stripTopLeft ?? NSPoint(x: area.minX, y: window.frame.maxY)
     let frame = NSRect(x: max(area.minX, min(origin.x, area.maxX - size.width)),

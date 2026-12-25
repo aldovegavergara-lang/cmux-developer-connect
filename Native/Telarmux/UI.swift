@@ -371,8 +371,16 @@ struct MainView: View {
         }
         VStack(spacing: 0) {
           tabs
+          if w.newShell {
+            HStack {
+              Image(systemName: "arrow.clockwise")
+              Text(L("Fresh shell")).font(.callout).fixedSize(horizontal: false, vertical: true)
+              Spacer()
+              Glyph("xmark", L("Close")) { w.newShell = false }
+            }.padding(.horizontal, 10).padding(.vertical, 4)
+          }
           Host().frame(maxWidth: .infinity, maxHeight: .infinity)
-        }.frame(minWidth: 320)
+        }.frame(minWidth: w.drawer ? 270 : 320)
           .overlayPreferenceValue(TitleAnchor.self) { item in
             if let item, !w.finding && w.naming == nil {
               GeometryReader { proxy in

@@ -69,7 +69,7 @@ struct SidebarActivity {
   private var last = [String: Date]()
   private var scheduled = false
   private var checking = false
-  private var deferredClick: String?
+  private var deferredClick: (String, String)?
   #if CHECK
     var samples = [UNNotificationRequest]()
   #endif
@@ -83,9 +83,9 @@ struct SidebarActivity {
   }
 
   func ready() {
-    if let id = deferredClick {
+    if let (id, event) = deferredClick {
       deferredClick = nil
-      open(id)
+      open(id, expectedEvent: event)
     }
     checkPermission()
   }
@@ -144,6 +144,7 @@ struct SidebarActivity {
       guard last[key] == nil else { continue }
       last[key] = now
       let content = UNMutableNotificationContent()
+      content.userInfo = ["event": pane.event]
       content.title = title
       content.body = w.label(pane)
       let id = status.target
@@ -160,8 +161,7 @@ struct SidebarActivity {
 
   @discardableResult func open(_ id: String, expectedEvent: String? = nil) -> Bool {
     guard w.terminal.surface != nil else {
-      guard expectedEvent == nil else { return false }
-      deferredClick = id
+      if let expectedEvent { deferredClick = (id, expectedEvent) }
       return false
     }
     guard let pane = Pane.list().first(where: { $0.tab + "." + $0.identity == id }),
@@ -190,6 +190,7 @@ struct SidebarActivity {
     didReceive response: UNNotificationResponse) async {
     guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
     let id = response.notification.request.identifier
-    await open(id)
+    guard let event = response.notification.request.content.userInfo["event"] as? String else { return }
+    await open(id, expectedEvent: event)
   }
 }

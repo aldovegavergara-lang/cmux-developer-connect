@@ -616,7 +616,7 @@
         "permission icon tracks the inactive split")
       let request = alerts.samples.last!
       require(request.content.title == L("Permission alert") && !request.content.body.contains("SECRET")
-        && request.content.userInfo.isEmpty && request.content.body == w.label(source),
+        && request.content.userInfo.count == 1 && request.content.userInfo["event"] as? String == badge()?.pane.event && request.content.body == w.label(source),
         "permission notification without prompt text")
       emit("telar notify permission")
       await delay(450)
@@ -652,7 +652,7 @@
       emit("telar notify done")
       await delay(550)
       require(alerts.samples.last?.content.title == L("Done alert"), "task completion hook")
-      require(alerts.open(request.identifier) && w.active == second &&
+      require(alerts.open(alerts.samples.last!.identifier, expectedEvent: alerts.samples.last!.content.userInfo["event"] as? String) && w.active == second &&
         Pane.list().contains { $0.identity == source.identity && $0.active }
         && w.terminal.window?.firstResponder === w.terminal, "click returns to exact split")
       w.command(["select-pane", "-R"])

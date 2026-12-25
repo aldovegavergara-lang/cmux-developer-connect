@@ -125,6 +125,8 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
           if w.showingBoard { w.board.refresh() } else { w.board.refreshReviews() }
         }
       }, "cl.telarmux.kanban" as CFString, nil, .deliverImmediately)
+    NSWorkspace.shared.notificationCenter.addObserver(
+      self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
     w.board.refreshReviews()
     menus()
     let win = NSWindow(
@@ -163,6 +165,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
       #endif
     }
   }
+  @objc private func didWake(_ note: Notification) { w.didWake() }
   func applicationDidBecomeActive(_ notification: Notification) {
     Alerts.shared.checkPermission()
     if let a = w.terminal.app { ghostty_app_set_focus(a, true) }
@@ -177,6 +180,7 @@ func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
   }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
   func applicationWillTerminate(_ note: Notification) {
+    w.stopWatching()
     w.terminal.closed = nil
     w.terminal.stop()
   }

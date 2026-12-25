@@ -404,6 +404,56 @@ enum NameTarget: Hashable {
     return tm(["has-session", "-t", "=" + id]) != nil
       || tm(["new-session", "-d", "-s", id, "-c", home.path]) != nil
   }
+  @Published var newShell = false
+  private var serverWatch: DispatchSourceProcess?
+  private var attachedPID: pid_t?
+  private var explicitClose: String?
+  private var lastRecovery: TimeInterval = -.infinity
+
+  func stopWatching() {
+    serverWatch?.cancel()
+    serverWatch = nil
+    attachedPID = nil
+  }
+  private func watchServer() {
+    stopWatching()
+    guard let raw = tm(["display-message", "-p", "-t", "=" + active, "#{pid}"]),
+      let pid = pid_t(raw), pid > 1 else { return }
+    attachedPID = pid
+    let watch = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
+    watch.setEventHandler { [weak self] in
+      guard let self, attachedPID == pid else { return }
+      recoverServer()
+    }
+    serverWatch = watch
+    watch.resume()
+  }
+  func didWake() {
+    if let pid = attachedPID, kill(pid, 0) != 0 && errno == ESRCH {
+      recoverServer()
+    } else {
+      terminal.wake()
+      refresh()
+      board.refreshReviews()
+      activity.changed()
+    }
+  }
+  private func recoverServer() {
+    stopWatching()
+    terminal.stop()
+    if explicitClose == active {
+      explicitClose = nil
+      removeTab(active)
+      return
+    }
+    // A dead server has lost its processes, not the user's saved workspace.
+    // Bound automatic retries if the user's shell itself cannot start.
+    let now = ProcessInfo.processInfo.systemUptime
+    guard now - lastRecovery > 3 else { error = L("Unavailable"); return }
+    lastRecovery = now
+    newShell = true
+    attach()
+  }
   func attach() {
     guard ensure(active) else {
       error = L("Unavailable")
@@ -412,10 +462,17 @@ enum NameTarget: Hashable {
     applyPaneColors()
     tm(["set-option", "-g", "set-titles-string", "#{session_name}:" + Pane.titleFormat,
         ";", "set-option", "-g", "set-titles", "on"])
+    watchServer()
     terminal.closed = { [weak self] in
       guard let self, terminal.surface != nil else { return }
-      terminal.stop()
-      if tm(["has-session", "-t", "=" + active]) == nil { removeTab(active) } else { attach() }
+      if tm(["list-sessions"]) == nil {
+        recoverServer()
+      } else {
+        terminal.stop()
+        stopWatching()
+        explicitClose = nil
+        if tm(["has-session", "-t", "=" + active]) == nil { removeTab(active) } else { attach() }
+      }
     }
     terminal.changed = { [weak self] in if self?.drawer == true { self?.refresh() } }
     terminal.start(
@@ -584,7 +641,11 @@ enum NameTarget: Hashable {
       error = L("Changed")
       return
     }
-    if tm(["kill-pane", "-t", target.id]) == nil { error = L("Unavailable") }
+    if Pane.list().filter({ $0.tab == active }).count == 1 { explicitClose = active }
+    if tm(["kill-pane", "-t", target.id]) == nil {
+      explicitClose = nil
+      error = L("Unavailable")
+    }
     focus()
     refresh()
   }

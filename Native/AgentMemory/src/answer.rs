@@ -195,7 +195,11 @@ impl Receiver {
             _ => {
                 let m = self.model.as_deref().ok_or(FAILED)?;
                 let (provider, id) = m.split_once('/').ok_or(FAILED)?;
-                let mut cfg = json!({"model":m,"enabled_providers":[provider],"permissions":[{"action":"*","resource":"*","effect":"deny"}]});
+                let deny = json!([{"action":"*","resource":"*","effect":"deny"}]);
+                let mut cfg = json!({
+                    "model":m, "enabled_providers":[provider], "permissions":deny,
+                    "agents":{"telarmux":{"mode":"primary","steps":2,"system":POLICY,"permissions":deny}}
+                });
                 if let Some(port) = self.port {
                     cfg["provider"] = json!({"local":{"npm":"@ai-sdk/openai-compatible","name":"Loopback","options":{"baseURL":format!("http://127.0.0.1:{port}/v1"),"apiKey":"local"},"models":{(id):{"name":id,"tool_call":false,"limit":{"context":16384,"output":320}}}}});
                 }
@@ -207,6 +211,8 @@ impl Receiver {
                     .args([
                         "run",
                         "--standalone",
+                        "--agent",
+                        "telarmux",
                         "--format",
                         "json",
                         "--archived",
@@ -370,10 +376,21 @@ pub fn run(s: &mut Store, args: &[String]) -> Result<()> {
             libc::signal(sig, stop as *const () as libc::sighandler_t);
         }
     }
-    println!("{} · {} · Ctrl+C", receiver.name, s.owner);
+    println!("{} · Ctrl+C", receiver.name);
     let result = (|| {
         while !STOP.load(Ordering::Relaxed) {
-            let data = board::call(s, &json!({"op":"receive","wait":3}))?;
+            let data = match board::call(s, &json!({"op":"receive","wait":3})) {
+                Err("busy") => {
+                    s.db.execute(
+                        "UPDATE peer SET ready=0 WHERE id=? AND generation=? AND ready<>0",
+                        params![s.owner, s.session],
+                    )
+                    .map_err(|_| FAILED)?;
+                    std::thread::sleep(Duration::from_millis(350));
+                    continue;
+                }
+                other => other?,
+            };
             let job: Value = serde_json::from_str(&data).map_err(|_| FAILED)?;
             let Some(id) = job["id"].as_i64() else {
                 continue;
@@ -381,13 +398,19 @@ pub fn run(s: &mut Store, args: &[String]) -> Result<()> {
             println!("#{id} …");
             signal("working");
             if deliver(s, &receiver, &job, id).is_err() {
-                if s.db.execute("UPDATE job SET state='failed',body='' WHERE id=? AND dst=? AND state='started'",params![id,s.owner]).map_err(|_|FAILED)?==1{
- if let Some(src)=job["from"].as_str(){
- crate::wake::post(src);
- crate::activity::changed(src);
- if src=="@kanban"{crate::wake::local(c"cl.telarmux.kanban");}
- }
- }
+                let changed = s.db.execute(
+                    "UPDATE job SET state='failed',body='' WHERE id=? AND dst=? AND state='started'",
+                    params![id,s.owner],
+                ).map_err(|_|FAILED)?;
+                if changed == 1 {
+                    if let Some(src) = job["from"].as_str() {
+                        crate::wake::post(src);
+                        crate::activity::changed(src);
+                        if src == "@kanban" {
+                            crate::wake::local(c"cl.telarmux.kanban");
+                        }
+                    }
+                }
                 println!("#{id} ×");
                 signal("idle");
             } else {

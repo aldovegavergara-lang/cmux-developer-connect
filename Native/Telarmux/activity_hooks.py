@@ -118,6 +118,11 @@ with tempfile.TemporaryDirectory() as root:
     assert plugin.read_bytes()==(here/"tools/opencode/tui.ts").read_bytes()
     for path in (codex,claude):
         cfg = json.loads(path.read_bytes())
+        prompts = cfg["hooks"].get("UserPromptSubmit", [])
+        if path == codex:
+            assert not prompts, "Shared Codex daemon cannot attribute prompts to panes"
+        else:
+            assert len(prompts) == 1
         assert len(cfg["hooks"]["SubagentStart"]) == 2
         assert len(cfg["hooks"]["SubagentStop"]) == 1
         assert ("SessionEnd" in cfg["hooks"]) == (path == codex)

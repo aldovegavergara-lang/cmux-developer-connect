@@ -8,7 +8,7 @@
 
 Version 1.1.6 (build 25) requires macOS 26 and Apple Silicon. The app includes GhosttyKit, tmux and the Rust `telar` executable. You can open terminals, search and use Kanban without a CLI account, compiler or model provider.
 
-**From source:** follow the [developer guide](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/docs/telarmux-development.md). The Developer Connect preview is a different product.
+**From source:** follow the [developer guide](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/docs/telarmux-development.md).
 
 **From a local disk image:** obtain the image and its checksum from a source you trust. Run these commands in their directory.
 

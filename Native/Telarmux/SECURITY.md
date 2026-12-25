@@ -10,6 +10,8 @@
 
 ## Where data goes
 
+Telarmux includes no product analytics or automated crash uploader. The terminal engine is compiled with crash reporting disabled. Local status badges and optional agent events support the interface. The operating system and tools you run in the terminal have their own privacy settings.
+
 | Action | Data used | Scope |
 | --- | --- | --- |
 | Search with ⌘K | Session names, tab titles and available tmux history | Local search. The app does not insert results into prompts. |

@@ -1,19 +1,19 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-export CMUX_DEV_BACKEND_MODE=local MACOSX_DEPLOYMENT_TARGET=14.0
+export MACOSX_DEPLOYMENT_TARGET=14.0
 tag=${CMUX_TAG:?Specify an isolated tag}
 [[ "$tag" =~ ^[a-z][a-z0-9-]{0,28}$ ]] || exit 2
 out=${1:?Specify an absolute output directory}
 [[ "$out" = /* ]] || exit 2
 export CARGO_TARGET_DIR="$out/target"
-G=../../GhosttyKit.xcframework/macos-arm64_x86_64
 app="$out/$tag/Telarmux.app"
 # Never mutate a signed bundle in place or carry stale libraries into a release.
 if [[ -e "$app" || -L "$app" ]]; then
     echo "Use a fresh tag or output directory" >&2
     exit 2
 fi
+G=$(bash tools/ghostty.sh "$out/deps")
 B="$app/Contents/MacOS"
 R="$app/Contents/Resources"
 mkdir -p "$B" "$R/Notices"
@@ -30,7 +30,7 @@ bash tools/tmux.sh "$out/deps" "$B/tmux" "$R/Notices"
 for p in libevent/LICENSE ncurses/COPYING;do
   cp "/opt/homebrew/opt/$p" "$R/Notices/${p%/*}.txt"
 done
-cp ../../ghostty/LICENSE "$R/Notices/Ghostty.txt"
+cp "$G/LICENSE" "$R/Notices/Ghostty.txt"
 cp ../../LICENSE "$R/Notices/cmux.txt"
 for term in xterm-256color tmux-256color screen-256color; do
     path=$(printf %x "'$term")/$term
@@ -61,7 +61,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 PLIST
 opts=(-Osize -whole-module-optimization)
 if [[ "${CHECK:-0}" = 1 ]];then opts=(-Osize -whole-module-optimization -D CHECK);fi
-swiftc -swift-version 6 -target arm64-apple-macos14.0 "${opts[@]}" -I "$G/Headers" *.swift "$G/ghostty-internal.a" -lc++ -framework Metal -framework QuartzCore -framework Carbon -Xlinker -dead_strip -o "$B/Telarmux"
+swiftc -swift-version 6 -target arm64-apple-macos14.0 "${opts[@]}" -I "$G/Headers" *.swift "$G/libghostty-internal.a" -lc++ -framework Metal -framework QuartzCore -framework Carbon -Xlinker -dead_strip -o "$B/Telarmux"
 strip -x "$B/Telarmux"
 for exe in "$B/tmux" "$B/telar" "$app";do codesign --force --options runtime --sign - "$exe" 2>/dev/null;done
 codesign --verify --deep --strict "$app"

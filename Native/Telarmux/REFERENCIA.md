@@ -47,7 +47,7 @@ El primer comando debe indicar `OK` y el segundo debe terminar sin errores. La s
 2. Abre la copia instalada desde Finder. Comprueba en **Obtener información** que es la versión esperada. Si macOS pide autorización, revisa el origen antes de aprobarla y conserva activadas las protecciones del sistema.
 3. Abre una terminal nueva y ejecuta `pwd` y `command -v telar`. Prueba `telar notify question`, comprueba la burbuja en la barra y limpia la prueba con `telar notify idle`. Esto verifica la señal local aunque las notificaciones de macOS estén apagadas.
 
-**Si solo tienes el código**, la etiqueta Git `telarmux-v1.1.6` identifica las fuentes. El instalador llamado Developer Connect corresponde a otra aplicación. Sigue la [guía de compilación del repositorio](https://github.com/aldovegavergara-lang/cmux-developer-connect/blob/developer-connect/docs/telarmux-desarrollo.md).
+**Si solo tienes el código**, la etiqueta Git `telarmux-v1.1.6` identifica las fuentes.
 
 **Para actualizar**, guarda el trabajo y revisa las tareas en curso. Conserva una copia de la aplicación anterior y un respaldo de los datos. Sal con **⌘Q**, sustituye la aplicación en la misma ubicación y abre la copia nueva. Comprueba las sesiones, una tarjeta y los conectores antes de retirar la copia anterior. Un servidor tmux o un receptor que ya estaba en ejecución conserva su versión. Reinicia los clientes cuando acaben su tarea. Espera a que finalice la última sesión para renovar el servidor sin interrumpir procesos.
 
@@ -341,12 +341,12 @@ Guarda cualquier trabajo en curso. Sal con **⌘Q** y vuelve a abrir Telarmux. L
 
 ## Compilación y pruebas locales
 
-Desde la raíz del fork se requiere el GhosttyKit ya compilado, Xcode, Rust estable desde 1.89, Python 3 y las bibliotecas estáticas de libevent y ncurses de Homebrew en Apple Silicon. La compilación descarga tmux 3.8a y utf8proc 2.11.3 desde sus repositorios, verifica SHA-256 y enlaza estas dependencias de forma estática. Utiliza una carpeta de salida nueva para cada compilación con la misma etiqueta. Las pruebas de colaboración necesitan Codex CLI.
+La compilación requiere Zig 0.16.0, Xcode, Rust estable desde 1.89, Python 3 y las bibliotecas estáticas de libevent y ncurses de Homebrew en Apple Silicon. La compilación descarga tmux 3.8a y utf8proc 2.11.3 desde sus repositorios, verifica SHA-256 y enlaza estas dependencias de forma estática. Utiliza una carpeta de salida nueva para cada compilación con la misma etiqueta. Las pruebas de colaboración necesitan Codex CLI.
 
 ```sh
 python3 Native/Telarmux/check_guide.py
 OUT="$(mktemp -d)"
-export CMUX_DEV_BACKEND_MODE=local CARGO_TARGET_DIR="$OUT/target"
+export CARGO_TARGET_DIR="$OUT/target"
 CMUX_TAG=telarcheck-local CHECK=1 Native/Telarmux/build.sh "$OUT"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app"
 python3 Native/Telarmux/bench.py "$OUT/telarcheck-local/Telarmux.app" --activity

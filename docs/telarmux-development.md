@@ -2,31 +2,27 @@
 
 [Daily use](../Native/Telarmux/README.md) · [MCP](../Native/AgentMemory/README.md) · [Benchmarks](../Native/Telarmux/BENCHMARKS.md) · [Source index](../llms.txt) · [Español](telarmux-desarrollo.md)
 
-The fork's default branch is `developer-connect`. Telarmux has its own [build script](../Native/Telarmux/build.sh) and [packager](../Native/Telarmux/package.sh). The Developer Connect installer and cmux Xcode app are separate targets.
+The [build script](../Native/Telarmux/build.sh) and [packager](../Native/Telarmux/package.sh) run independently of the former cmux targets. The repository keeps its original URL and default branch. The 1.1.6 tag predates this split.
 
 ## Prepare a trusted checkout
 
-Use Apple Silicon with macOS 26, full Xcode and Metal, Git, Python 3, Homebrew at `/opt/homebrew`, rustup with stable Rust 1.89 or newer, and a compatible Zig version for Ghostty. Review the [repository instructions](../AGENTS.md) and [setup prerequisites](../CONTRIBUTING.md#getting-started) before running scripts.
+Use Apple Silicon with macOS 26, full Xcode and Metal, Git, Python 3, Homebrew at `/opt/homebrew`, rustup with stable Rust 1.89 or newer, and [Zig 0.16.0](https://ziglang.org/download/). Put that Zig version on PATH. Review the [repository instructions](../AGENTS.md) before running scripts.
 
 ```sh
-git clone --branch developer-connect https://github.com/aldovegavergara-lang/cmux-developer-connect.git
-cd cmux-developer-connect
+git clone --depth 1 https://github.com/aldovegavergara-lang/cmux-developer-connect.git telarmux
+cd telarmux
 git rev-parse HEAD
 python3 scripts/verify-local.py
-```
-
-Record the commit when comparing builds. The general verifier checks the wider fork. At the time of 1.1.5, ten expired cmux flag review dates failed the policy check. Investigate any additional failures. Native app and UI tests run separately.
-
-```sh
-export CMUX_DEV_BACKEND_MODE=local
 brew install libevent ncurses
 rustup toolchain install stable
-./scripts/setup.sh
-test -f GhosttyKit.xcframework/macos-arm64_x86_64/ghostty-internal.a
-test -f ghostty/LICENSE
+zig version
 ```
 
-Setup initializes submodules and prepares GhosttyKit. The [tmux build](../Native/Telarmux/tools/tmux.sh) checks archive hashes, applies a status-event patch and links private dependencies statically. The app requires macOS 26 even though Swift uses a 14.0 deployment target.
+The offline checks cover scripts, guide links, localization and package safeguards. They do not compile or launch the app.
+
+The first build fetches [pinned Ghostty sources](../Native/Telarmux/tools/ghostty.sh), verifies SHA-256 and builds only the native Apple Silicon library. The selected fork provides the grid and input APIs used by the terminal. Crash reporting is disabled at compile time. The build keeps the headers, static library and license in the output directory for later tags. Removing that directory clears this build cache. No Git submodules, prebuilt framework, cmux server or account are needed.
+
+The [tmux build](../Native/Telarmux/tools/tmux.sh) checks archive hashes, applies a status-event patch and links private dependencies statically. The app requires macOS 26 even though Swift uses a 14.0 deployment target. The `CMUX_TAG` environment variable remains compatible with existing build commands.
 
 ## Build a local copy
 

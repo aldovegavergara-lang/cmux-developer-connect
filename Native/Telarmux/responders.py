@@ -27,7 +27,7 @@ def test():
         def join(n):
             return sp.check_output([telar,"join","Test "+str(n),"api","Text only"],
                                    env=panel(n),text=True).strip()
-        join(0)
+        first=join(0)
         dest = join(1)
         src = stack.enter_context(sp.Popen([telar,"mcp"],env=panel(0),stdin=sp.PIPE,stdout=sp.PIPE,text=True))
         stack.callback(src.stdin.close)
@@ -76,6 +76,15 @@ else:
                     time.sleep(.04)
                 raise AssertionError("receiver did not become ready")
             p=run()
+            with sp.Popen([telar,"mcp"],env=panel(1),stdin=sp.PIPE,stdout=sp.PIPE,text=True) as sender:
+                rpc(sender,"initialize",{"protocolVersion":"2025-11-25"})
+                rpc(sender,"notifications/initialized")
+                call(sender,"peer",op="ask",to=first,key=cli+"back",cap="api",text="check")
+                incoming=peer("receive",wait=0)
+                time.sleep(.35)
+                peer("reply",id=incoming["id"],text="OK")
+                sender.stdin.close()
+            assert p.poll() is None, "pending outgoing request stopped receiver"
             def ask(text):
                 return peer("ask",to=dest,key=cli+text,cap="api",text="private "+text,wait=4)
             result=ask("ok")

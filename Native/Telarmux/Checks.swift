@@ -38,6 +38,31 @@
         let content = win.contentView!
         let top = content.bounds.height - w.terminal.convert(w.terminal.bounds, to: nil).maxY
         require(top <= 46 && top >= 36, "tabs and search share one title row above the terminal")
+        @MainActor func clickTitleBar(_ x: CGFloat) async {
+          for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = NSEvent.mouseEvent(with: kind,
+              location: NSPoint(x: x, y: content.bounds.height - 22), modifierFlags: [],
+              timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
+              context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+            NSApp.sendEvent(event)
+            await delay(85)
+          }
+        }
+        let size = content.bounds.size
+        for width in [CGFloat(1140), 840] {
+          win.setContentSize(NSSize(width: width, height: 465))
+          await delay(300)
+          await clickTitleBar(width - 119)
+          require(w.finding && win.firstResponder is NSTextView, "search by title bar click at \(width)")
+          type("\u{1b}")
+          await delay(180)
+          await clickTitleBar(width - 59)
+          require(w.drawer, "open collaboration from title bar at \(width)")
+          await clickTitleBar(width - 59)
+          require(!w.drawer && w.terminal.bounds.height >= 410, "close collaboration at \(width)")
+        }
+        win.setContentSize(size)
+        await delay(200)
         @MainActor func searchFromMenu() async {
           let item = NSApp.mainMenu?.items.flatMap { $0.submenu?.items ?? [] }
             .first { $0.keyEquivalent == "k" && $0.keyEquivalentModifierMask == .command }

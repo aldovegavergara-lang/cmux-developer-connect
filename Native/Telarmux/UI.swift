@@ -87,13 +87,7 @@ struct Sidebar: View {
   var body: some View {
     let activity = SidebarActivity(w.panes)
     VStack(spacing: 0) {
-      HStack {
-        Image(systemName: "terminal.fill").foregroundStyle(w.layout.theme.accent)
-        Text("Telarmux").font(.system(size: 14, weight: .semibold))
-        Spacer()
-        Glyph("folder.badge.plus", L("New group")) { w.beginName(.newGroup) }
-      }.padding(.horizontal, 14).frame(height: 42)
-      InboxButton(w: w).padding(.horizontal, 8)
+      InboxButton(w: w).padding(.horizontal, 8).padding(.top, 7)
       BoardButton(w: w).padding(.horizontal, 8).padding(.bottom, 6)
       ScrollViewReader { reader in
         ScrollView {
@@ -125,15 +119,17 @@ struct Sidebar: View {
         }
       }
       Spacer(minLength: 0)
-      Button { w.newSession() } label: {
-        HStack {
-          Image(systemName: "plus")
-          Text(L("New session"))
-          Spacer()
-          Text("⌘N").foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 16).frame(height: 42).contentShape(Rectangle())
-      }.buttonStyle(.plain)
+      HStack(spacing: 10) {
+        Button { w.newSession() } label: {
+          HStack {
+            Image(systemName: "plus")
+            Text(L("New session")).lineLimit(1)
+            Spacer(minLength: 0)
+            Text("⌘N").foregroundStyle(.secondary)
+          }.frame(height: 42).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+        Glyph("folder.badge.plus", L("New group")) { w.beginName(.newGroup) }
+      }.padding(.leading, 16).padding(.trailing, 10)
     }.frame(width: 218)
   }
   func suggestedName(_ base: String, _ existing: [String]) -> String {
@@ -395,44 +391,7 @@ struct MainView: View {
   @ObservedObject var w: Workspace
   var body: some View {
     VStack(spacing: 0) {
-      HStack(spacing: 10) {
-        Glyph("sidebar.left", L("Sidebar")) {
-          if compactSidebar { w.drawer = false; w.focus(); w.side = true } else { w.side.toggle() }
-        }.padding(.leading, 80)
-        Glyph("pip.enter", L("Sessions only")) { (NSApp.delegate as? Delegate)?.toggleStrip() }
-        Spacer()
-        Button {
-          w.finding = true
-        } label: {
-          HStack {
-            Image(systemName: "magnifyingglass")
-            Text(L("Search")).lineLimit(1)
-            Spacer()
-            Text("⌘K").font(.caption.weight(.medium)).padding(.horizontal, 5).padding(.vertical, 2)
-              .background(.primary.opacity(0.065), in: RoundedRectangle(cornerRadius: 4))
-          }
-          .padding(.horizontal, 11).frame(maxWidth: 420).frame(height: 28).foregroundStyle(
-            .secondary
-          )
-          .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 7))
-          .overlay(RoundedRectangle(cornerRadius: 7).stroke(.primary.opacity(0.12)))
-        }.buttonStyle(.plain)
-        Spacer()
-        Button {
-          w.drawer.toggle()
-        } label: {
-          HStack(spacing: 6) {
-            Image(systemName: "point.3.connected.trianglepath.dotted")
-            Text(L("Agents"))
-            if !w.agents.isEmpty {
-              Text("\(w.agents.count)").foregroundStyle(w.layout.theme.accent)
-            }
-          }
-        }.buttonStyle(.plain).help(L("Collaborate"))
-          .foregroundStyle(w.drawer ? w.layout.theme.accent : Color.primary)
-        Glyph("gearshape", L("Settings")) { w.settings.toggle() }.popover(isPresented: $w.settings)
-        { settings }
-      }.padding(.trailing, 12).frame(height: 45)
+      titleBar
       HStack(spacing: 8) {
         if w.side && !compactSidebar {
           Sidebar(w: w).background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 15))
@@ -440,7 +399,6 @@ struct MainView: View {
           BoardRail(w: w)
         }
         VStack(spacing: 0) {
-          tabs
           if w.newShell {
             HStack {
               Image(systemName: "arrow.clockwise")
@@ -451,19 +409,6 @@ struct MainView: View {
           }
           Host().frame(maxWidth: .infinity, maxHeight: .infinity)
         }.frame(minWidth: w.drawer ? 270 : 320)
-          .overlayPreferenceValue(TitleAnchor.self) { item in
-            if let item, !w.finding && w.naming == nil {
-              GeometryReader { proxy in
-                let box = proxy[item.bounds]
-                let width = min(430, proxy.size.width - 20)
-                TitleTip(title: item.title, theme: w.layout.theme)
-                  .frame(width: width, alignment: .leading)
-                  .offset(x: min(max(10, box.minX), proxy.size.width - width - 10),
-                    y: box.maxY + 10)
-                  .id(hoveredTab)
-              }.allowsHitTesting(false)
-            }
-          }
           .allowsHitTesting(!w.showingBoard)
           .accessibilityHidden(w.showingBoard)
           .overlay {
@@ -475,6 +420,19 @@ struct MainView: View {
       }.padding(.horizontal, 8).padding(.bottom, 8)
     }.background(Color(rgb: w.layout.theme.chrome))
       .foregroundStyle(Color(rgb: w.layout.theme.foreground), Color(rgb: w.layout.theme.muted))
+      .overlayPreferenceValue(TitleAnchor.self) { item in
+        if let item, !w.finding && w.naming == nil {
+          GeometryReader { proxy in
+            let box = proxy[item.bounds]
+            let width = min(430, proxy.size.width - 20)
+            TitleTip(title: item.title, theme: w.layout.theme)
+              .frame(width: width, alignment: .leading)
+              .offset(x: min(max(10, box.minX), proxy.size.width - width - 10),
+                y: box.maxY + 10)
+              .id(hoveredTab)
+          }.allowsHitTesting(false)
+        }
+      }
       .overlay(alignment: .top) {
         if w.finding {
           ZStack(alignment: .top) {
@@ -487,6 +445,52 @@ struct MainView: View {
       .alert(
         w.error, isPresented: Binding(get: { !w.error.isEmpty }, set: { if !$0 { w.error = "" } })
       ) { Button("OK") {} }
+  }
+  private var titleBar: some View {
+    let showName = !narrow && w.side && !compactSidebar
+    return HStack(spacing: 8) {
+      HStack(spacing: 7) {
+        if showName {
+          Text("Telarmux").font(.system(size: 14, weight: .semibold))
+          Spacer(minLength: 0)
+        }
+        Glyph("sidebar.left", L("Sidebar")) {
+          if compactSidebar { w.drawer = false; w.focus(); w.side = true } else { w.side.toggle() }
+        }
+        Glyph("pip.enter", L("Sessions only")) { (NSApp.delegate as? Delegate)?.toggleStrip() }
+      }.padding(.leading, 80).padding(.trailing, 10)
+        .frame(width: showName ? 226 : 150)
+      if w.showingBoard {
+        Spacer()
+      } else {
+        tabs
+      }
+      Button { w.finding = true } label: {
+        HStack(spacing: 7) {
+          Image(systemName: "magnifyingglass")
+          if !narrow {
+            Text(L("Quick search")).lineLimit(1)
+            Spacer(minLength: 4)
+          }
+          Text("⌘K").font(.caption.weight(.medium))
+        }.padding(.horizontal, 10).frame(width: narrow ? 68 : 166, height: 28)
+          .foregroundStyle(.secondary)
+          .background(.primary.opacity(0.065), in: RoundedRectangle(cornerRadius: 8))
+          .contentShape(Rectangle())
+      }.buttonStyle(.plain).help(L("Search")).accessibilityLabel(L("Search"))
+      Button { w.drawer.toggle() } label: {
+        HStack(spacing: 3) {
+          Image(systemName: "point.3.connected.trianglepath.dotted")
+          if !w.agents.isEmpty {
+            Text("\(w.agents.count)").foregroundStyle(w.layout.theme.accent)
+          }
+        }.frame(minWidth: 26, minHeight: 26).contentShape(Rectangle())
+      }.buttonStyle(.plain).help(L("Agents")).accessibilityLabel(L("Agents"))
+        .accessibilityValue(Text(verbatim: String(w.agents.count)))
+        .foregroundStyle(w.drawer ? w.layout.theme.accent : Color.primary)
+      Glyph("gearshape", L("Settings")) { w.settings.toggle() }
+        .popover(isPresented: $w.settings) { settings }
+    }.padding(.trailing, 12).frame(height: 44)
   }
   var tabs: some View {
     HStack(spacing: 4) {
@@ -504,9 +508,10 @@ struct MainView: View {
                   } label: {
                     HStack {
                       Image(systemName: "terminal")
+                        .foregroundStyle(t.id == w.active ? w.layout.theme.accent : Color.secondary)
                       TabTitle(title: title, scrolling: t.id == w.active || hoveredTab == t.id,
                         color: Color(rgb: w.layout.theme.foreground))
-                    }.padding(.leading, 12).frame(height: 36).contentShape(Rectangle())
+                    }.padding(.leading, 10).frame(height: 30).contentShape(Rectangle())
                   }.buttonStyle(.plain)
                     .accessibilityLabel(Text(verbatim: title))
                     .onHover { inside in
@@ -518,12 +523,10 @@ struct MainView: View {
                     }
                   Glyph("xmark", L("Close")) { confirm(title) { w.removeTab(t.id) } }.font(
                     .system(size: 10))
-                }.frame(height: 36).background(
-                  t.id == w.active ? Color.primary.opacity(0.045) : .clear
-                )
-                .overlay(alignment: .bottom) { if t.id == w.active { w.layout.theme.accent.frame(height: 2) } }.id(
-                  t.id
-                )
+                }.frame(height: 30).background(
+                  t.id == w.active ? w.layout.theme.accent.opacity(0.12) : .clear,
+                  in: RoundedRectangle(cornerRadius: 8)
+                ).id(t.id)
                 .contextMenu {
                   Button { w.openInFinder(FinderTarget(tab: t.id)) } label: {
                     Label(L("Open in Finder"), systemImage: "folder")
@@ -546,13 +549,15 @@ struct MainView: View {
                 }
               }
             }
-            Glyph("plus", L("Tab")) { w.addTab() }
           }
-        }.onChange(of: w.active) { _, id in reader.scrollTo(id) }
+        }.onChange(of: w.active, initial: true) { _, id in reader.scrollTo(id) }
+          .onChange(of: narrow) { reader.scrollTo(w.active) }
+          .onChange(of: w.side) { reader.scrollTo(w.active) }
           .onChange(of: w.naming) { _, target in
             if case .tab(let id) = target { reader.scrollTo(id) }
           }
       }
+      Glyph("plus", L("Tab")) { w.addTab() }
       Glyph("rectangle.split.2x1", L("Split")) {
         w.command(["split-window", "-h", "-c", "#{pane_current_path}"])
       }

@@ -38,18 +38,18 @@
         let content = win.contentView!
         let top = content.bounds.height - w.terminal.convert(w.terminal.bounds, to: nil).maxY
         require(top <= 46 && top >= 36, "tabs and search share one title row above the terminal")
-        @MainActor func clickTitleBar(_ x: CGFloat) async {
+        @MainActor func clickControl(_ x: CGFloat, y: CGFloat? = nil) async {
           for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             let event = NSEvent.mouseEvent(with: kind,
-              location: NSPoint(x: x, y: content.bounds.height - 22), modifierFlags: [],
+              location: NSPoint(x: x, y: y ?? content.bounds.height - 22), modifierFlags: [],
               timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber,
               context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
             NSApp.sendEvent(event)
             await delay(85)
           }
         }
-        @MainActor func pointAtTitleBar(_ x: CGFloat) {
-          let point = NSPoint(x: x, y: content.bounds.height - 22)
+        @MainActor func pointAtControl(_ x: CGFloat, y: CGFloat? = nil) {
+          let point = NSPoint(x: x, y: y ?? content.bounds.height - 22)
           win.checkPointer = point
           let now = ProcessInfo.processInfo.systemUptime
           content.mouseEntered(with: NSEvent.enterExitEvent(with: .mouseEntered,
@@ -59,26 +59,52 @@
             modifierFlags: [], timestamp: now, windowNumber: win.windowNumber,
             context: nil, eventNumber: 2, clickCount: 0, pressure: 0)!)
         }
+        let initial = w.layout.tabs
+        let projectID = w.layout.groups[0].id
+        await clickControl(96, y: 30)
+        require(w.naming == nil, "collapsed New session leaves the footer empty beside the plus")
+        for side in [true, false] {
+          w.side = side
+          await delay(180)
+          let frame = w.terminal.convert(w.terminal.bounds, to: nil)
+          pointAtControl(30, y: 30)
+          await delay(420)
+          require(w.terminal.convert(w.terminal.bounds, to: nil) == frame && w.side == side,
+            "New session hover preserves terminal frame and sidebar")
+          pointAtControl(96, y: 30)
+          await delay(210)
+          await clickControl(96, y: 30)
+          win.checkPointer = nil
+          require(w.side && w.naming == .newSession(projectID) && win.firstResponder is NSTextView,
+            "expanded New session opens the current project's editor, sidebar \(side)")
+          type("\u{1b}")
+          await delay(180)
+          require(w.naming == nil && w.layout.tabs == initial, "cancel leaves sessions unchanged")
+        }
+        await clickControl(30, y: 30)
+        require(w.naming == .newSession(projectID), "immediate click on New session icon")
+        type("\u{1b}")
+        await delay(180)
         let size = content.bounds.size
         for width in [CGFloat(1140), 840] {
           win.setContentSize(NSSize(width: width, height: 465))
           await delay(300)
           // The search icon borders the tabs. The other five controls stay to its right.
-          await clickTitleBar(width - 205)
+          await clickControl(width - 205)
           require(w.finding && win.firstResponder is NSTextView, "search by title bar click at \(width)")
           type("\u{1b}")
           await delay(180)
-          pointAtTitleBar(width - 209)
+          pointAtControl(width - 209)
           await delay(420)
           // The expanded text to the left of the icon must also be clickable.
-          await clickTitleBar(width - 251)
+          await clickControl(width - 251)
           win.checkPointer = nil
           require(w.finding && win.firstResponder is NSTextView, "click expanded search title at \(width)")
           type("\u{1b}")
           await delay(180)
-          await clickTitleBar(width - 64)
+          await clickControl(width - 64)
           require(w.drawer, "open collaboration from title bar at \(width)")
-          await clickTitleBar(width - 64)
+          await clickControl(width - 64)
           require(!w.drawer && w.terminal.bounds.height >= 410, "close collaboration at \(width)")
         }
         win.setContentSize(size)

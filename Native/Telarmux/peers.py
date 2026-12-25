@@ -264,6 +264,23 @@ enabled = false
             print("Kanban last message, input+instructions tokens",cost(payload[-1]),
                   cost(payload)+cost(Model.requests[-1].get("instructions","")))
         assert until(ready)
+        tm("send-keys","-t","%1","-l","BORRADOR")
+        time.sleep(.25)
+        titles = ["Primera en cola", "Segunda en cola"]
+        n = len(Model.requests)
+        for title in titles:
+            saved = task("save",card=dict(card,id=0,rev=0,title=title))["card"]
+            assert task("enqueue",card=saved,cap="api",generation=agent["generation"])["card"]["state"]=="queued"
+        time.sleep(1.3)
+        assert len(Model.requests)==n and "BORRADOR" in screen()
+        tm("send-keys","-t","%1","C-u")
+        assert until(lambda:sum(c["stage"]==2 for c in task()["cards"])==3,25)
+        assert len(Model.requests)==n+2
+        for title,request in zip(titles,Model.requests[n:]):
+            assert title in str(request["input"][-1]) and "PRIVATE_FIXTURE" not in str(request["input"])
+        assert tm("display-message","-p","#{pane_id}")=="%2"
+        print("PASS queue FIFO, protected draft, two turns, original focus",flush=True)
+        assert until(ready)
         z=connect("%1")
         assert op(z,"find",cap="revision")
         q.update(key="8",text="Prueba demorada")

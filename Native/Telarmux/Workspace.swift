@@ -463,7 +463,7 @@ enum NameTarget: Hashable {
       recoverServer()
     } else {
       terminal.wake()
-      refresh()
+      refresh(members: true)
       board.refreshReviews()
       activity.changed()
     }
@@ -510,7 +510,7 @@ enum NameTarget: Hashable {
         + " attach-session -t " + quote("=" + active), config: config)
     terminal.setScheme(light: layout.theme.light)
     focus()
-    refresh()
+    refresh(members: true)
   }
   func newSession() {
     if let (g, _, _) = layout.location { beginName(.newSession(layout.groups[g].id)) }
@@ -737,23 +737,33 @@ enum NameTarget: Hashable {
     private(set) var directoryReads = 0
   #endif
   private var refreshID = 0
-  func refresh() {
+  // A later pane refresh can supersede a membership change. Carry the
+  // directory request forward until its snapshot actually reaches the UI.
+  private var needsMembers = false
+  func refresh(members: Bool = false) {
+    if members || drawer || showingBoard { needsMembers = true }
     let id = active
     refreshID &+= 1
     let request = refreshID
     let revision = titleRevision
     let snapshotID = nextPaneRevision()
     Task {
+      guard request == refreshID else { return }
+      let readMembers = needsMembers
       #if CHECK
-        directoryReads += 1
+        if readMembers { directoryReads += 1 }
       #endif
-      let (list, front) = await Task.detached {
+      let (list, front) = await Task.detached { () -> ([Agent]?, [Pane]) in
         let panes = Pane.list()
+        guard readMembers else { return (nil, panes) }
         let data = runData(helper, ["board", "list"]) ?? Data()
         return ((try? JSONDecoder().decode([Agent].self, from: data)) ?? [], panes)
       }.value
       if active == id && request == refreshID {
-        if list != agents { agents = list }
+        if let list {
+          needsMembers = false
+          if list != agents { agents = list }
+        }
         publishPanes(front, revision: snapshotID)
         var titles = Pane.titles(in: front)
         if revision != titleRevision { titles[id] = cliTitles[id] }
@@ -762,7 +772,7 @@ enum NameTarget: Hashable {
     }
   }
   @discardableResult func manage(_ args: [String]) -> Bool {
-    defer { refresh(); activity.changed() }
+    defer { refresh(members: true); activity.changed() }
     guard run(helper, ["board"] + args) != nil else {
       error = L("Invalid")
       return false

@@ -356,6 +356,17 @@
         record("directory reads during switches \(w.directoryReads - reads)")
         require(w.active == original.current && w.directoryReads == reads,
           "eight tab switches without an agent directory read")
+        for action in ["register", "pause", "resume", "remove"] {
+          let fields = action == "register" ? ["Example", "api", "Read only"] : []
+          require(run(helper, ["board", action, "example"] + fields) != nil, "external " + action)
+          let expected: String? = action == "remove" ? nil : (action == "pause" ? "paused" : "idle")
+          for _ in 0..<60 {
+            if w.agents.first(where: { $0.id == "example" })?.state == expected { break }
+            await delay(25)
+          }
+          require(w.agents.first(where: { $0.id == "example" })?.state == expected,
+            "hidden directory reflects " + action)
+        }
         w.terminal.window?.setContentSize(NSSize(width: 840, height: 465))
         let win = w.terminal.window!
         let toggle = NSApp.mainMenu?.items.flatMap { $0.submenu?.items ?? [] }
